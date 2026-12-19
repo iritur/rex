@@ -12,6 +12,9 @@ load("//tools/bazel:crates.bzl", "rx_library")
 # and for the `Vec` and `BTreeMap` F took from `alloc`.
 rx_library(
     name = "rx_blob",
+    # F computes this crate's tables and identity constants at compile time;
+    # the dialect asks the rule to say so.
+    const_eval = True,
     crate_edition = "2024",
     deps = [
         "//kernel/abi:rx_abi",

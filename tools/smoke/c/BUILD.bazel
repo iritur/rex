@@ -8,9 +8,9 @@ load("//tools/bazel:crates.bzl", "rx_binary")
 # the Rattle compiler, and the wildcard builds what it matches.
 rx_binary(
     name = "rx_smoke_c",
+    tags = ["manual"],
     deps = [
         "//tools/smoke/b:rx_smoke_b",
         "@rattle//library/std",
     ],
-    tags = ["manual"],
 )

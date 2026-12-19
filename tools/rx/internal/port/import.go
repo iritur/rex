@@ -77,7 +77,26 @@ func PlanImport(froot, fdir, crate string, exists func(path string) bool, read f
 // overwrites a file that differs (report those in the returned slice). A file
 // the plan finds identical is left alone and not reported. The plan's word on
 // what exists is trusted, so make the plan right before applying it.
+//
+// adjust, when not nil, is applied to a file's bytes before it is written:
+// the dialect adjustment, so that what lands is the dialect's Rust and not
+// F's verbatim. Only new files are adjusted; a file kept because it differs
+// from F is a port in progress and is never touched.
 func ApplyImport(plan []ImportFile, mkdirAll func(dir string) error, writeFile func(path string, data []byte) error) (skipped []ImportFile, err error) {
+	return applyImport(plan, mkdirAll, writeFile, nil)
+}
+
+// ApplyImportAdjusted is ApplyImport with the adjustment made explicit, for
+// the dialect: adjust, when not nil, is applied to a file's bytes before it
+// is written, so that what lands is the dialect's Rust and not F's verbatim.
+// Only new files are adjusted; a file kept because it differs from F is a
+// port in progress and is never touched.
+func ApplyImportAdjusted(plan []ImportFile, mkdirAll func(dir string) error, writeFile func(path string, data []byte) error, adjust func([]byte) []byte) (skipped []ImportFile, err error) {
+	return applyImport(plan, mkdirAll, writeFile, adjust)
+}
+
+// applyImport is the body both entry points share.
+func applyImport(plan []ImportFile, mkdirAll func(dir string) error, writeFile func(path string, data []byte) error, adjust func([]byte) []byte) (skipped []ImportFile, err error) {
 	for _, f := range plan {
 		switch {
 		case f.Same:
@@ -87,6 +106,9 @@ func ApplyImport(plan []ImportFile, mkdirAll func(dir string) error, writeFile f
 			data, err := readFile(f.From)
 			if err != nil {
 				return skipped, err
+			}
+			if adjust != nil {
+				data = adjust(data)
 			}
 			if err := mkdirAll(path.Dir(f.To)); err != nil {
 				return skipped, err

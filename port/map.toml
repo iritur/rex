@@ -10,8 +10,8 @@
 f      = "abi"
 rex    = ["rx_abi"]
 route  = "entry"     # dialect | rattle | entry | host | replaced | deferred
-status = "skeleton"  # skeleton | imported | builds | proved | contracted; a replaced row says replaced
-note   = "one asm! in src/door.rs: the syscall instruction"
+status = "imported"  # skeleton | imported | builds | proved | contracted; a replaced row says replaced
+note   = "type-clean, const-evaluated, the syscall moved to kernel/entry; the theorem awaits abi's first hand proofs — 17 goals the checker enumerates (the zero-copy byte-view casts, manifest-encode, state.rs's excluded words). blob, index, zone and generation are fixed and wait on it"
 
 [[crate]]
 f      = "env"

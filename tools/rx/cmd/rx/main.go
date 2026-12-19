@@ -565,7 +565,19 @@ func cmdPort(args []string, stdout, stderr io.Writer) int {
 			fmt.Fprintf(stdout, "\n%d files would be brought in. -write does it; nothing that differs is overwritten.\n", len(plan))
 			return pass
 		}
-		skipped, err := port.ApplyImport(plan, func(d string) error { return os.MkdirAll(repo.Path(d), 0o755) }, func(p string, data []byte) error { return os.WriteFile(repo.Path(p), data, 0o644) })
+		// The dialect adjustment, from the map: F's crate names become rex's
+		// in paths, alloc is std, and a Debug derive brings its import. Every
+		// file it touches shows as moved on from F in `rx port status`, which
+		// is what a port in progress looks like.
+		table := map[string]string{}
+		for _, c := range crates {
+			if r := row(c.Dir); r != nil && len(r.Rex) > 0 {
+				table[port.FCodeName(c.Dir)] = r.Rex[0]
+			}
+		}
+		skipped, err := port.ApplyImportAdjusted(plan, func(d string) error { return os.MkdirAll(repo.Path(d), 0o755) }, func(p string, data []byte) error { return os.WriteFile(repo.Path(p), data, 0o644) }, func(data []byte) []byte {
+			return port.DialectAdjust(data, table)
+		})
 		if err != nil {
 			fmt.Fprintln(stderr, "rx port import:", err)
 			return failed

@@ -4,12 +4,24 @@
 
 load("//tools/bazel:crates.bzl", "rx_library")
 
-# Its edges are F's own (`abi/Cargo.toml` names no crate of F), and `rx_library`
-# checks each at load time (tools/bazel/crates.bzl). The route is `entry`
-# (port/map.toml): the one privileged instruction, `syscall` in `door.rs`, is
-# the trusted entry layer under `kernel/entry`, in `tools/policy/trusted.bzl`
-# and outside every verdict. Everything else here is Rattle's.
+# Its edges are F's own (`abi/Cargo.toml` names no crate of F), plus Rattle's
+# std, which the dialect names for `Debug` and for what F took from `alloc`.
+# `rx_library` checks each at load time (tools/bazel/crates.bzl). The route is
+# `entry` (port/map.toml): the one instruction, the `syscall` that `door.rs`
+# held, is the trusted entry layer under `kernel/entry`, in
+# `tools/policy/trusted.bzl` and outside every verdict — its `call` and
+# `call0` are removed from this crate until the logic can state what the
+# entry does (RFC 0007, step three). Everything else here is Rattle's, proved
+# with the build like any other crate.
 rx_library(
     name = "rx_abi",
+    # F's abi runs its layout assertions and its table generation at compile
+    # time (a hundred and six `const` asserts alone), and the dialect asks the
+    # rule to say so. core comes in through uses_core, and the state words'
+    # atomics — `std::sync::atomic`, used through a reference cast at a
+    # mapping address — are what F's volatile word access meant, with the
+    # ordering actually promised.
+    const_eval = True,
     crate_edition = "2024",
+    deps = ["@rattle//library/std"],
 )

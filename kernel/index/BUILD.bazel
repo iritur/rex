@@ -11,6 +11,9 @@ load("//tools/bazel:crates.bzl", "rx_library")
 # Rattle's std is an edge now too, for the same reason as blob's.
 rx_library(
     name = "rx_index",
+    # F computes this crate's tables and identity constants at compile time;
+    # the dialect asks the rule to say so.
+    const_eval = True,
     crate_edition = "2024",
     deps = [
         "//kernel/abi:rx_abi",

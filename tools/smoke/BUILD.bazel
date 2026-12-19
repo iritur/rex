@@ -26,7 +26,7 @@ rx_status_test(
 
 test_suite(
     name = "smoke",
-    tests = [":exits_with_42"],
     tags = ["manual"],
+    tests = [":exits_with_42"],
     visibility = ["//visibility:public"],
 )

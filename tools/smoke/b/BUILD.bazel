@@ -7,6 +7,6 @@ load("//tools/bazel:crates.bzl", "rx_library")
 # the Rattle compiler, and the wildcard builds what it matches.
 rx_library(
     name = "rx_smoke_b",
-    deps = ["//tools/smoke/a:rx_smoke_a"],
     tags = ["manual"],
+    deps = ["//tools/smoke/a:rx_smoke_a"],
 )
