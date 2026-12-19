@@ -1135,8 +1135,11 @@ fn sqe_bytes(entry: &Sqe) -> &[u8; SQE_BYTES] {
     // its bytes is an initialised byte of an integer. `[u8; SQE_BYTES]` has
     // alignment one, which `Sqe`'s sixty-four satisfies. The reference
     // produced borrows `entry` for its own lifetime and is shared, so nothing
-    // is mutated through it and nothing outlives it.
-    unsafe { &*core::ptr::from_ref(entry).cast::<[u8; SQE_BYTES]>() }
+    // is mutated through it and nothing outlives it. The cast is written from
+    // the reference itself rather than through `core::ptr::from_ref`, whose
+    // contract carries nothing: the cast of a reference keeps what the
+    // reference has, and Rattle's proof then has a fact to stand on.
+    unsafe { &*(core::ptr::from_ref(entry) as *const [u8; SQE_BYTES]) }
 }
 
 /// The width of the field handed in, taken from the field's own type.

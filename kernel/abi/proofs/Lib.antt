@@ -17,12 +17,12 @@ from RattleOwnership.Setting {𝓁} use Setting
 from RattleOwnership.Builtin {𝓁} use HasBuiltins
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
-  pub objects-sqe_bytes-borrow-cast : (e : Entry needs.objects-sqe_bytes-subject) → needs.objects-sqe_bytes-borrow-cast-goal e
-  objects-sqe_bytes-borrow-cast e h _ _ = do
+  pub objects-sqe_bytes-borrow-from_ref : (e : Entry needs.objects-sqe_bytes-subject) → needs.objects-sqe_bytes-borrow-from_ref-goal e
+  objects-sqe_bytes-borrow-from_ref e h _ _ = do
     let G = e.basics
     let t = e.thread
     let τ = h.token
     let instance calm = entered e.budget t e.offers
     let has = use_among G e.budget.callees needs.objects-sqe_bytes-subject.uses e.uses_hold
-    let old = needs.objects-sqe_bytes-borrow-cast-before e h
+    let old = needs.objects-sqe_bytes-borrow-from_ref-before e h
     ?

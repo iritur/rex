@@ -111,6 +111,18 @@ rx_lint(
     command = "lint build-file",
 )
 
+# TESTING-STATUS says what records/claims holds
+rx_lint(
+    name = "testing-status",
+    command = "lint testing-status",
+)
+
+# Reversal conditions named and not paid, declared as a set
+rx_lint(
+    name = "owed",
+    command = "lint owed",
+)
+
 test_suite(
     name = "all",
     tests = [
@@ -131,5 +143,7 @@ test_suite(
         ":paths",
         ":style",
         ":build-file",
+        ":testing-status",
+        ":owed",
     ],
 )

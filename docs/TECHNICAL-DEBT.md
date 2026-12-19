@@ -88,6 +88,8 @@ rex's build using it, and `docs/rfc/0007`'s steps 2 and 3 becoming available.
 
 ### 4. The trusted base is what the logic cannot yet state
 
+Task: `X4-B01` (and, until the bare target, none — the row is the standing cost).
+
 No single task: shrunk by `X4-B01`, and until then it is the standing cost.
 
 `abi`'s one `syscall` and the frame's privileged code — boot entry, interrupt
@@ -121,6 +123,9 @@ the proofs beside the crate, and the port map marking `ring` proved.
 
 ### 6. `bench`'s floats, allowed in the open
 
+Task: `A-01` — the standing keeper holds this row against the tree, as it
+holds the testing-status page.
+
 Standing allowance, recorded: `host/bench` may name `f64` and `f32`, per
 `tools/policy/determinism.toml`, because F's measurement harness records
 distributions as floating-point quantiles and a host program is a program with
@@ -133,6 +138,9 @@ harness moves into `rx`, or the language gains a deterministic decimal, the
 allowance and this row go together.
 
 ### 7. A second architecture does not exist
+
+Task: `A-01` — standing debt per F's E5, until Rattle states a second target;
+the keeper holds the row against the tree.
 
 Standing debt per `docs/rfc/0011`: rex is written for one processor, x86-64,
 because Rattle proves for one. F's check that every architecture-specific test

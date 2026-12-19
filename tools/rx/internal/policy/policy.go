@@ -293,13 +293,13 @@ func Registry() []Check {
 		{"lint-units", "R03: every public abi field states its unit, its epoch and its zero", "lint-units", Owed, "X2-B01", "", nil},
 		{"lint-callbacks", "R05: no interface registers a callback", "lint-callbacks", Owed, "X2-B02", "", nil},
 		{"lint-projections", "No projection branches on the text or label role", "lint-projections", Owed, "X7-B03", "", nil},
-		{"lint-testing-status", "TESTING-STATUS says what records/claims holds", "lint-testing-status", Owed, "X0-B05", "", nil},
+		{"lint-testing-status", "TESTING-STATUS says what records/claims holds", "lint-testing-status", Ported, "", "", testingStatus},
 		{"lint-claim-runs", "Every gating claim is compared to its bounds by some workflow", "lint-claim-runs", Owed, "X5-P01", "", nil},
 		{"lint-generations", "Every generation round-trips to a fixpoint", "lint-generations", Owed, "X6-B04", "", nil},
 		{"lint-manifests", "Every component manifest fits docs/manifest.md", "lint-manifests", Owed, "X5-B05", "", nil},
 		{"lint-components", "The components the tree declares are the ones it builds", "lint-components", Owed, "X5-B05", "", nil},
 		{"lint-datapath", "Each zero-copy crate moves bytes in exactly one function", "lint-datapath", Owed, "X5-B07", "", nil},
-		{"lint-owed", "Reversal conditions named and not paid, declared as a set", "lint-owed", Owed, "X0-B05", "", nil},
+		{"lint-owed", "Reversal conditions named and not paid, declared as a set", "lint-owed", Ported, "", "", owed},
 		{"lint-token-pair", "No Rgb without the Token pair it was checked against", "lint-token-pair", Owed, "X7-B03", "", nil},
 
 		// --- Superseded: the build, the language or a decision does it. ---

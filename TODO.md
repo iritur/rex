@@ -137,7 +137,7 @@ novel; all of it is load-bearing.*
   The five checks that were red at the start of this file — exits, debt,
   snapshot, gate and the claims' own checks — went green when the process this
   file is part of landed, which is the checks working.
-- [ ] **X0-B05** `M` The two checks X0 still owes: `lint-testing-status` (TESTING-STATUS says what records/claims holds) and `lint-owed` (reversal conditions named and not paid, declared as a set).
+- [x] **X0-B05** `M` The two checks X0 still owes: `lint-testing-status` (TESTING-STATUS says what records/claims holds) and `lint-owed` (reversal conditions named and not paid, declared as a set).
   Both are listed as owed in the registry, and the gap they leave is visible
   rather than silent: today this page can drift from the claims directory and
   nothing notices, and a reversal condition can be paid without the set being

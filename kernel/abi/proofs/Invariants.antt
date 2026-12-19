@@ -12,7 +12,7 @@ from Rattle.rx_abi.crate.given use
     manifest-impl-Record-read-borrow-record-given,
     manifest-impl-Record-read_unaligned-given,
     manifest-encode-given,
-    objects-sqe_bytes-borrow-cast-given,
+    objects-sqe_bytes-borrow-from_ref-given,
     participate-sqe_bytes-borrow-cast-given,
     scene-sqe_bytes-borrow-cast-given,
     semantic-sqe_bytes-borrow-cast-given
@@ -28,8 +28,8 @@ from Rattle.rx_abi.crate.given use
 -- deliberately not claimed here: a weaker claim said honestly rather than a
 -- stronger one gestured at.
 
-abbrev pub objects-sqe_bytes-borrow-cast {𝓁} : objects-sqe_bytes-borrow-cast-given {𝓁, _}
-objects-sqe_bytes-borrow-cast = record {
+abbrev pub objects-sqe_bytes-borrow-from_ref {𝓁} : objects-sqe_bytes-borrow-from_ref-given {𝓁, _}
+objects-sqe_bytes-borrow-from_ref = record {
   requires = λ args. args.value-2 ≡ args.value-2;
   ensures = λ args c. args.value-2 ≡ args.value-2;
 }

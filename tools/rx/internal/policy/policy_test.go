@@ -136,8 +136,8 @@ func green(t *testing.T) string {
 		put(t, dir, doc, "The tree is held to RFC 0001 and measures records/claims/0001-boot; F's RFC 0002 said so first.\n")
 	}
 	put(t, dir, "TODO.md", todo(""))
-	put(t, dir, debtPath, "# Technical debt\n\n| task | clause | reason |\n|---|---|---|\n| X0-B90 | a machine with 32 GiB | owed: the bootstrap's need |\n")
-	put(t, dir, "docs/TESTING-STATUS.md", "# Testing status\n\nNothing is measured. RFC 0001 says why.\n")
+	put(t, dir, debtPath, "# Technical debt\n\n### 1. A machine with 32 GiB\n\nTask: `X0-B90`.\n\nThe bootstrap's need, on a machine below it.\n")
+	put(t, dir, "docs/TESTING-STATUS.md", "# Testing status\n\nrecords/claims holds 1 entry, inherited, pending, unmeasured. RFC 0001 says why.\n")
 	put(t, dir, rfcDir+"/0001-names.md", "# RFC 0001: Names\n\n- Status: accepted\n- Date: 2026-12-19\n- Affects: everything\n\n## Decision\n\nOne thing is named once.\n")
 	put(t, dir, trustedFile, "# SPDX-License-Identifier: Apache-2.0 OR MIT\n\nTRUSTED = struct(packages = [\"//kernel/entry\"], axioms = [], foreign = [])\n")
 	put(t, dir, determinismFile, "# SPDX-License-Identifier: Apache-2.0 OR MIT\n\n[[allow]]\ntoken  = \"HashMap\"\npath   = \"host/sim\"\nreason = \"a host program is a program with an operating system\"\n")
@@ -337,6 +337,22 @@ var redCases = []mutation{
 	{"debt", "TODO.md", 0, "has no row", func(t *testing.T, dir string) {
 		put(t, dir, debtPath, "# Technical debt\n\nNothing is owed.\n")
 	}, true},
+	{"testing-status", "docs/TESTING-STATUS.md", 0, "says the registry holds", func(t *testing.T, dir string) {
+		put(t, dir, "docs/TESTING-STATUS.md", "# Testing status\n\nrecords/claims holds 2 entries, both inherited.\n")
+	}, true},
+	{"testing-status", "docs/TESTING-STATUS.md", 0, "states no count", func(t *testing.T, dir string) {
+		put(t, dir, "docs/TESTING-STATUS.md", "# Testing status\n\nThe registry is the registry. RFC 0001 says why.\n")
+	}, true},
+	// The two owed mutations rewrite the register, and lint-debt reads the
+	// same file from the other direction — the fixture's [~] task loses its
+	// row, so debt fires beside owed. Both firing is the honest result, and
+	// the owed finding is what this mutation is here to show.
+	{"owed", debtPath, 0, "names X9-Z90", func(t *testing.T, dir string) {
+		put(t, dir, debtPath, "# Technical debt\n\n### 1. A machine with 32 GiB\n\nTask: `X9-Z90`.\n\nThe bootstrap's need.\n")
+	}, false},
+	{"owed", debtPath, 0, "names no task", func(t *testing.T, dir string) {
+		put(t, dir, debtPath, "# Technical debt\n\n### 1. A machine with 32 GiB\n\nNobody keeps this row.\n")
+	}, false},
 
 	{"decomposition", "TODO.md", 0, "is XL", func(t *testing.T, dir string) {
 		put(t, dir, "TODO.md", todo("", decomposed(2)...))
@@ -550,7 +566,7 @@ func TestAMissingFileIsAnErrorAndNeverAnEmptyPass(t *testing.T) {
 	empty := open(t, t.TempDir())
 	for _, r := range RunAll(empty) {
 		switch r.Check.Name {
-		case "lint-snapshot", "lint-build-file", "lint-gate", "lint-exits", "lint-debt", "lint-decomposition":
+		case "lint-snapshot", "lint-build-file", "lint-gate", "lint-exits", "lint-debt", "lint-decomposition", "lint-testing-status", "lint-owed":
 			if r.Err == nil && len(r.Findings) == 0 {
 				t.Errorf("%s passed on an empty tree", r.Check.Name)
 			}

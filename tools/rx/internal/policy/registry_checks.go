@@ -290,13 +290,98 @@ func reproduce(t *Tree) ([]Finding, error) {
 	return out, nil
 }
 
-// ---- lint-exits, lint-debt, lint-decomposition ------------------------------
+// ---- lint-exits, lint-debt, lint-decomposition, lint-testing-status, lint-owed
 
 const alwaysOn = "Always on"
 
 // epochOf is the epoch a task's id names: `X0-B01` is in `X0`.
 func epochOf(id string) string {
 	return id[:strings.IndexByte(id, '-')]
+}
+
+// ---- lint-testing-status ----------------------------------------------------
+
+// The page states the registry's size in words, and the check holds that
+// number against the registry. F's own page was held to its registry the same
+// way (its lint of the same name).
+var statedEntries = regexp.MustCompile(`(\d+) entr(?:y|ies)`)
+
+func testingStatus(t *Tree) ([]Finding, error) {
+	claims, err := Claims(t)
+	if err != nil {
+		return nil, err
+	}
+	page, err := t.Read("docs/TESTING-STATUS.md")
+	if err != nil {
+		return nil, fmt.Errorf("docs/TESTING-STATUS.md: %w", err)
+	}
+	m := statedEntries.FindSubmatch(page)
+	if m == nil {
+		return []Finding{{
+			Path: "docs/TESTING-STATUS.md",
+			Rule: "testing-status",
+			Msg:  "states no count of the claims registry; a page held to a registry says how many entries it holds",
+		}}, nil
+	}
+	if stated, have := string(m[1]), len(claims); stated != fmt.Sprint(have) {
+		return []Finding{{
+			Path: "docs/TESTING-STATUS.md",
+			Rule: "testing-status",
+			Msg:  fmt.Sprintf("says the registry holds %s entries, and records/claims/ holds %d", stated, have),
+		}}, nil
+	}
+	return nil, nil
+}
+
+// ---- lint-owed ---------------------------------------------------------------
+
+// A row of the debt register: `### N. Words`, with the task that owes it a
+// line or two below.
+var (
+	registerRow = regexp.MustCompile(`(?m)^### \d+\. `)
+	registerID  = regexp.MustCompile("Task: `([A-Z][0-9]*-[A-Z0-9]+[a-z]?)`")
+)
+
+// Owed holds the register to the list, the other half of lint-debt: every row
+// of docs/TECHNICAL-DEBT.md names a task of TODO.md, so the register cannot
+// grow rows for tasks that were never stated, or keep rows whose task was
+// renamed away.
+func owed(t *Tree) ([]Finding, error) {
+	tasks, err := TODO(t)
+	if err != nil {
+		return nil, err
+	}
+	ids := map[string]bool{}
+	for _, task := range tasks {
+		ids[task.ID] = true
+	}
+	register, err := t.Read(debtPath)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", debtPath, err)
+	}
+	var out []Finding
+	for _, row := range registerRow.FindAllIndex(register, -1) {
+		next := len(register)
+		if m := registerRow.FindIndex(register[row[1]:]); m != nil {
+			next = row[1] + m[0]
+		}
+		section := register[row[0]:next]
+		m := registerID.FindSubmatch(section)
+		if m == nil {
+			out = append(out, Finding{
+				Path: debtPath, Line: LineOf(register, row[0]), Rule: "owed",
+				Msg: "a row of the register names no task; every row is kept by a task in TODO.md, or it is a sentence nobody is keeping",
+			})
+			continue
+		}
+		if !ids[string(m[1])] {
+			out = append(out, Finding{
+				Path: debtPath, Line: LineOf(register, row[0]), Rule: "owed",
+				Msg: fmt.Sprintf("names %s, and no task is: a register row for a task that does not exist is a clause nobody keeps", m[1]),
+			})
+		}
+	}
+	return out, nil
 }
 
 func exits(t *Tree) ([]Finding, error) {
