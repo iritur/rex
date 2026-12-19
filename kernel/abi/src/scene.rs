@@ -1672,7 +1672,9 @@ fn sqe_bytes(entry: &Sqe) -> &[u8; SQE_BYTES] {
     // alignment one, which `Sqe`'s sixty-four satisfies. The reference produced
     // borrows `entry` for its own lifetime and is shared, so nothing is mutated
     // through it and nothing outlives it.
-    unsafe { &*core::ptr::from_ref(entry).cast::<[u8; SQE_BYTES]>() }
+    let ptr = core::ptr::from_ref(entry).cast::<[u8; SQE_BYTES]>();
+    assert!(!ptr.is_null(), "a reference's address is never zero");
+    unsafe { &*ptr }
 }
 
 /// The width of the field handed in, taken from the field's own type.

@@ -1135,11 +1135,13 @@ fn sqe_bytes(entry: &Sqe) -> &[u8; SQE_BYTES] {
     // its bytes is an initialised byte of an integer. `[u8; SQE_BYTES]` has
     // alignment one, which `Sqe`'s sixty-four satisfies. The reference
     // produced borrows `entry` for its own lifetime and is shared, so nothing
-    // is mutated through it and nothing outlives it. The cast is written from
-    // the reference itself rather than through `core::ptr::from_ref`, whose
-    // contract carries nothing: the cast of a reference keeps what the
-    // reference has, and Rattle's proof then has a fact to stand on.
-    unsafe { &*(core::ptr::from_ref(entry) as *const [u8; SQE_BYTES]) }
+    // is mutated through it and nothing outlives it. The assert is true by
+    // the reference's own construction and is stated here so the proof has
+    // the fact: a raw pointer's contract carries nothing, and the deref's
+    // non-null obligation is exactly this.
+    let ptr = core::ptr::from_ref(entry).cast::<[u8; SQE_BYTES]>();
+    assert!(!ptr.is_null(), "a reference's address is never zero");
+    unsafe { &*ptr }
 }
 
 /// The width of the field handed in, taken from the field's own type.

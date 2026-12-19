@@ -5,24 +5,46 @@
 -- the set.
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 
-from RattleGenerated.Prelude use ThisTarget
+from RattleGenerated.Prelude use ThisTarget, [], ◌∷◌
 mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
 use Rattle.rx_abi.crate.needs {𝓁} as needs
-from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered
+from Rattle.std.contracts use string-String-read-Hidden
+from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered, passed_on
+from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use naming_pointer, typing_latest
+from Rattle.core.specs.Lemmas.Steps.Wrappers {𝓁} use without_starred
+from Rattle.core.specs.Lemmas.Tokens {𝓁} use for_ever
+from RattleSep.Statements.Effects {𝓁} use addressing, addressing_part
+from RattleSep.Statements.Copies {𝓁} use past_copies
+from RattleSep.Statements.Steps {𝓁} use arriving
+from RattleSep.Statements.Scalars use as_non_null, as_raw
+from RattleSpecs.Contract {𝓁} use the_logic
+from RattleSep.Obtaining use learn
+from RattleAssertions.Assertion {𝓁} use Resources, emp
+from RattleOwnership.Setting {𝓁} use Setting, the_declarations, the_machine
+from RattleOwnership.Builtin {𝓁} use HasBuiltins
+from RattleOwnership.Values use pointer_of
+from RattleOwnership.Proofs.Lifetime use ⊑_static
 from RattleTyping.Entry {𝓁} use Entry
 from RattleTyping.Givens {𝓁} use use_among
+from RattleLanguage.Value use ptr
+from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, mono
 from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleAssertions.Assertion {𝓁} use Resources
-from RattleOwnership.Setting {𝓁} use Setting
-from RattleOwnership.Builtin {𝓁} use HasBuiltins
+from RattleSpecs.Proofs.SepScript {𝓁} use have, update, ◌>>=◌, ◌>>◌
+from std.Path use ◌≡◌, refl
 
-mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
-  pub objects-sqe_bytes-borrow-from_ref : (e : Entry needs.objects-sqe_bytes-subject) → needs.objects-sqe_bytes-borrow-from_ref-goal e
-  objects-sqe_bytes-borrow-from_ref e h _ _ = do
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃the-string-String-read : string-String-read-Hidden {𝓁}⦄ where
+  pub objects-sqe_bytes-borrow-ptr : (e : Entry needs.objects-sqe_bytes-subject) → needs.objects-sqe_bytes-borrow-ptr-goal e
+  objects-sqe_bytes-borrow-ptr e h _ _ = do
     let G = e.basics
     let t = e.thread
     let τ = h.token
     let instance calm = entered e.budget t e.offers
+    let instance declarations = the_declarations
+    let instance machine = the_machine
+    let instance logic = the_logic
     let has = use_among G e.budget.callees needs.objects-sqe_bytes-subject.uses e.uses_hold
-    let old = needs.objects-sqe_bytes-borrow-from_ref-before e h
+    let old = needs.objects-sqe_bytes-borrow-ptr-before e h
+    naming_pointer 2 refl λ is_raw. is_raw
+    is_typed ← typing_latest refl
+    addressing_part refl refl (as_non_null {v = ptr ?p} ?nonnull is_typed)
     ?
