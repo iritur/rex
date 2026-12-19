@@ -1,10 +1,14 @@
 # Freestanding: what it takes to boot from Rattle code
 
 Rattle compiles a program for one target today, `x86_64-linux`: a Linux
-process, started by libc, with an operating system under it. This file says
-what stands between that and a kernel, where each thing lives in Rattle, and
-which of the three steps (RFC 0007) it belongs to. It is written from reading
-Rattle at commit `3237c1496`; the page numbers are paths.
+process, started by libc, with an operating system under it. That names the
+runtime assumptions bundled into today's one target, not a limit of the
+architecture: the machine code Rattle emits is x86-64 either way, and a
+kernel of ours is reached from here in three steps (RFC 0007) — linked
+unproved, then a bare target, then the bare theorem. This page says what
+stands between, where each thing lives in Rattle, and which step it belongs
+to. It is written from reading Rattle at commit `3237c1496`; the page
+numbers are paths.
 
 Until the first step is done, **the frame is a library** and the only image is
 the entry layer (`kernel/entry/`). No sentence in this tree says the kernel
