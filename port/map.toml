@@ -29,7 +29,7 @@ status = "skeleton"
 f      = "hash"
 rex    = ["rx_hash"]
 route  = "dialect"
-status = "skeleton"
+status = "builds"
 
 [[crate]]
 f      = "blob"

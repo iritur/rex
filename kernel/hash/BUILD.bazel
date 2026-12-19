@@ -2,13 +2,20 @@
 
 """The twin of F's `hash` (`f-hash`): `//kernel/hash:rx_hash`."""
 
-load("//tools/bazel:crates.bzl", "rx_library")
+load("//tools/bazel:crates.bzl", "rx_library", "rx_test")
 
 # Its edges are F's own (`hash/Cargo.toml` names no crate of F), and `rx_library`
 # checks each at load time (tools/bazel/crates.bzl). The route is `dialect`
 # (port/map.toml): safe `no_std` Rust, come across as Rust in Rattle's dialect,
-# which proves memory safety and asks for no contract.
+# which proves memory safety and asks for no contract. It needed nothing: the
+# SHA-256 was already the dialect's Rust, byte for byte.
 rx_library(
     name = "rx_hash",
     crate_edition = "2024",
+)
+
+# The crate's five unit tests. Each is proved like any other function.
+rx_test(
+    name = "rx_hash_test",
+    crate = ":rx_hash",
 )

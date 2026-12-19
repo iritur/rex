@@ -8,11 +8,13 @@ load("//tools/bazel:crates.bzl", "rx_library")
 # `rx_library` checks each at load time (tools/bazel/crates.bzl). The route is
 # `dialect` (port/map.toml): safe `no_std` Rust, come across as Rust in
 # Rattle's dialect, which proves memory safety and asks for no contract.
+# Rattle's std is an edge now too, for the same reason as blob's.
 rx_library(
     name = "rx_index",
     crate_edition = "2024",
     deps = [
         "//kernel/abi:rx_abi",
         "//kernel/blob:rx_blob",
+        "@rattle//library/std",
     ],
 )
