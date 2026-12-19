@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# The options every build runs under. Rattle's own workspace runs under the
+# first four, so a crate proved here is proved on the same terms as one proved
+# there; RFC 0004 says why that matters more than convenience.
+
+# Nothing a shell happens to have set reaches an action, so two machines build
+# the same bytes from one tree.
+build --incompatible_strict_action_env
+# An action that needs the network has to say so. The proof steps do not.
+build --sandbox_default_allow_network=false
+# One failed crate must not hide what else failed.
+build --keep_going
+test --test_output=errors
+# A test builds its own closure and nothing else. Without this, `bazel test //...`
+# builds every target the pattern matches — today that is the twenty-seven crate
+# slots, and every one of them needs the Rattle compiler, so the gate would be
+# red on the one stage the tree has already said it cannot run. With it, the gate
+# is what the tree can run; `bazel build //<layer>/<crate>:rx_<crate>` named
+# explicitly still fails honestly on the missing compiler.
+test --build_tests_only
+# short, moderate, long, eternal. Proving a large crate is none of the first three.
+test --test_timeout=600,1800,10800,10800
+
+# A machine's own options: where a compiler built elsewhere lives. Nothing in
+# the tree may depend on what is here, and it is not committed.
+try-import %workspace%/user.bazelrc

@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0028-generation-roots-across-paths.toml, taken
+# at F's commit 773b4f4e (2026-10-04). F's status was "gating" — counts of
+# distinct hashes, nothing timed. rex's is "pending": no rex build exists, and
+# the build-path remap this claim is about has no rex equivalent yet
+# (records/claims/README.md).
+name       = "generation-roots-across-paths"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E2"               # F's milestone, kept for the citation
+
+statement  = """
+One generation manifest, evaluated at two checkout paths of different lengths,
+produces one generation root — and with a defect that compiles the build path
+into the frame image, the same comparison produces two and names the frame.
+One invocation, which is four builds: two honest and two armed, at two checkout
+paths of different lengths.
+  generation roots across two checkout paths       1   the headline
+  the same, with the path defect armed             2   the control
+  checkout path length difference, bytes          51
+  leaves folded into the root                     10
+  armed comparisons naming the frame               1
+**The honest number is 1 because of three writings of one flag, and the
+repetition is the design.** Cargo *replaces* `build.rustflags` with the
+target's list rather than merging them, so a remap in one list only would cover
+every crate except the one image the frame leaf is taken over; and the
+component build sets the environment variable, which replaces both. The lint
+counts the occurrences rather than finding one, because the failure it is
+written against is one list losing the flag while the other keeps it — a hole
+of exactly the wrong shape, every leaf but the one that matters.
+**The control is the half that says a green comparison means anything.** A
+reproducibility check that has only ever passed is indistinguishable from one
+that cannot fail, and this one is unusually easy to get wrong in that direction:
+a comparison over an artefact that did not contain the build at all would agree
+with itself forever. So the armed build compiles the manifest directory into
+the frame — and not the file path, because the remap already covers the file
+path and a defect the fix covers demonstrates nothing — and the armed run is
+required to go red **and to name the frame by name**. Red alone would satisfy
+an exit code and prove nothing.
+**Both halves are one invocation, and that is not a convenience.** The armed
+run overwrites the artefacts the honest one wrote, so a claim that took its two
+numbers from two commands would be comparing two states of one directory and
+would say nothing about either. The roots are read back out of the emitted
+artefact — where the emitted root has already been required to equal a fold
+over the tree stored beside it — rather than inferred from whether the
+comparison returned an error. A row that reads 1 because a function did not
+return an error says only that the function did not return an error.
+**The path length gap is a measurement and not a decoration.** Two checkout
+paths of equal length could hide the failure being looked for: a remap that
+replaced one prefix with another of the same width would leave two images that
+differ nowhere a byte comparison could see, and the check would pass for the
+wrong reason. The row is that argument made checkable.
+"""
+
+[baseline]
+system  = "none"
+notes   = "There is no other system to compare against: what is claimed is that one expression evaluates to one hash at two paths in this tree, and another project's build reproducing or not reproducing says nothing about it. The comparison that does mean something is the same run with the defect armed, and it is the second half of the same command. The measurement that made the claim worth taking is recorded in F's tool: before the remap, the two paths gave the frame two different hashes and the roots two different roots at one commit, with all component leaves and the topology hash identical."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0028"
+notes    = "F's owner: docs/design/deadline-all-the-way-down.html section 07 — everything else follows from that hash, which is what makes a generation reproducible; this claim is the path axis of that sentence. The subsystems are the generation compilation and two-path run, the three writings of the remap flag, the fold arithmetic over the tree, and the divergence that descends leaves before roots so a red run names an input. In rex the compilation is Bazel's, which builds under a constant exec root — the build-path axis becomes a statement about what Bazel stamps into an image, and the claim is re-read when the first image links. The rex crates are kernel/generation and tools/rx."
+
+[workload]
+path       = "kernel/generation"   # F's xtask/src/generation.rs (xtask is replaced by rx and Bazel); the fold's twin is kernel/generation
+second     = ".github/workflows/ci.yml"
+builds     = 4
+components = 9
+leaves     = 10
+notes      = "Four builds — the frame and nine component images at each of two paths, twice over — and about five minutes cold. That is the claim's own cost rather than an accident: reproduction across paths is not observable from one build tree, and a cheaper workload would be measuring something else. What stands in, and it is most of the exit: one host, one kernel, one filesystem, one clock and one commit, so the only difference between the two runs is where the tree is. Two machines and two dates are the scheduled job's, and rex has none yet on purpose (docs/sdlc.md)."
+
+[metrics]
+primary   = "generation_roots_across_two_checkout_paths"
+secondary = [
+  "armed_generation_roots_across_two_checkout_paths",
+  "checkout_path_length_difference_bytes",
+  "leaves_folded_into_the_root",
+  "armed_comparisons_naming_the_frame",
+]
+
+[threshold]
+generation_roots_across_two_checkout_paths       = { min = 1, max = 1 }
+armed_generation_roots_across_two_checkout_paths = { min = 2, max = 2 }
+armed_comparisons_naming_the_frame               = { min = 1, max = 1 }
+checkout_path_length_difference_bytes            = { min = 1 }
+leaves_folded_into_the_root                      = { min = 10 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine: every metric is a count of distinct hashes or of leaves, taken by the run over artefacts it wrote, and nothing here is timed. What the claim does need and cannot have from one machine is a second one, which is a statement about the workload rather than about the runner."
+
+[reproduce]
+command = "rx claim generation-roots-across-paths"
+
+[diagnosis]
+roots_above_one            = "the finding this job exists to produce, and the run has already named the leaf that moved — read its output and not this file. If the leaf is the frame, the first thing to check is that the remap still reaches the one list that matters: a remap that stopped applying there applies everywhere except the image this leaf is taken over, and the remap lint being green while this is red is itself a finding. If every leaf agreed and the roots still differ, the defect is in the fold or the record format rather than in any input"
+armed_roots_is_one         = "worse than the row above and much quieter: the control can no longer fail, so every green run under it is worth nothing. Either the defect is no longer reaching the image, or the comparison is being taken over something that does not contain the frame at all. Do not repair this by relaxing the row"
+armed_naming_is_missing    = "the armed run went red for some reason other than the frame, or did not go red at all, and the command refused before printing anything. Red is not the assertion: the defect puts a path in exactly one leaf, so a comparison that names a different leaf is reading something other than what it believes it is reading"
+leaves_below_ten           = "the generation lost members between being compiled and being emitted, and the comparison above then agreed about a tree with less in it — or the manifest lost a component on purpose and this floor was not moved with it, which is a diff to read before a run. The row is read back out of the emitted record tree rather than counted from the source precisely so that the two can be seen to disagree"
+path_difference_is_zero    = "the second checkout went to a path of the same length as the first, at which point a remap that replaced one prefix with another of equal width would leave two images a byte comparison cannot tell apart, and a green headline would mean nothing. The likeliest cause is the constant being shortened"
+a_threshold_no_workload_printed = "the command failed before its summary block, which for this claim is the ordinary way a real finding arrives — the run refuses rather than printing rows when the honest halves disagree or the armed half does not name the frame"

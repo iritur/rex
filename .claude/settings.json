@@ -1,0 +1,20 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+
+// Team settings, tracked and reviewed like code. The allow-list is the safe
+// inner loop — the commands a session runs constantly and can run unasked.
+// Nothing else is denied here beyond the defaults, because a deny-list this
+// tree would need (credentials, protected paths, weakened tests) is mechanism
+// and not instructions: it belongs to hooks (TODO.md, X0-B11), which do not
+// depend on a model reading anything. .claude/README.md says so.
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(bazel test //...:*)",
+      "Bash(bazel run //tools/rx/cmd/rx:*)",
+      "Bash(bazel run //:gazelle)",
+      "Bash(bazel query:*)",
+      "Bash(bazel build:*)"
+    ]
+  }
+}

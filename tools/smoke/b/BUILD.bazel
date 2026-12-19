@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+
+load("//tools/bazel:crates.bzl", "rx_library")
+
+# Rattle's `tests/programs/separate/b`, verbatim but for the crates' names.
+# `manual`, like every crate under tools/smoke: nothing here builds without
+# the Rattle compiler, and the wildcard builds what it matches.
+rx_library(
+    name = "rx_smoke_b",
+    deps = ["//tools/smoke/a:rx_smoke_a"],
+    tags = ["manual"],
+)

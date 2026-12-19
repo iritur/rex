@@ -1,0 +1,1409 @@
+{
+  "claims": [
+    {
+      "number": "0001",
+      "name": "ring-submit-latency",
+      "status": "pending",
+      "milestone": "M5",
+      "primary": "ns_per_op_p99",
+      "threshold": {
+        "ns_per_op_p99": {
+          "max": 50
+        },
+        "ratio_vs_baseline": {
+          "min": 5
+        }
+      }
+    },
+    {
+      "number": "0002",
+      "name": "timer-jitter",
+      "status": "pending",
+      "milestone": "M2",
+      "primary": "ns_late_p99",
+      "threshold": {
+        "missed_deadlines": {
+          "max": 0
+        },
+        "ns_late_p99": {
+          "max": 5000
+        }
+      }
+    },
+    {
+      "number": "0003",
+      "name": "boot-to-m0",
+      "status": "pending",
+      "milestone": "M0",
+      "primary": "ns_to_m0_p50",
+      "threshold": {
+        "ns_to_m0_p50": {
+          "max": 50000000
+        }
+      }
+    },
+    {
+      "number": "0004",
+      "name": "buffer-registration-cost",
+      "status": "pending",
+      "milestone": "E1",
+      "primary": "ns_per_registration_p99",
+      "threshold": {
+        "ns_per_registration_p99": {
+          "max": 5000
+        },
+        "ratio_resolve_virtual_vs_fixed": {
+          "max": 1.5
+        }
+      }
+    },
+    {
+      "number": "0005",
+      "name": "driver-restart-blast-radius",
+      "status": "pending",
+      "milestone": "E1",
+      "primary": "clients_observing_failure",
+      "threshold": {
+        "buffers_returned_torn": {
+          "max": 0
+        },
+        "clients_observing_failure": {
+          "max": 0
+        },
+        "completions_for_stale_tokens": {
+          "max": 0
+        },
+        "operations_answered_twice": {
+          "max": 0
+        },
+        "operations_answered_wrongly": {
+          "max": 0
+        },
+        "operations_in_flight_at_kill_min": {
+          "min": 1
+        },
+        "operations_lost": {
+          "max": 0
+        },
+        "pends_resumed": {
+          "min": 1
+        },
+        "places_retired": {
+          "max": 0
+        },
+        "writes_interrupted_at_kill": {
+          "min": 1
+        }
+      }
+    },
+    {
+      "number": "0006",
+      "name": "driver-restart-latency",
+      "status": "pending",
+      "milestone": "E1",
+      "primary": "ns_client_wait_p99",
+      "threshold": {
+        "ns_client_wait_p99": {
+          "max": 11000000
+        },
+        "ns_client_wait_p999": {
+          "max": 15000000
+        }
+      }
+    },
+    {
+      "number": "0007",
+      "name": "snapshot-re-entry-saving",
+      "status": "pending",
+      "milestone": "E1",
+      "primary": "replay_over_re_entry",
+      "threshold": {
+        "replay_over_re_entry": {
+          "min": 10
+        },
+        "whole_re_entry_over_replay": {
+          "max": 4
+        }
+      }
+    },
+    {
+      "number": "0008",
+      "name": "hostile-peer-operations",
+      "status": "pending",
+      "milestone": "E1",
+      "primary": "operations",
+      "threshold": {
+        "channel_adopted": {
+          "min": 40000
+        },
+        "channel_epoch_changes_seen": {
+          "min": 10000
+        },
+        "channel_refused_address": {
+          "min": 30000
+        },
+        "channel_refused_feature": {
+          "min": 3000
+        },
+        "channel_refused_malformed": {
+          "min": 20000
+        },
+        "channel_refused_version": {
+          "min": 3000
+        },
+        "entries_arena_bytes_copied": {
+          "min": 2000000
+        },
+        "entries_executed": {
+          "min": 4000
+        },
+        "entries_refused_bad_address": {
+          "min": 600
+        },
+        "entries_refused_flag": {
+          "min": 600
+        },
+        "entries_refused_opcode": {
+          "min": 600
+        },
+        "entries_refused_reserved": {
+          "min": 900
+        },
+        "exit_operations": {
+          "min": 1000000000
+        },
+        "miri_operations": {
+          "min": 4096
+        },
+        "miri_undefined_behaviour": {
+          "max": 0
+        },
+        "operations": {
+          "min": 100000000
+        },
+        "panics": {
+          "max": 0
+        },
+        "peer_arena_bytes": {
+          "min": 30000
+        },
+        "peer_cursors": {
+          "min": 70000
+        },
+        "peer_entry_slots": {
+          "min": 30000
+        },
+        "peer_flag_words": {
+          "min": 30000
+        },
+        "peer_header_bytes": {
+          "min": 30000
+        },
+        "peer_header_fields": {
+          "min": 30000
+        },
+        "peer_index_slots": {
+          "min": 30000
+        },
+        "peer_restarts": {
+          "min": 40000
+        },
+        "peer_restarts_mid_batch": {
+          "min": 5000
+        },
+        "ring_corrupt_reported": {
+          "min": 150000
+        },
+        "ring_full": {
+          "min": 1000
+        },
+        "ring_popped": {
+          "min": 20000
+        },
+        "ring_reaped": {
+          "min": 7000
+        },
+        "ring_submitted": {
+          "min": 50000
+        },
+        "stuck": {
+          "max": 0
+        },
+        "unsafety_gap": {
+          "max": 244140
+        }
+      }
+    },
+    {
+      "number": "0009",
+      "name": "entry-validation-coverage",
+      "status": "pending",
+      "milestone": "E1",
+      "primary": "path_line_coverage",
+      "threshold": {
+        "answers_accepted": {
+          "min": 500
+        },
+        "answers_arena_bytes_copied": {
+          "min": 7000
+        },
+        "answers_buffers_released": {
+          "min": 300
+        },
+        "answers_buffers_resolved": {
+          "min": 300
+        },
+        "answers_ids_issued": {
+          "min": 150
+        },
+        "answers_sets_torn_down": {
+          "min": 400
+        },
+        "answers_silent": {
+          "min": 30
+        },
+        "cases": {
+          "min": 262144
+        },
+        "client_buffers_reclaimed": {
+          "min": 3000
+        },
+        "client_buffers_returned": {
+          "min": 50
+        },
+        "client_namings_taken": {
+          "min": 170
+        },
+        "client_regions_refused": {
+          "min": 40
+        },
+        "client_submissions_refused": {
+          "min": 70
+        },
+        "family_flipped_bytes": {
+          "min": 300
+        },
+        "family_forged_generation": {
+          "min": 150
+        },
+        "family_index_past_set": {
+          "min": 150
+        },
+        "family_indivisible_region": {
+          "min": 150
+        },
+        "family_malformed_name": {
+          "min": 190
+        },
+        "family_malformed_registration": {
+          "min": 190
+        },
+        "family_nudged_field": {
+          "min": 110
+        },
+        "family_past_arena": {
+          "min": 150
+        },
+        "family_past_deadline": {
+          "min": 150
+        },
+        "family_refused_capability": {
+          "min": 150
+        },
+        "family_reserved_bit": {
+          "min": 150
+        },
+        "family_unknown_flag": {
+          "min": 150
+        },
+        "family_unknown_opcode": {
+          "min": 150
+        },
+        "family_unstatable_length": {
+          "min": 150
+        },
+        "family_well_formed": {
+          "min": 400
+        },
+        "panics": {
+          "max": 0
+        },
+        "path_line_coverage": {
+          "min": 9500
+        },
+        "refused_bad_address": {
+          "min": 350
+        },
+        "refused_feature_not_negotiated": {
+          "min": 200
+        },
+        "refused_feature_required": {
+          "min": 450
+        },
+        "refused_no_such_cap": {
+          "min": 400
+        },
+        "refused_quota_exhausted": {
+          "min": 50
+        },
+        "refused_reserved_not_zero": {
+          "min": 250
+        },
+        "refused_revoked": {
+          "min": 180
+        },
+        "refused_unknown_flag": {
+          "min": 100
+        },
+        "refused_unknown_opcode": {
+          "min": 90
+        },
+        "world_spent": {
+          "min": 10
+        },
+        "wrong": {
+          "max": 0
+        }
+      }
+    },
+    {
+      "number": "0010",
+      "name": "admission-refusals",
+      "status": "pending",
+      "milestone": "E1",
+      "primary": "deadlines_missed_granted",
+      "threshold": {
+        "budget_overruns_clamped": {
+          "min": 1
+        },
+        "bursts_at_release": {
+          "min": 1
+        },
+        "cores_held_idle": {
+          "min": 1
+        },
+        "deadlines_missed_granted": {
+          "max": 0
+        },
+        "deadlines_missed_unreserved": {
+          "min": 1
+        },
+        "described_grants": {
+          "min": 1
+        },
+        "oversubscribed_refusals": {
+          "min": 1
+        },
+        "periods_run_oversubscribed": {
+          "max": 0
+        },
+        "placements_refused": {
+          "min": 1
+        },
+        "reserved_slots_idle": {
+          "min": 1
+        },
+        "reserved_slots_stolen": {
+          "max": 0
+        },
+        "stretches_started": {
+          "min": 1
+        },
+        "unreserved_slots_stolen": {
+          "min": 1
+        }
+      }
+    },
+    {
+      "number": "0011",
+      "name": "reservation-margin",
+      "status": "pending",
+      "milestone": "E1",
+      "primary": "margin_p99_ns",
+      "threshold": {}
+    },
+    {
+      "number": "0012",
+      "name": "deadline-overtake",
+      "status": "pending",
+      "milestone": "E1",
+      "primary": "batch_operations_overtaken",
+      "threshold": {
+        "batch_operations_overtaken": {
+          "min": 6
+        },
+        "completions_flagged_shortfall": {
+          "min": 1
+        },
+        "entries_refused_unadmitted": {
+          "min": 1
+        },
+        "hard_read_completion_position": {
+          "max": 0
+        },
+        "in_flight": {
+          "max": 1
+        },
+        "queued_max": {
+          "min": 7
+        }
+      }
+    },
+    {
+      "number": "0013",
+      "name": "deadline-overtake-latency",
+      "status": "pending",
+      "milestone": "E1",
+      "primary": "ns_hard_read_wait_ordered_p99",
+      "threshold": {
+        "ns_hard_read_wait_arrival_p99": {
+          "value": 5
+        },
+        "ns_hard_read_wait_ordered_p99": {
+          "value": 2
+        }
+      }
+    },
+    {
+      "number": "0014",
+      "name": "unmap-churn",
+      "status": "pending",
+      "milestone": "E1",
+      "primary": "unmap_invalidations_per_page_batched",
+      "threshold": {
+        "frames_leaked_by_the_churn": {
+          "max": 0
+        },
+        "ipis_from_the_churn": {
+          "max": 0
+        },
+        "map_invalidations_per_page": {
+          "max": 1,
+          "min": 1
+        },
+        "pages_mapped_before_the_holed_unmap": {
+          "min": 3
+        },
+        "pages_per_set": {
+          "min": 2
+        },
+        "pages_translated_after_a_holed_unmap": {
+          "max": 0
+        },
+        "sets_reachable_while_registered": {
+          "min": 80
+        },
+        "sets_still_translated_after_unmap": {
+          "max": 0
+        },
+        "shootdowns_from_the_churn": {
+          "max": 0
+        },
+        "shootdowns_on_the_boot": {
+          "min": 1
+        },
+        "unmap_invalidations_per_page_batched": {
+          "max": 1,
+          "min": 1
+        },
+        "unmap_invalidations_per_page_control": {
+          "max": 1,
+          "min": 1
+        },
+        "unmap_requests_per_round": {
+          "min": 40
+        },
+        "unmap_round_trips_saved_per_set": {
+          "min": 14
+        }
+      }
+    },
+    {
+      "number": "0015",
+      "name": "unmap-churn-cost",
+      "status": "pending",
+      "milestone": "E1",
+      "primary": "ns_unmap_request_p99",
+      "threshold": {
+        "ns_unmap_request_p50": {
+          "min": 100
+        },
+        "ns_unmap_request_p99": {
+          "max": 20000
+        },
+        "ns_unmap_request_p999": {
+          "max": 60000
+        },
+        "observations": {
+          "min": 1000
+        },
+        "worst_ticks": {
+          "min": 1
+        }
+      }
+    },
+    {
+      "number": "0016",
+      "name": "write-amplification",
+      "status": "pending",
+      "milestone": "E2",
+      "primary": "device_bytes_per_app_byte",
+      "threshold": {
+        "collector_operations_ahead_of_hard_read": {
+          "max": 1,
+          "min": 1
+        },
+        "device_bytes_per_app_byte": {
+          "max": 1.5
+        },
+        "modelled_device_bytes_per_app_byte": {
+          "max": 1.5
+        },
+        "ratio_vs_baseline": {
+          "max": 1
+        },
+        "zones_reset": {
+          "min": 1
+        }
+      }
+    },
+    {
+      "number": "0017",
+      "name": "bytes-rechunked-per-byte",
+      "status": "pending",
+      "milestone": "E2",
+      "primary": "bytes_rechunked_per_edit_chunked_large",
+      "threshold": {
+        "application_bytes_written_at_the_ring": {
+          "max": 5324800,
+          "min": 5324800
+        },
+        "bytes_rechunked_per_edit_chunked_large": {
+          "max": 786432
+        },
+        "bytes_rechunked_per_edit_chunked_small": {
+          "max": 786432
+        },
+        "bytes_rechunked_per_edit_extent_large": {
+          "max": 2097152
+        },
+        "bytes_rechunked_per_edit_extent_small": {
+          "max": 2097152
+        },
+        "bytes_rehashed_per_edit_chunked_large": {
+          "max": 786432
+        },
+        "bytes_rehashed_per_edit_chunked_small": {
+          "max": 786432
+        },
+        "bytes_rehashed_per_edit_extent_large": {
+          "max": 2097152
+        },
+        "bytes_rehashed_per_edit_extent_small": {
+          "max": 2097152
+        },
+        "dedup_pairs_with_a_non_zero_requirement": {
+          "min": 4
+        },
+        "entries_answered_at_the_ring": {
+          "max": 1300,
+          "min": 1300
+        },
+        "object_bytes_large": {
+          "min": 134217728
+        },
+        "object_bytes_small": {
+          "min": 8388608
+        },
+        "pieces_touched_max": {
+          "max": 2
+        },
+        "rechunk_edits_clear_of_a_starved_run_large": {
+          "min": 64
+        },
+        "rechunk_edits_clear_of_a_starved_run_small": {
+          "min": 64
+        },
+        "rechunk_edits_exceeding_the_second_clause": {
+          "max": 0
+        },
+        "resync_bytes_max": {
+          "max": 524288
+        },
+        "resync_pairs_starved_periodic": {
+          "max": 7
+        },
+        "resync_pairs_starved_zero_filled": {
+          "max": 8,
+          "min": 8
+        },
+        "resync_pairs_unstarved": {
+          "min": 4
+        },
+        "resync_pairs_unstarved_missing_the_tight_clause": {
+          "max": 0
+        },
+        "resync_pairs_where_the_allowance_exceeds_the_object": {
+          "max": 28,
+          "min": 8
+        },
+        "resync_pairs_within_the_published_bound": {
+          "min": 32
+        },
+        "write_bytes": {
+          "max": 4096,
+          "min": 4096
+        },
+        "writes_per_object": {
+          "min": 64
+        }
+      }
+    },
+    {
+      "number": "0018",
+      "name": "chunk-size-distribution",
+      "status": "pending",
+      "milestone": "E2",
+      "primary": "chunk_bytes_mean_aggregate",
+      "threshold": {
+        "chunk_bytes_mean_aggregate": {
+          "max": 131072,
+          "min": 32768
+        },
+        "chunk_bytes_mean_concatenated": {
+          "min": 32768
+        },
+        "chunk_bytes_mean_periodic": {
+          "min": 32768
+        },
+        "chunk_bytes_mean_uniform": {
+          "max": 131072,
+          "min": 32768
+        },
+        "chunk_bytes_mean_zero_filled": {
+          "max": 262144,
+          "min": 262144
+        },
+        "forced_cuts_per_ten_thousand_concatenated": {
+          "max": 5000
+        },
+        "forced_cuts_per_ten_thousand_periodic": {
+          "max": 5000
+        },
+        "forced_cuts_per_ten_thousand_uniform": {
+          "max": 1000
+        },
+        "interior_chunks_measured": {
+          "min": 500
+        },
+        "zero_filled_chunks_forced_at_the_maximum": {
+          "min": 87
+        },
+        "zero_filled_interior_chunks": {
+          "min": 87
+        }
+      }
+    },
+    {
+      "number": "0019",
+      "name": "resident-bytes-per-unit-of-work",
+      "status": "pending",
+      "milestone": "E2",
+      "primary": "resident_bytes_per_read_byte_micro",
+      "threshold": {
+        "application_bytes_delivered": {
+          "max": 4096000,
+          "min": 4096000
+        },
+        "held_bytes_per_read_byte_micro": {
+          "max": 0,
+          "min": 0
+        },
+        "mount_bytes_per_read_byte_micro": {
+          "max": 50000
+        },
+        "reads_completed": {
+          "max": 256,
+          "min": 256
+        },
+        "resident_bytes_per_read_byte_micro": {
+          "max": 1000000
+        },
+        "resident_bytes_per_read_byte_micro_provoked": {
+          "min": 1000001
+        }
+      }
+    },
+    {
+      "number": "0022",
+      "name": "copies-per-read",
+      "status": "pending",
+      "milestone": "E2",
+      "primary": "copies_per_read",
+      "threshold": {
+        "application_bytes_delivered": {
+          "max": 4096000,
+          "min": 4096000
+        },
+        "application_bytes_delivered_at_the_entry": {
+          "max": 4096000,
+          "min": 4096000
+        },
+        "application_bytes_delivered_in_a_boot": {
+          "max": 192000,
+          "min": 192000
+        },
+        "copies_per_read": {
+          "max": 0,
+          "min": 0
+        },
+        "copies_per_read_at_the_entry": {
+          "max": 0,
+          "min": 0
+        },
+        "copies_per_read_in_a_boot": {
+          "max": 0,
+          "min": 0
+        },
+        "device_bytes_into_the_callers_buffer": {
+          "max": 4194304,
+          "min": 4194304
+        },
+        "device_bytes_through_an_unregistered_buffer": {
+          "max": 0,
+          "min": 0
+        },
+        "device_transfers_into_the_callers_buffer": {
+          "max": 1024,
+          "min": 1024
+        },
+        "driver_bytes_to_an_unregistered_destination": {
+          "max": 0,
+          "min": 0
+        },
+        "entries_answered_at_the_entry": {
+          "max": 256,
+          "min": 256
+        },
+        "entries_answered_in_a_boot": {
+          "max": 64,
+          "min": 64
+        },
+        "entries_refused_at_the_entry": {
+          "max": 0,
+          "min": 0
+        },
+        "provoked_staged_bytes_at_the_entry": {
+          "min": 1
+        },
+        "provoked_staged_bytes_in_a_boot": {
+          "min": 1
+        },
+        "provoked_unregistered_bytes": {
+          "min": 1
+        },
+        "reads_completed": {
+          "max": 256,
+          "min": 256
+        },
+        "reads_completed_at_the_entry": {
+          "max": 256,
+          "min": 256
+        },
+        "reads_verified_by_the_client": {
+          "max": 64,
+          "min": 64
+        },
+        "staged_bytes_at_the_entry": {
+          "max": 0,
+          "min": 0
+        },
+        "staged_bytes_in_a_boot": {
+          "max": 0,
+          "min": 0
+        },
+        "zones_the_records_landed_in": {
+          "min": 2
+        }
+      }
+    },
+    {
+      "number": "0023",
+      "name": "blob-verification-refusals",
+      "status": "pending",
+      "milestone": "E2",
+      "primary": "wrong_bytes_without_refusal_after_the_flip",
+      "threshold": {
+        "blobs_verified_after_the_flip": {
+          "max": 999999,
+          "min": 999999
+        },
+        "blobs_verified_before_the_flip": {
+          "max": 1000000,
+          "min": 1000000
+        },
+        "reads_refused_after_one_flipped_bit": {
+          "max": 1,
+          "min": 1
+        },
+        "reads_refused_before_the_flip": {
+          "max": 0
+        },
+        "records_written": {
+          "max": 1000000,
+          "min": 1000000
+        },
+        "wrong_bytes_without_refusal_after_the_flip": {
+          "max": 0
+        },
+        "wrong_bytes_without_refusal_before_the_flip": {
+          "max": 0
+        }
+      }
+    },
+    {
+      "number": "0024",
+      "name": "index-blocks-per-query",
+      "status": "pending",
+      "milestone": "E2",
+      "primary": "blocks_read_per_query",
+      "threshold": {
+        "blocks_read_per_query": {
+          "max": 0,
+          "min": 0
+        },
+        "blocks_read_per_tree_walk": {
+          "max": 4,
+          "min": 4
+        },
+        "break_even_queries": {
+          "max": 256
+        },
+        "total_blocks_advantage": {
+          "min": 8
+        }
+      }
+    },
+    {
+      "number": "0025",
+      "name": "cut-outcomes",
+      "status": "pending",
+      "milestone": "E2",
+      "primary": "cuts_leaving_a_third_state",
+      "threshold": {
+        "cuts_inside_a_wrapping_publish": {
+          "min": 1
+        },
+        "cuts_leaving_a_third_state": {
+          "max": 0,
+          "min": 0
+        },
+        "cuts_leaving_the_new_root": {
+          "min": 1
+        },
+        "cuts_leaving_the_old_root": {
+          "min": 1
+        },
+        "cuts_swept": {
+          "min": 108280
+        },
+        "distinct_mount_outcomes": {
+          "max": 2,
+          "min": 2
+        },
+        "roots_refused_unresolved_lying": {
+          "min": 1
+        },
+        "torn_root_records_refused": {
+          "min": 1
+        }
+      }
+    },
+    {
+      "number": "0026",
+      "name": "collector-invariants",
+      "status": "pending",
+      "milestone": "E2",
+      "primary": "collector_operations_ahead_of_hard_read",
+      "threshold": {
+        "collector_backlog_entries": {
+          "min": 1
+        },
+        "collector_operations_ahead_of_hard_read": {
+          "max": 1,
+          "min": 1
+        },
+        "hard_reads_overtaking": {
+          "min": 1
+        },
+        "hard_reads_verified": {
+          "min": 1
+        },
+        "i1_evaluations_at_a_reset": {
+          "min": 1
+        },
+        "i2_evaluations": {
+          "min": 1
+        },
+        "i3_evaluations": {
+          "min": 1
+        },
+        "multi_zone_publish_zones_spanned": {
+          "min": 2
+        },
+        "resets_held_by_the_third_conjunct": {
+          "min": 1
+        },
+        "zone_resets": {
+          "min": 1
+        },
+        "zone_resets_with_a_publish_open": {
+          "min": 1
+        }
+      }
+    },
+    {
+      "number": "0027",
+      "name": "topology-renderings-per-root",
+      "status": "pending",
+      "milestone": "E2",
+      "primary": "distinct_topology_renderings_per_root",
+      "threshold": {
+        "bus_orders_distinct": {
+          "min": 2
+        },
+        "bus_orders_drawn": {
+          "min": 8
+        },
+        "components_failed_on_purpose": {
+          "max": 1,
+          "min": 1
+        },
+        "components_left_unstarted": {
+          "max": 2,
+          "min": 2
+        },
+        "components_started_outside_the_subtree": {
+          "max": 3,
+          "min": 3
+        },
+        "components_unstarted_for_an_absent_card": {
+          "max": 2,
+          "min": 2
+        },
+        "distinct_renderings_of_the_packed_module": {
+          "max": 1,
+          "min": 1
+        },
+        "distinct_topology_renderings_per_root": {
+          "max": 1,
+          "min": 1
+        },
+        "packed_module_instantiations": {
+          "min": 2
+        },
+        "refusals_demonstrated": {
+          "min": 5
+        },
+        "rendered_topology_bytes": {
+          "min": 1
+        },
+        "rendered_topology_bytes_on_this_tree": {
+          "min": 1
+        },
+        "subtree_membership_mismatches": {
+          "max": 0
+        },
+        "topology_instantiations_rendered": {
+          "min": 11
+        }
+      }
+    },
+    {
+      "number": "0028",
+      "name": "generation-roots-across-paths",
+      "status": "pending",
+      "milestone": "E2",
+      "primary": "generation_roots_across_two_checkout_paths",
+      "threshold": {
+        "armed_comparisons_naming_the_frame": {
+          "max": 1,
+          "min": 1
+        },
+        "armed_generation_roots_across_two_checkout_paths": {
+          "max": 2,
+          "min": 2
+        },
+        "checkout_path_length_difference_bytes": {
+          "min": 1
+        },
+        "generation_roots_across_two_checkout_paths": {
+          "max": 1,
+          "min": 1
+        },
+        "leaves_folded_into_the_root": {
+          "min": 10
+        }
+      }
+    },
+    {
+      "number": "0029",
+      "name": "operations-across-a-place-swap",
+      "status": "pending",
+      "milestone": "E2",
+      "primary": "clients_observing_anything_but_latency",
+      "threshold": {
+        "clients_observing_anything_but_latency": {
+          "max": 0,
+          "min": 0
+        },
+        "components_replaced": {
+          "min": 4
+        },
+        "operations_answered_from_a_stale_place": {
+          "max": 0
+        },
+        "operations_answered_twice": {
+          "max": 0
+        },
+        "operations_answered_wrongly": {
+          "max": 0
+        },
+        "operations_dropped": {
+          "max": 0
+        },
+        "operations_in_flight_at_every_pause": {
+          "min": 1
+        },
+        "operations_redone_by_restart": {
+          "min": 1
+        },
+        "operations_redone_in_place": {
+          "max": 0,
+          "min": 0
+        },
+        "operations_refused": {
+          "max": 0
+        },
+        "operations_settled_under_load": {
+          "min": 384
+        },
+        "places_restarted": {
+          "min": 1
+        },
+        "places_swapped": {
+          "min": 2
+        },
+        "registration_sets_replayed": {
+          "min": 1
+        }
+      }
+    },
+    {
+      "number": "0030",
+      "name": "rollback-comparisons",
+      "status": "pending",
+      "milestone": "E2",
+      "primary": "comparisons_matched",
+      "threshold": {
+        "boots": {
+          "min": 6
+        },
+        "comparisons_matched": {
+          "max": 3,
+          "min": 3
+        },
+        "component_files_in_the_module": {
+          "min": 9
+        },
+        "generations_offered_on_the_menu": {
+          "min": 2
+        },
+        "leaves_moved_by_the_break": {
+          "max": 1,
+          "min": 1
+        },
+        "module_bytes_delivered": {
+          "min": 4096
+        },
+        "tampered_members_named_by_the_assembler": {
+          "max": 1,
+          "min": 1
+        },
+        "tampered_modules_caught_by_the_digest": {
+          "max": 1,
+          "min": 1
+        },
+        "tampered_modules_folding_to_the_honest_root": {
+          "max": 1,
+          "min": 1
+        },
+        "unknown_roots_refused": {
+          "min": 1
+        }
+      }
+    },
+    {
+      "number": "0031",
+      "name": "whole-system-divergences-localised",
+      "status": "pending",
+      "milestone": "E2",
+      "primary": "injections_localised_to_the_exact_node",
+      "threshold": {
+        "component_trees_diverged_when_the_class_was_disarmed": {
+          "max": 1,
+          "min": 1
+        },
+        "component_trees_folded": {
+          "min": 2
+        },
+        "injections_attempted": {
+          "max": 64,
+          "min": 64
+        },
+        "injections_localised_to_the_exact_node": {
+          "min": 64
+        },
+        "subtrees_named_by_the_descent": {
+          "max": 1,
+          "min": 1
+        },
+        "whole_system_roots_across_two_seeds": {
+          "max": 2,
+          "min": 2
+        },
+        "whole_system_roots_at_one_seed": {
+          "max": 1,
+          "min": 1
+        }
+      }
+    },
+    {
+      "number": "0032",
+      "name": "frame-identities-across-boots",
+      "status": "pending",
+      "milestone": "E2",
+      "primary": "frame_hashes_across_the_modification",
+      "threshold": {
+        "boots": {
+          "min": 5
+        },
+        "bytes_measured": {
+          "min": 262144
+        },
+        "frame_hashes_across_the_modification": {
+          "max": 2,
+          "min": 2
+        },
+        "frame_hashes_across_two_clean_boots": {
+          "max": 1,
+          "min": 1
+        },
+        "generation_roots_across_the_modification": {
+          "max": 2,
+          "min": 2
+        },
+        "measured_ranges": {
+          "max": 2,
+          "min": 2
+        },
+        "refusals_when_the_declaration_disagrees": {
+          "max": 1,
+          "min": 1
+        },
+        "roots_published_when_told_nothing": {
+          "max": 0,
+          "min": 0
+        }
+      }
+    },
+    {
+      "number": "0033",
+      "name": "raster-cost-per-rung",
+      "status": "pending",
+      "milestone": "E3",
+      "primary": "compute_path_us_x100",
+      "threshold": {
+        "compute_path_us_x100": {
+          "max": 315000
+        },
+        "cpu_raster_us_x100": {
+          "max": 840000
+        },
+        "hybrid_us_x100": {
+          "max": 630000
+        },
+        "tessellated_us_x100": {
+          "max": 840000
+        }
+      }
+    },
+    {
+      "number": "0034",
+      "name": "canvas-escape-rate",
+      "status": "pending",
+      "milestone": "E3",
+      "primary": "canvas_escape_rate_x1000",
+      "threshold": {
+        "canvas_escape_rate_x1000": {
+          "max": 50
+        }
+      }
+    },
+    {
+      "number": "0035",
+      "name": "theme-refusals",
+      "status": "pending",
+      "milestone": "E3",
+      "primary": "themes_resolving_clean_per_thousand",
+      "threshold": {
+        "decisions_per_theme_x100": {
+          "max": 400
+        },
+        "themes_resolving_clean_per_thousand": {
+          "max": 900,
+          "min": 200
+        }
+      }
+    },
+    {
+      "number": "0036",
+      "name": "copies-per-operation",
+      "status": "pending",
+      "milestone": "E1",
+      "primary": "blk_copies_on_the_data_path",
+      "threshold": {
+        "blk_bytes_moved_on_purpose": {
+          "min": 1
+        },
+        "blk_bytes_transferred": {
+          "min": 1
+        },
+        "blk_copies_on_the_data_path": {
+          "max": 0
+        },
+        "gpu_bytes_moved_on_purpose": {
+          "min": 1
+        },
+        "gpu_bytes_transferred": {
+          "min": 1
+        },
+        "gpu_copies_on_the_data_path": {
+          "max": 0
+        },
+        "net_bytes_moved_on_purpose": {
+          "min": 1
+        },
+        "net_bytes_transferred": {
+          "min": 1
+        },
+        "net_copies_on_the_data_path": {
+          "max": 0
+        }
+      }
+    },
+    {
+      "number": "0037",
+      "name": "kernel-entries-per-operation",
+      "status": "pending",
+      "milestone": "E1",
+      "primary": "kernel_entries_on_the_hot_path",
+      "threshold": {
+        "kernel_entries_at_the_boundary": {
+          "max": 1,
+          "min": 1
+        },
+        "kernel_entries_on_the_hot_path": {
+          "max": 0
+        },
+        "kernel_entries_provoked": {
+          "min": 1
+        },
+        "kernel_entries_seen_by_the_frame": {
+          "min": 1
+        },
+        "operations_completed": {
+          "min": 16384
+        }
+      }
+    },
+    {
+      "number": "0038",
+      "name": "ring-crossings-per-ui-frame",
+      "status": "pending",
+      "milestone": "E3",
+      "primary": "ring_crossings_per_ui_frame_x1000",
+      "threshold": {
+        "ring_crossings_counted_by_the_component": {
+          "max": 16,
+          "min": 16
+        },
+        "ring_crossings_counted_by_the_frame": {
+          "max": 16,
+          "min": 16
+        },
+        "ring_crossings_per_ui_frame_x1000": {
+          "max": 8000,
+          "min": 8000
+        },
+        "ring_entries_client_to_component": {
+          "max": 8,
+          "min": 8
+        },
+        "ring_entries_component_to_client": {
+          "max": 8,
+          "min": 8
+        },
+        "ui_frames_closed": {
+          "max": 2,
+          "min": 2
+        }
+      }
+    },
+    {
+      "number": "0039",
+      "name": "ring-crossings-per-representative-frame",
+      "status": "pending",
+      "milestone": "E3",
+      "primary": "ring_crossings_per_representative_frame_worst",
+      "threshold": {
+        "build_frames_closed": {
+          "max": 40,
+          "min": 40
+        },
+        "representative_frames_closed": {
+          "max": 8,
+          "min": 8
+        },
+        "representative_scene_nodes_held": {
+          "max": 995,
+          "min": 995
+        },
+        "ring_crossings_per_build_frame_worst": {
+          "max": 102,
+          "min": 102
+        },
+        "ring_crossings_per_representative_frame_best": {
+          "max": 4,
+          "min": 4
+        },
+        "ring_crossings_per_representative_frame_worst": {
+          "max": 9,
+          "min": 2
+        },
+        "ring_crossings_per_representative_frame_x1000": {
+          "max": 4000,
+          "min": 4000
+        },
+        "ring_entries_back_per_representative_frame_worst": {
+          "max": 2,
+          "min": 2
+        },
+        "ring_entries_out_per_representative_frame_worst": {
+          "max": 2,
+          "min": 2
+        }
+      }
+    }
+  ]
+}

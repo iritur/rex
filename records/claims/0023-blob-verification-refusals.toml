@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0023-blob-verification-refusals.toml, taken at
+# F's commit 773b4f4e (2026-10-04). F's status was "gating" — counts over a
+# modelled device, identical on any host. rex's is "pending": no rex workload
+# exists (records/claims/README.md).
+name       = "blob-verification-refusals"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E2"               # F's milestone, kept for the citation
+
+statement  = """
+Every blob the store accepts reads back byte for byte under its own hash, and a
+single flipped bit inside one stored blob's content produces exactly one
+refusal, at that blob, for that reason, with nothing returning wrong bytes
+silently.
+F's run at one million blobs from seed `0x0000000000000001`, into a modelled
+device of 1 003 529 blocks of 512 bytes:
+  content bytes                217 354 639
+  blocks written                 1 003 529     barriers 2
+  blobs written                  1 000 000     records 1 000 000
+  read back                      1 000 000 verified, 0 refused, 0 wrong bytes
+  after one flipped bit            999 999 verified, 1 refused, 0 wrong bytes
+Records equal blobs, which is an assertion and not an observation. The content
+is uniform and at least 32 bytes long precisely so that two drawn blobs cannot
+collide, so a store that deduplicated the draw into one record and answered a
+million reads from it would fail this row rather than pass every other one.
+The single refusal is the content refusal, and it is at the blob that was
+corrupted. Both halves are asserted: a refusal for the wrong reason is a
+verifier that is right by accident, and a refusal at the wrong blob is a store
+whose bytes are not where its records say they are. The bit is flipped inside
+the blob's content rather than at a drawn offset in the device, because a bit
+flipped into a record's padding is refused by nothing and the control would
+then pass while proving nothing.
+The device numbers are recorded and carry no threshold. They are a function of
+the seed and the blob count and of nothing else in the system, so a bound on
+them would restate the draw rather than test the store; what makes them worth
+printing is that a run whose block count moved without its blob count moving is
+a format change nobody declared.
+"""
+
+[baseline]
+system  = "none"
+notes   = "The honest baseline for a falsification control is the same run with the control removed, and that comparison is in the tree rather than in a directory: the store's read hashes what it read before it returns, and deleting that check turns a green run into a green run with zero refusals — which is exactly the row the flipped-bit count refuses. The mutation harness is where this project builds that comparison as a command."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0023"
+notes    = "F's owner: docs/design/deadline-all-the-way-down.html section 04, where content addressing is argued — a blob is named by the hash of its bytes, and the whole design rests on that name being checkable on the way out. The subsystem is the store, whose read refuses on a content mismatch before it returns, and the record format, which refuses on magic, then declared length, then discriminating field before any field is read. The rex crate is kernel/blob."
+
+[workload]
+path  = "kernel/blob"   # F's blob/tests/million.rs; the twin is kernel/blob
+blobs = 1000000
+seeds = 1
+notes = "One seed and not eight, which is the opposite of claims 0017 and 0018 and is deliberate. Those two measure a distribution, where a single seed would be an anecdote about one draw. This measures an invariant — every blob reads back, exactly one refusal after exactly one flip — and an invariant that holds on a million blobs from one seed and fails on another seed is not a weaker invariant, it is a defect the reproduction command finds by taking a seed. What the run costs in F was about half a gigabyte of host memory and a minute of hashing, which is why the per-commit gate was 10 000 and this is 1 000 000. What stands in: the device is a model. It cannot lose a write, reorder one across a barrier, or return a torn block, so nothing here is evidence about durability; what it can do is hold bytes and hand them back, which is all this claim asks of it."
+
+[metrics]
+primary   = "wrong_bytes_without_refusal_after_the_flip"
+secondary = [
+  "blobs_verified_before_the_flip",
+  "records_written",
+  "reads_refused_before_the_flip",
+  "wrong_bytes_without_refusal_before_the_flip",
+  "reads_refused_after_one_flipped_bit",
+  "blobs_verified_after_the_flip",
+  "content_bytes",
+  "device_blocks",
+  "blocks_written",
+]
+
+[threshold]
+records_written                             = { min = 1000000, max = 1000000 }
+blobs_verified_before_the_flip              = { min = 1000000, max = 1000000 }
+reads_refused_before_the_flip               = { max = 0 }
+wrong_bytes_without_refusal_before_the_flip = { max = 0 }
+reads_refused_after_one_flipped_bit         = { min = 1, max = 1 }
+blobs_verified_after_the_flip               = { min = 999999, max = 999999 }
+wrong_bytes_without_refusal_after_the_flip  = { max = 0 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine: every metric is a count of blobs and the device is a model, so the numbers are byte-identical on any machine that runs the binary at all. What it genuinely depends on is the toolchain and the host's memory — half a gigabyte of it, which is why the per-commit gate is a hundredth of this run."
+
+[reproduce]
+command = "rx claim blob-verification-refusals"
+
+[diagnosis]
+refused_after_flip_is_zero  = "the content hash is not being checked on the way out, and every other row in this file is green on a store that returns whatever the device held. Look at the store's read first, and at whether the flip landed in the blob's content rather than in a record's padding — the one place this control can silently stop testing anything"
+refused_after_flip_above_one = "one bit was flipped in one blob and more than one read was refused, so a blob's bytes are not its own: either two records overlap on the device or addressing is returning an address that is not where the record was written. This is worse than the row above it, because it says the format is wrong rather than that a check is missing"
+wrong_bytes_above_zero      = "a read returned bytes that are not the blob's and was not refused, which is the failure mode the whole content-addressed design exists to make impossible. It is not a chunker question and not a device question: the record decoded, the length was accepted, and the hash either was not computed over the bytes returned or was compared against the wrong digest. Do not tune anything; this is a correctness bug and it invalidates every object hash the store has ever answered"
+records_below_blobs         = "two drawn blobs shared a record, so either the draw stopped being uniform or the store is deduplicating on something other than the full content hash. The second is the dangerous reading and it is testable: a store that keyed on a prefix would show this at a rate that grows with the blob count"
+blobs_below_the_blob_count  = "the run wrote fewer blobs than the claim publishes, which is a workload that has stopped measuring rather than a store that has stopped working. The reproduce command passes the million; a run reporting ten thousand is the per-commit gate's number and is not this claim"

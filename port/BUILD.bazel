@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"""The map from F to rex. `rx port` reads it, and nothing builds from it: a
+crate's edges are its BUILD file's, and the map only says how far each twin
+is along its route."""
+
+exports_files(
+    ["map.toml"],
+    visibility = ["//visibility:public"],
+)

@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0034-canvas-escape-rate.toml, taken at F's
+# commit 773b4f4e (2026-10-04). The statement, the threshold and the diagnosis
+# are F's. F's status was "pending" (waiting on a corpus of ported
+# applications); rex's is "pending" for the prior reason that nothing of rex
+# is built (records/claims/README.md).
+name       = "canvas-escape-rate"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E3"               # F's milestone, kept for the citation
+
+statement  = """
+Across a corpus of applications expressed in the semantic vocabulary of F's
+F's RFC 0077, **fewer than one declared node in twenty is a canvas**.
+The rate is `canvas_escape_rate_x1000` — canvases per thousand declared nodes,
+an integer with its scale in its name, because the two architectures do not
+agree about a float and a rate is exactly the quantity somebody would reach for
+one to hold. The target is 50, which is the entry's *one node in twenty*.
+**The denominator is every declared node in the corpus**, and it is worth saying
+why rather than something narrower. The entry first wrote *one node in twenty
+that carries the application's own work*, which reads better and cannot be
+computed: nothing decides which nodes carry the application's own work, so two
+people counting one corpus would produce two rates and each could defend theirs.
+A reversal condition nobody can compute is a sentiment with a number in it.
+**The rate is taken over the corpus, not averaged over applications.** Canvases
+summed, nodes summed, one division at the end. An average of per-application
+rates would let a hundred-node application with one canvas outvote a
+ten-thousand-node application with four hundred, and the thing being measured is
+whether the vocabulary covers the work that exists, not whether it covers the
+median project.
+**What a canvas means here, and why every one of them counts against the
+vocabulary.** The design asks that every escape into a canvas be read as a bug
+report about the vocabulary rather than as an application's choice, and this
+claim is that sentence made arithmetic. It counts canvases that declare their
+content properly and are entirely legitimate, because an application that had to
+reach for one still had to reach for one. A rate that excused the well-behaved
+canvases would measure politeness rather than coverage.
+**Who counts as the corpus.** An entry declares `independent`, and an entry
+that says `false` — a port by somebody who wrote or works on the vocabulary — is
+read, recorded in the run's output, and left out of the numerator and the
+denominator both. This is arithmetic rather than manners. The seam this claim
+cannot see is stated three times in this file: a rate under the target is
+equally consistent with a corpus too simple to push on anything, so the one
+defence the number has is who did the porting, and a defence enforced by a
+reader's diligence is not one. A corpus of nothing but self-ports therefore
+refuses exactly as an empty directory does, because it is the same state.
+**The rate is rounded up.** Canvases times a thousand, divided by declared
+nodes, rounded away from zero. A rounding rule is part of a published integer
+rather than an implementation detail, and the direction is chosen for the reason
+every other line here is: truncation moves a borderline corpus toward the answer
+that flatters the vocabulary. 51 canvases in 1001 nodes is 50.9 per thousand;
+truncated it is 50, which is the maximum below and reports green, and the
+reversal condition fails to fire on a corpus that met it. Rounded up it is 51,
+the condition fires, and somebody argues about it — which is what a reversal
+condition is for.
+**What this claim does not say.** It says nothing about `canvas_escapes`, which
+counts a different and narrower thing — canvases that declared *nothing* — and
+which is zero for every tree that passed the check, by construction. That count
+is a floor being evaded and belongs in a defect report; this is a rate and
+belongs in an argument about the size of the vocabulary. It says nothing about
+which roles are missing: a rate over the target says the vocabulary is too small
+and is silent about what to add, which the entry answers with roles argued one
+at a time. And it says nothing about whether an application *could* have been
+expressed without a canvas, only that it was not.
+"""
+
+[baseline]
+system  = "none"
+notes   = "There is nothing to compare against and a comparison would be the wrong instrument. This is an absolute bound on one vocabulary's coverage, so a baseline configuration would be a baseline of nothing. What takes its place is the **corpus**, and it does the work a baseline usually does: the number means nothing without knowing which applications were ported, by whom, and whether the porter was free to give up and reach for a canvas. A corpus ported by the vocabulary's own authors would score well and prove nothing, which is the failure mode this row exists to name in advance. A run that cannot say what it counted is not this claim whatever number it produces."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0034"
+notes    = "F's owner: docs/design/ring-scene-boot.html section 13, where the metric is defined and where the two failure directions — too small and applications escape into canvas, too large and the meanings go ambiguous — are stated. What owns the *vocabulary* is the interface's node enumeration, whose census computes the two integers this rate is a ratio of; F's RFC 0077 is the decision behind both. The rex crate is kernel/interface."
+
+[workload]
+path = "kernel/interface"   # F's claims/canvas-corpus, an empty directory with a README addressed to a porter who is not us; rex's corpus is gathered by the epoch that owns it
+notes = "What stands in: nothing, and the interface's own test interfaces are emphatically not a stand-in. They are written by the author of the vocabulary to argue that the role count is defensible; running this rate over them would be a measurement of the argument rather than of the world. The reproduction must **refuse when the corpus is empty rather than reporting a clean zero**, because a clean zero here retires the reversal condition on the day nobody has ported anything — the one direction in which this metric can do damage silently and in the reassuring direction. The corpus-level refusal is not a second check, it is the admitted trees laid end to end and handed to the same census function, and there is no other test of emptiness anywhere in the route. The four things that would make it lie — a clean zero on an empty corpus, a self-port admitted, a truncating rate, a tree nobody checked — each have a test named after the edit that would cause them."
+
+[metrics]
+primary   = "canvas_escape_rate_x1000"
+secondary = ["canvas_nodes", "declared_nodes", "applications"]
+
+[threshold]
+canvas_escape_rate_x1000 = { max = 50 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine: the metric is a ratio of two counts taken from declarations, so it is the same number anywhere, and nothing here is timed. What this claim needs and no runner can supply is the corpus, which is why the workload puts that first rather than in a footnote."
+
+[reproduce]
+command = "rx claim canvas-escape-rate"
+
+[diagnosis]
+rate_over   = "the reversal condition has fired and the vocabulary is too small for the work real applications do. Before treating it as one, read the canvas count against the application count: a rate carried by a single application is a gap — one is a gap; two is a shape — while a rate spread across the corpus is the shape. Then ask what the canvases are for, because the answer is the list of roles to argue for, one at a time. Do not answer this by widening the canvas role's licence or by demoting the empty-canvas defect: the entry names that second move as its own separate reversal, and it is the one that arrives first because it looks like a convenience"
+rate_far_under = "not evidence that the role count is right, and the row most likely to be misread. A rate near zero is equally consistent with a corpus of applications too simple to push on the vocabulary at all. What can tell the two apart: whether the corpus contains anything of the kind the design calls hard — a timeline, a canvas-shaped editor, a drawing surface"
+an_empty_corpus = "the expected ending in this epoch rather than a fault. The corpus holds no entries, the census answers none for a corpus with no nodes in it, and the route refuses rather than exiting zero. What would make it a real finding: entries in that directory and this refusal anyway, which means every entry declares itself non-independent and the corpus is a self-port collection wearing a corpus's name"

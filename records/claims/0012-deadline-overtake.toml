@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0012-deadline-overtake.toml, taken at F's commit
+# 773b4f4e (2026-10-04). F's status was "gating" — counts from one boot of a
+# deterministic kernel. rex's is "pending": no rex workload exists
+# (records/claims/README.md).
+name       = "deadline-overtake"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E1"               # F's milestone, kept for the citation
+
+statement  = """
+A hard-class read submitted behind queued batch work is handed to a real device
+before that batch work, and the same burst with the ordering off is not.
+Three boots of one client script against one block-driver component running at
+ring 3 on a core of its own, differing only in the ordinals the frame writes
+into the driver's routing page:
+  ordered      six batch reads are queued, a hard-class read carrying a deadline
+               arrives last, and the driver hands the device the read first. It
+               comes back at position zero of seven and overtakes six.
+  arrival      the identical burst, ordered by arrival. The read comes back
+               last and overtakes nothing. This is the control, and it fails by
+               succeeding: a run where both halves overtake is a run where the
+               ordering was never off.
+  unadmitted   the identical burst from a channel whose client is admitted for
+               the batch class. The hard-class entry is refused
+               ADMISSION/NOT_HELD, never queued and never served, and the batch
+               work behind it completes.
+The overtake is counted twice, on opposite sides of a privilege boundary and
+from different evidence: the frame reads the order its own completion ring
+handed entries back in, and the component counts what its queue put ahead of
+what. The verdict requires the two to agree, because a demonstration resting on
+one number a component published is a demonstration that component passes by
+writing a number.
+Beside it, and stated as a cost rather than left out of the sentence:
+`in_flight` is how many requests the driver keeps inside the device at once. A
+request already there cannot be overtaken by anything, so this is the
+granularity of every overtake above. It is one.
+And the demotion is reported. The driver's manifest declares the soft class, so
+every hard-class request this driver serves is served as soft — and the
+completion carries a shortfall flag. Served differently is a fact a caller can
+handle; served differently silently is the failure the discipline exists to
+exclude.
+"""
+
+[baseline]
+system  = "none"
+notes   = "What would make a comparison meaningful is a system where a deadline submitted by one component reaches another component's device queue and orders it. No configuration of a baseline has it, and adding one is a versioned directory and a diff somebody writes, never an edit here."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0012"
+notes    = "F's owner: docs/design/deadline-all-the-way-down.html section 02 — the deadline travels with the request, through every ring it crosses, and each resource scheduler orders by it. The subsystem is the block driver: the ordering in the driver's pending queue, the frame's client that observes it. F's RFC 0025 is the rule and F's RFC 0049 is where this scheduler applies it. The rex crates are user/virtio_blk and kernel/frame."
+
+[workload]
+path   = "user/virtio_blk"   # F's kernel/src/blk.rs (the client) and the driver; the twins are kernel/frame and user/virtio_blk
+halves = 3
+burst  = 7
+notes  = "The queue's contents at the moment of the first pick are a fixture and are named one: the frame tells the driver to accumulate the whole burst before choosing. Without it that depth is a race between two cores, and the count below would be a different number every run. queued_max is the depth the pick was made out of and is required to equal the hold, so a fixture that silently did nothing is a red run rather than a smaller number."
+
+[metrics]
+primary   = "batch_operations_overtaken"
+secondary = [
+  "hard_read_completion_position",
+  "queued_max",
+  "in_flight",
+  "completions_flagged_shortfall",
+  "entries_refused_unadmitted",
+  "overtaken_reported_by_driver",
+]
+
+[threshold]
+batch_operations_overtaken    = { min = 6 }
+hard_read_completion_position = { max = 0 }
+queued_max                    = { min = 7 }
+in_flight                     = { max = 1 }
+completions_flagged_shortfall = { min = 1 }
+entries_refused_unadmitted    = { min = 1 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine: every metric is a count produced by one boot of a deterministic kernel against an emulated device. The runner is named because every claim names one with a specification beside it; claim 0013 is the half that needs it now."
+
+[reproduce]
+command = "rx claim deadline-overtake"
+
+[diagnosis]
+overtook_nothing_on_ordered     = "the driver served in arrival order on the half that asked for rank. Check ordering-asked against used in the boot log first: they are two numbers on purpose, and a control run that quietly used the ordering makes every comparison between the halves meaningless"
+overtook_something_on_arrival   = "the control overtook, which means the two halves are not two configurations. The likely cause is the routing page: an ordinal added to the enum without a row there reads as zero, which is the arrival order, so the failure points the other way"
+readings_disagree               = "the frame and the component counted different events. They coincide only while every request in the burst reaches the queue — so the first suspect is an entry refused on the way in, which never joins the queue and therefore overtakes nothing"
+queue_never_deep                = "the hold did not hold. Either the hold armed on a request the client was still waiting for, or the burst is shorter than the hold and the driver is waiting for a request that is never coming. Both present as an unanswered completion, which is an anti-wedge bound and not a check of the ordering"
+shortfall_zero                  = "a hard-class request was served at the soft class and the completion did not say so, which is the silent demotion the design forecloses. Either the inheritance stopped reporting the demotion or the manifest stopped declaring the soft class, in which case there was no demotion and the claim is asking the wrong question"
+in_flight_above_one             = "the driver keeps more than one chain in the device. That is progress and a red build on purpose: the overtake is now coarser by exactly that factor, and the minimum has to be re-derived from the new depth in the same diff"

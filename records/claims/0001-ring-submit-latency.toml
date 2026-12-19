@@ -1,0 +1,53 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0001-ring-submit-latency.toml, taken at F's
+# commit 773b4f4e (2026-10-04). The number, the name, the statement, the
+# metrics, the thresholds and the diagnosis are F's; F's RFC citations are
+# marked as F's. F's status was "pending"; rex's is "pending", because nothing
+# of rex is built and nothing measures this claim (records/claims/README.md).
+name       = "ring-submit-latency"
+status     = "pending"          # pending | tracked | gating
+milestone  = "M5"               # F's milestone, kept for the citation
+
+statement  = """
+A single ring submission with a warm cache costs less than 50 ns at p99, and at
+least 5x less than an equivalent system call on a tuned Linux baseline.
+"""
+
+[baseline]
+system  = "linux-6.x-tuned"
+# F kept the configuration itself as data, in its tree at
+# claims/baselines/linux-6.x-tuned (seven files that run). rex carries no
+# shell, so the directory is not copied; re-creating the baseline as data,
+# with the tool that applies and verifies it, is owed with the epoch that owns
+# the workload. A re-tune is a new versioned directory, never an edit.
+notes   = "io_uring enabled and SQPOLL permitted, SCHED_FIFO for the workload rather than sched_ext with the argument written down, transparent huge pages on for the baseline half, mitigations on and stated as a cost. Configured by someone trying to win."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0001"
+notes    = "F's owner: docs/design/ring-scene-boot.html section 06, where the ring's cost table lives — the table this claim's diagnosis quotes when a result comes in over 150 ns. The rex crates that inherit the subsystem are kernel/ring and host/bench."
+
+[workload]
+path    = "host/bench/src/bin/ring_submit.rs"   # F's bench/src/bin/ring_submit.rs; the twin is host/bench (port/map.toml)
+repeat  = 1000000
+batch   = 32
+
+[metrics]
+primary   = "ns_per_op_p99"
+secondary = ["instructions_per_op", "joules_per_op", "ns_per_op_p999"]
+
+[threshold]
+ns_per_op_p99     = { max = 50 }
+ratio_vs_baseline = { min = 5.0 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. Shared cloud instances cannot produce defensible tail latency. The class's specification is F's claims/runner-class-A.md; rex's note is records/claims/runner-class-A.md."
+
+[reproduce]
+command = "rx claim ring-submit-latency"
+
+[diagnosis]
+over_150ns = "false sharing — check cache-line alignment on the cursors first"
+flat_batch = "the batch is not being amortised; you are publishing per entry"

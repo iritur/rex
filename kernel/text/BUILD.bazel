@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"""The twin of F's `text` (`f-text`): `//kernel/text:rx_text`."""
+
+load("//tools/bazel:crates.bzl", "rx_library")
+
+# Its edges are F's own (`text/Cargo.toml` names no crate of F), and
+# `rx_library` checks each at load time (tools/bazel/crates.bzl). The route is
+# `dialect` (port/map.toml): safe `no_std` Rust, come across as Rust in
+# Rattle's dialect, which proves memory safety and asks for no contract. It is
+# the largest leaf in F (21,682 lines) and the tables in it are data, so the
+# first question of its port is whether the compiler's table limits hold
+# (`large`, in Rattle's rules).
+rx_library(
+    name = "rx_text",
+    crate_edition = "2024",
+)

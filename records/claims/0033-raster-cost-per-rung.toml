@@ -1,0 +1,145 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0033-raster-cost-per-rung.toml, taken at F's
+# commit 773b4f4e (2026-10-04). The statement, the thresholds and the
+# diagnosis are F's, including the argument about where each bound came from —
+# kept because the derivation is the part a reader disagrees with. F's status
+# was "pending" (all four rows are times, owed to machines rex does not have);
+# rex's is "pending" for the prior reason that nothing of rex is built
+# (records/claims/README.md).
+name       = "raster-cost-per-rung"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E3"               # F's milestone, kept for the citation
+
+statement  = """
+Four renderers produce one frame of one scene on one machine, and each of the
+four costs no more than the ladder allowed it to. The rungs are F's RFC 0080's,
+in its order, and the cost is **compositor-side wall time for one frame** — from
+the commit being applied to the frame being presentable — taken at p99 over a
+run and stored as a distribution, per rule 3 of the claims README.
+**The measure is the tail, and the rows carry the allowance that makes that
+true.** This file's first version summed four stage figures — each written with
+a tilde, each a typical frame — and published the sum as a p99 bound. That is a
+substitution and not a derivation: it sets a tail from a central number, so the
+first honest run on hardware that meets the design's own arithmetic goes red on
+jitter alone, and that red says nothing about the pipeline. The measure stays
+p99, because the pacing argument rests on one, and each row below says which of
+the two kinds of number it was derived from.
+  rung            metric                    target (p99)   what the machine supplies
+  compute path    compute_path_us_x100      3 150 µs       compute shaders, storage buffers, a usable scan
+  hybrid          hybrid_us_x100            6 300 µs       a GPU whose compute stage is only partly usable
+  CPU             cpu_raster_us_x100        8 400 µs       a CPU and somewhere to put pixels
+  tessellating    tessellated_us_x100       8 400 µs       a fixed-function triangle pipeline
+**The top rung: the design's four stage costs summed, plus a stated tail
+allowance.** Encode 0.3 ms, coarse raster 0.5 ms, fine raster 1.2 ms, present
+0.1 ms — 2.1 ms for a typical frame, which the design document already publishes
+as the shape of this pipeline. It is quoted here as a target rather than
+restated as a result: that document is ahead of the code by design, and the
+number in it is an argument about what such a pipeline costs on hardware that
+runs it, not a measurement this project took. The p99 row is that sum times
+**one and a half**, and the factor is the weakest thing in this file, so it is
+written as a target with a reversal attached rather than dressed up as a
+derivation: half again is the smallest allowance that does not simply re-publish
+a typical frame as a tail, and there is no published p99/p50 spread to take a
+better one from. The first run that produces a distribution replaces it — a
+measured spread wider than 1.5 means this row is wrong and it moves, and a much
+narrower one means this row is slack and it moves. The typical frame is not lost
+inside the allowance: it is registered below as `compute_path_p50_us_x100`,
+where it is comparable against the number it came from.
+**The hybrid is a multiple of the top rung. The CPU rung is not, and reading it
+as one was the second half of the same mistake.** A hybrid costing more than
+**twice** the compute path is not buying anything: what the hybrid moves off the
+GPU is the coarse raster's parallel prefix scan, and if paying that back costs
+more than doubling the frame, the machine belongs on the CPU rung. The multiple
+is of the row above it, so this row moves when that allowance moves, which is
+right: it is a statement about the seam and not about silicon.
+The CPU rung's bound is **the latency chain, and not a multiple of anything**.
+That chain is already a tail argument: the p99 input-to-photon bound is 14 ms,
+the application has 3 ms of it and scanout about 2 ms, which leaves **9 ms
+exactly** — and 9 ms is not the compositor's, because the chain carries three
+terms priced at nothing. So the compositor's share is *under* 9 ms, and this row
+says how far under: 8.4 ms, leaving 0.6 ms for the three. **That split is this
+file's choice and not a derivation** — it is the line here most likely to be
+wrong, and the first measurement of those three terms replaces it outright.
+**The floor's bound is the same chain, and what refutes the floor is not a
+bound at all.** The tessellating floor draws a *different picture* — paths
+flattened to triangles, conflation artifacts, coverage sampled rather than
+computed — and the only thing it offers in exchange is that it asks less of the
+machine. It is emphatically not offering speed *against the top rung*, whose
+hardware it will never be selected on. Against the rung it actually competes
+with — the CPU rung, on a machine with no compute — costing less is the whole of
+what it offers, and that comparison is where the argument for this rung lives
+and is not a threshold. What refutes the floor is a comparison on the hardware
+the floor is for, and the fallback RFC states it as one: **on a machine that
+cannot start rung 1**, the floor measured at or above that machine's own CPU
+rung is a worse picture bought for no saving, and the rung has no argument left.
+No machine in this project's reach can produce that measurement, and its
+absence is not evidence in either direction — the rung stands untested rather
+than confirmed.
+**Rule 5, which every mechanism in this file is in tension with.** The claims
+README says regression detection is change-point and not threshold, because
+thresholds either miss real regressions or fire until everyone mutes them — and
+this claim is four thresholds whose every failure mode is written as *a red
+row*. That is the right instrument only while there is nothing to detect a
+change in: no run has happened, there is no series, and a target is all that is
+left. It stops being the right one the day a second run exists.
+**What this claim does not say.** It says nothing about which rung a given
+machine lands on: that is a predicate per rung, and the fallback RFC holds it.
+It says nothing about *quality* — three of the four rungs produce the same image
+and the fourth does not, and no number here can tell them apart. And it says
+nothing about per-frame effect degradation, which is a different mechanism on a
+different time-scale and shares nothing with the ladder but the word *fallback*.
+"""
+
+[baseline]
+system  = "none"
+notes   = "There is nothing to compare against, and a comparison would be the wrong instrument anyway. Claim 0001 is a ratio against somebody else's system; this is four absolute bounds on this system's own renderers, in the manner of claim 0002, so a baseline configuration would be a baseline of nothing. What takes its place is the *scene*: the four numbers mean nothing unless all four are taken over one scene, on one machine, in one run, and the workload below says so. A rung timed on an easier frame than the rung above it is not a ladder, it is four unrelated numbers in a table that looks like one."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0033"
+notes    = "F's owner: docs/design/ring-scene-boot.html section 08, the GPU pipeline, which owns these numbers because it is where the four stage costs are published. What owns the *ladder* is the interface's rung enumeration, which names the four rungs and carries each rung's metric name so that this file and that enumeration cannot drift apart silently; F's RFC 0080 is the decision behind both. The rex crate is kernel/interface."
+
+[workload]
+path         = "kernel/interface"   # F's interface/src/ladder.rs; the twin is kernel/interface
+rungs        = 4
+scene        = "F's claims/0033-scene/scene.toml — an audio timeline of 995 nodes at the moment its playhead moves; rex's scene is chosen when the epoch that owns it opens"
+scene_sha256 = "8593c1b9541682980962f9a571563ee2bca63f846544f263a0a57747e627a31c"
+notes        = "F fixed the scene late and said why: fixing it before there is anything to run it on would have been choosing a benchmark to be reachable rather than representative. The chosen scene is deliberately one no rung can draw whole — no shaper exists, nothing flattens a curve, no pixel reaches a screen — and the argument for it is representativeness, recorded in a README beside it in F's tree. What a run must record beyond its four numbers: which rung the compositor started at, because the fallback RFC's reversal conditions are comparisons between rungs on a machine that started at one of them; which frame — the scene declares its dirty subtree, so the frame being timed is the one where the playhead moved; and what each rung did with the two effect declarations, because a rung that skipped the material rendered a cheaper picture of a different scene. One run is one machine, and this claim is the set of them: every row is a per-machine bound, and the lower three rungs exist for machines that cannot run rung 1, so their numbers are owed from those machines."
+
+[metrics]
+primary   = "compute_path_us_x100"
+secondary = [
+  "hybrid_us_x100",
+  "cpu_raster_us_x100",
+  "tessellated_us_x100",
+  "compute_path_p50_us_x100",
+  "compute_path_instructions_per_frame",
+  "hybrid_instructions_per_frame",
+  "cpu_raster_instructions_per_frame",
+  "tessellated_instructions_per_frame",
+  "compute_path_ujoules_per_frame",
+  "hybrid_ujoules_per_frame",
+  "cpu_raster_ujoules_per_frame",
+  "tessellated_ujoules_per_frame",
+]
+
+[threshold]
+compute_path_us_x100 = { max = 315000 }
+hybrid_us_x100       = { max = 630000 }
+cpu_raster_us_x100   = { max = 840000 }
+tessellated_us_x100  = { max = 840000 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note is the honest one: this claim needs that machine and needs more than that machine. All four rows are times; and the runner class specifies a machine for defensible tails — cores, cache, bandwidth, pre-faulted pages — and no GPU at all, while three of these four rungs are statements about one. The class named here is what the lint requires and is not yet a machine this number could be taken on. If the graphics workstation and the tail machine are not one machine, this claim moves to a class with its own file beside the runner's, which is the mechanism the class file describes rather than an exception to it."
+
+[reproduce]
+command = "rx claim raster-cost-per-rung"
+
+[diagnosis]
+compute_path_over = "read the p50 before anything else. This row is a tail and that row is the typical frame the design argues, so a p50 at or near 2.1 ms with this row red is jitter and not a stage, and the thing to question is the tail allowance rather than the pipeline. If the p50 is also over, the top rung has lost the property the pipeline exists for, and the first question is which of the four stages grew. Do not answer a red p50 by relaxing this row: the p50 is the design's own arithmetic with no allowance in it, and a tree that cannot meet it has refuted the design document rather than the threshold"
+hybrid_over       = "this row alone says the hybrid is over its budget on this machine, which is a reason for this machine to descend a rung and not a reason to delete the rung. The comparison that means something is between the two measurements on the one scene and in the one run: if this machine's hybrid is not below its own CPU rung, the seam is buying nothing and the machine belongs one rung down"
+cpu_raster_over   = "the frame is being rasterised and the latency chain has nothing left. First establish whether the time is going to coverage or to the present — a CPU rung that is slow at presenting has no path for the blit and is copying the frame, which is a fixable defect and not the renderer being slow. If it is coverage, this is the rung working as designed on a machine too small for it, and the answer is the display's refresh rate or the floor. Both are decisions and neither is a change to this file"
+tessellated_over  = "read where the run was taken before reading the row. The workload times four renderers on one machine, so that machine can run rung 1 — and a machine that can run rung 1 never selects the floor. A red here is therefore a statement about a rung this machine would not have used. What this red is not is a refuted rung: the floor's refutation lives in the fallback RFC and needs a run on a machine that cannot start rung 1. Widening this bound is still the wrong repair — it is the latency chain, and a compositor that does not fit in it misses frames whichever rung it is on"
+a_threshold_no_workload_printed = "the command refuses and names the task that owes a workload — the refusal is the design rather than a gap. A command that exited zero having measured nothing is a green run reporting no measurement, which is the one outcome the claims README exists to prevent"

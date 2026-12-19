@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"""The twin of F's `generation` (`f-generation`): `//kernel/generation:rx_generation`."""
+
+load("//tools/bazel:crates.bzl", "rx_library")
+
+# Its edges are F's own (`generation/Cargo.toml` names `f-abi` and `f-hash`),
+# and `rx_library` checks each at load time (tools/bazel/crates.bzl). The route
+# is `dialect` (port/map.toml): safe `no_std` Rust, come across as Rust in
+# Rattle's dialect, which proves memory safety and asks for no contract.
+rx_library(
+    name = "rx_generation",
+    crate_edition = "2024",
+    deps = [
+        "//kernel/abi:rx_abi",
+        "//kernel/hash:rx_hash",
+    ],
+)

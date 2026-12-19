@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: Apache-2.0
+
+load("//tools/bazel:tests.bzl", "rx_status_test")
+
+# The toolchain's proof. `a`, `b` and `c` are Rattle's own
+# `tests/programs/separate/{a,b,c}`, copied whole but for the crates' names:
+# a generic trait with a ghost member, `async`, a recursive type whose drop
+# has to end, and a `main` whose verdict is `result ≡ 42`. Between them they
+# use every part of the pipeline a crate of rex will, across three crates.
+#
+# Build this first after `bootstrap.sh`, before porting anything. If it does
+# not prove here, nothing here will, and the fault is the toolchain's.
+#
+# It is `manual`, and so is this suite, so that `bazel test //...` leaves
+# both out: a machine has the compiler only after `bootstrap.sh`, and the
+# rest of the tree's tests do not need it. The suite carries the tag itself,
+# because a wildcard matches a suite and a suite expands its members whatever
+# their tags say. `rx doctor` says whether this machine can run this.
+rx_status_test(
+    name = "exits_with_42",
+    size = "small",
+    program = "//tools/smoke/c:rx_smoke_c",
+    status = 42,
+    tags = ["manual"],
+)
+
+test_suite(
+    name = "smoke",
+    tests = [":exits_with_42"],
+    tags = ["manual"],
+    visibility = ["//visibility:public"],
+)

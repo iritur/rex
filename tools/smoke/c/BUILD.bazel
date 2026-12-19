@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0
+
+load("//tools/bazel:crates.bzl", "rx_binary")
+
+# Rattle's `tests/programs/separate/c`, verbatim but for the crates' names.
+# Its verdict is `main`'s contract: the program ends with status 42.
+# `manual`, like every crate under tools/smoke: nothing here builds without
+# the Rattle compiler, and the wildcard builds what it matches.
+rx_binary(
+    name = "rx_smoke_c",
+    deps = [
+        "//tools/smoke/b:rx_smoke_b",
+        "@rattle//library/std",
+    ],
+    tags = ["manual"],
+)

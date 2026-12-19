@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0038-ring-crossings-per-ui-frame.toml, taken at
+# F's commit 773b4f4e (2026-10-04). F's status was "gating" — counts of ring
+# entries, gated on an ordinary machine. rex's is "pending": no rex workload
+# exists (records/claims/README.md).
+name       = "ring-crossings-per-ui-frame"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E3"               # F's milestone, kept for the citation
+
+statement  = """
+One UI frame costs eight entries across the ring between a client and the
+compositor, counted as entries in either direction and not as publishes. Two
+frames of deltas — five creations and a paint, then a removal — go out one entry
+at a time and eight completions come back, so sixteen entries cross for two
+frames and the rate is 8 000 per frame times a thousand.
+The reproduction runs the serving half of the compositor boot:
+  ring_crossings_per_ui_frame_x1000          8000
+  ring_crossings_counted_by_the_frame          16
+  ring_crossings_counted_by_the_component      16
+  ring_entries_client_to_component              8
+  ring_entries_component_to_client              8
+  ui_frames_closed                              2
+The first two of those are counted on **opposite sides of the boundary** — the
+frame counts what it submitted and reaped, the component counts what it drained
+and answered — and the boot requires them equal before any row is printed. The
+same boot prints the conversion beside them, per publish a client would say 8,
+which is where the two units can be told apart.
+**Eight is not the parent task's figure.** That task's exit is under ten per UI
+frame and this client does not batch, on purpose. Eight is what an un-batched
+client costs.
+"""
+
+[baseline]
+system  = "none"
+notes   = "The comparison a reader wants is a surface-passing compositor, where a client hands over a buffer per frame and the crossing count is a property of a protocol nobody in this tree implements. That is not a configuration of anything under a baseline directory, and writing one would be writing the opponent's submission for them. What takes its place is the conversion the same boot prints: sixteen entries as eight publishes on the serving half, twelve entries as ten publishes on the batching one. The useful comparison is not against another system but between the two units, because that is where a crossing count is usually wrong — a figure quoted per publish reports batching and misses what a frame costs."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0038"
+notes    = "F's owner: docs/design/ring-scene-boot.html section 09, where the frame budget is drawn and where a per-frame crossing count is spent. The subsystems are the frame's two counts and the component's — the sum and the rate, both taken by the component so that the frame is comparing against something rather than computing both sides. The doorbell owns the publish count the conversion is printed from. The rex crates are kernel/frame and user/compositor."
+
+[workload]
+path   = "user/compositor"   # F's kernel/src/compositor.rs (the client script) driving the component; the twins are kernel/frame and user/compositor
+frames = 2
+notes  = "The script is written in the file: five creations and a paint, a commit naming frame one with a whole scanout period of room, a removal whose node has a child, and a commit naming frame two with one nanosecond. Eight entries, submitted one at a time and each waited for, because the payload travels in the channel's arena at a fixed offset and a second entry published before the first was answered would overwrite bytes the component had not read. That is why the workload does not batch and why the number is a floor. A change to the script changes the number, which is the registry's own rule — the baseline is versioned with the claim — and the bound below is exact so that such a change re-declares the number rather than sliding past it."
+
+[metrics]
+primary   = "ring_crossings_per_ui_frame_x1000"
+secondary = [
+  "ring_crossings_counted_by_the_frame",
+  "ring_crossings_counted_by_the_component",
+  "ring_entries_client_to_component",
+  "ring_entries_component_to_client",
+  "ui_frames_closed",
+]
+
+[threshold]
+ring_crossings_per_ui_frame_x1000       = { min = 8000, max = 8000 }
+ring_crossings_counted_by_the_frame     = { min = 16, max = 16 }
+ring_crossings_counted_by_the_component = { min = 16, max = 16 }
+ring_entries_client_to_component        = { min = 8, max = 8 }
+ring_entries_component_to_client        = { min = 8, max = 8 }
+ui_frames_closed                        = { min = 2, max = 2 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine: a ring entry is an event both sides of the boundary observe; it does not depend on when anything happened, only on whether it happened. What a crossing *costs* is the cross-domain call's measurement, and it is not here."
+
+[reproduce]
+command = "rx claim ring-crossings-per-ui-frame"
+
+[diagnosis]
+the_two_sides_disagree = "the frame and the component counted different events, and the boot refuses on this before the rows are printed — so reaching this claim with the two unequal means that check was weakened rather than that the counts diverged. When it is real, one of the two is counting something correlated with a crossing rather than a crossing: read the return leg first, because it is the one counted in two places for a reason, and a refactor that moved the increment to where the completion was produced would count completions the ring refused"
+rate_is_over           = "one UI frame costs more entries than it did. That is the design's own subject and the number to act on, not to adjust: read the two direction rows to see which way it moved. More out is a client sending more deltas per frame; more back is a component answering entries it used to leave alone, which is usually a no-completion flag that stopped being honoured. Do not respell the crossing as a publish to bring it under a bound — that is the one repair this claim's header refuses, because it reports batching and leaves the design's figure unmeasured"
+rate_is_under          = "not automatically good news, and the row most likely to be misread. A falling rate with the frame count unchanged is a real reduction; a falling rate with the frame count risen is a longer run averaging a fixed cost over more frames, which says nothing. Read the denominator before believing the numerator"
+ui_frames_closed_is_short = "the rate is over fewer frames than the script closes, so it is a rate over an unknown interval. The boot refuses on the frame count before these rows are printed, so seeing it here means that check was removed or the row is being read from a half that does not own it"
+a_direction_is_zero    = "the counter on that side cannot move at all, which leaves every other row looking plausible while measuring half a boundary. A zero out is a client that submitted nothing, and a zero back is a component whose completions never reached the ring — and in the second case the frame's own reap count would be zero too, so the equality clause would have gone red first. If it did not, the equality clause is comparing a number against itself"

@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"""The seed: the smallest image the boot rule can measure.
+
+This is not the entry layer. It is the proof that `rx_boot_test` measures a
+boot — one line on the serial port, one byte to the exit device — so that the
+rule is known to work before anything of the kernel exists to boot.
+
+The image is 32-bit code linked ELF32 directly (`OUTPUT_FORMAT(elf32-i386)` in
+linker.ld, as Multiboot 1 needs), built with Bazel's auto-configured host
+toolchain. That toolchain compiles and links for 32 bits without the 32-bit
+runtime libraries, which -nostdlib makes irrelevant; `-default_link_libs` is
+switched off because the toolchain would otherwise hand the linker -lstdc++
+and -lm, and no 32-bit copy of either exists here.
+"""
+
+load("@rules_cc//cc:cc_binary.bzl", "cc_binary")
+load("//tools/bazel:tests.bzl", "rx_boot_test")
+
+cc_binary(
+    name = "rx_seed_image",
+    srcs = [
+        "boot.S",
+        "entry.c",
+        "exit.S",
+        "exit.h",
+    ],
+    additional_linker_inputs = ["linker.ld"],
+    # Freestanding 32-bit: no host headers, no stack protector (whose guard
+    # would want a runtime the image does not have), no unwind tables (their
+    # frames outlive nothing), no position-independence (the image is linked
+    # where the loader places it, at 1 MiB).
+    copts = [
+        "-m32",
+        "-nostdinc",
+        "-ffreestanding",
+        "-fno-pic",
+        "-fno-pie",
+        "-fno-stack-protector",
+        "-fno-asynchronous-unwind-tables",
+    ],
+    # -default_link_libs off: see the docstring. The rest makes the link a
+    # static freestanding one — no PIE (a Multiboot loader jumps to a fixed
+    # entry), no startup files or libraries, and the seed's own script.
+    features = ["-default_link_libs"],
+    linkopts = [
+        "-m32",
+        "-static",
+        "-no-pie",
+        "-nostdlib",
+        "-Wl,--build-id=none",
+        "-T$(location linker.ld)",
+    ],
+)
+
+rx_boot_test(
+    name = "boot",
+    image = ":rx_seed_image",
+    status = 33,
+)
+
+test_suite(
+    name = "all",
+    tests = [":boot"],
+)

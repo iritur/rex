@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0013-deadline-overtake-latency.toml, taken at
+# F's commit 773b4f4e (2026-10-04). The statement, the relative thresholds and
+# the diagnosis are F's; the bounds below are multiples of another metric,
+# which is the shape a table of floats alone cannot read. F's status was
+# "pending"; rex's is "pending" (records/claims/README.md).
+name       = "deadline-overtake-latency"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E1"               # F's milestone, kept for the citation
+
+statement  = """
+A hard-class read submitted behind queued batch work completes in the time one
+device round trip takes, and not in the time the queue ahead of it would have
+taken.
+Measured as a client-observed latency on the same burst claim 0012 counts: from
+the submission the client made to the completion it reaped, for the hard-class
+read, on the ordered half and on the arrival half.
+The claim is the ratio between the two, and the shape of the answer is fixed by
+the mechanism rather than by the measurement: with a queue of `burst` requests
+and an in-flight depth of one, the ordered read waits for the request already in
+the device and the arrival read waits for the whole queue, so the saving is
+bounded above by `burst - 1` round trips and below by zero.
+It is a *client-observed* latency and not a service time: it includes the ring
+crossing, the driver's own poll loop and the device. It is not the time the
+driver spent choosing, which is a different number owned by a different
+subsystem and is arithmetic over eight array slots.
+"""
+
+[baseline]
+system  = "none"
+notes   = "Claim 0012's argument, and claim 0002's before it. This is an absolute statement about what this system's own ordering saves its own client, measured against the same system with the ordering off — so the control is the baseline, and it is produced by the same command on the same machine in the same run. A configuration of somebody else's system would be a baseline of a different question."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0013"
+notes    = "F's owner: docs/design/deadline-all-the-way-down.html section 02, the same owner as claim 0012 and deliberately so — an owner asked about the count and not the time could answer the read was handed over first about an ordering that saved nobody anything. F's RFC 0049 is the design. The rex crates are user/virtio_blk and kernel/frame."
+
+[workload]
+path   = "user/virtio_blk"   # F's kernel/src/blk.rs; the twins are kernel/frame and user/virtio_blk
+halves = 3
+burst  = 7
+notes  = "The workload existed in F and the measurement did not, and that gap was exact: F's run printed counts only, because the boot's own clock was the emulator's and a spread that would swamp anything this claim is about. What would make it this claim's number is the same two boots on a machine meeting the runner class, with the client stamping its own submissions from a clock the frame publishes — and F's RFC 0004 gives a component no clock, which is the debt the design carries by name."
+
+[metrics]
+primary   = "ns_hard_read_wait_ordered_p99"
+secondary = [
+  "ns_hard_read_wait_arrival_p99",
+  "ns_hard_read_wait_ordered_p50",
+  "ns_hard_read_wait_arrival_p50",
+  "ns_hard_read_wait_ordered_max",
+  "ns_uncontended_read",
+]
+
+[threshold]
+ns_hard_read_wait_ordered_p99 = { max_multiple_of = "ns_uncontended_read", value = 2 }
+ns_hard_read_wait_arrival_p99 = { min_multiple_of = "ns_uncontended_read", value = 5 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. A latency needs a machine whose clock and whose interference are both accounted for, and one thing more: a client that can stamp its own submissions, which means a clock the frame publishes and a component reads. Under emulation the figure would be the emulator's translation cache as much as it would be the ordering."
+
+[reproduce]
+command = "rx claim deadline-overtake-latency"
+
+[diagnosis]
+ordered_near_arrival           = "the read is waiting for the queue rather than for the device, which means it was not handed over first. That is claim 0012 failing and this claim reporting it a second way; read the overtake count first, because a latency that says the ordering did nothing is less specific than a count that says so"
+both_near_uncontended          = "nothing was queued when the read arrived, so neither half measured a wait. The hold is what puts the burst in front of it, and a run where it did not is a run whose two halves are the same experiment twice"
+ordered_above_two_round_trips  = "the read waited for more than the request already in the device. With an in-flight depth of one there is nothing else it can be waiting for, so either the depth is no longer one or the driver is choosing between picks rather than at them"

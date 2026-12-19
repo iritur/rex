@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0004-buffer-registration-cost.toml, taken at F's
+# commit 773b4f4e (2026-10-04). The statement, the metrics, the thresholds and
+# the diagnosis are F's. F's status was "pending"; rex's is "pending", because
+# nothing of rex is built and nothing measures this claim
+# (records/claims/README.md).
+name       = "buffer-registration-cost"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E1"               # F's milestone, kept for the citation
+
+statement  = """
+Registering a buffer set costs less than 5 µs at p99, measured as the whole
+round trip: the client's entry, the service's slot, the frame's IOMMU
+translation, and the set identifier read back out of the completion. Amortised
+over the buffers of a set it is a setup cost and not a per-operation one, which
+is the claim that matters — a registration per operation would be the cost
+io_uring's fixed buffers exist to remove.
+
+And naming one buffer costs no more on the shared-virtual-memory path than on
+the registered path by more than half again at p99. If it does, the feature bit
+is buying nothing on this hardware and F's RFC 0024's reversal condition has
+fired.
+"""
+
+[baseline]
+system  = "linux-6.x-tuned"
+# F's configuration: its claims/baselines/linux-6.x-tuned directory, the same
+# tuned kernel claim 0001 compares against. Not copied; see README.
+notes   = "The comparison is io_uring's IORING_REGISTER_BUFFERS, which is the same operation under another name: a process hands the kernel a set of ranges, the kernel pins them, and later submissions name a buffer by index rather than by address. What the comparison cannot cover is the second half of the statement: Linux's registration path has no shared-virtual-memory twin, so the ratio between this system's two paths is a statement about this system alone."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0004"
+notes    = "F's owner: docs/design/fast-path.html section 13 — shared virtual memory means devices walk the process page tables, so registration and pinning disappear for capable devices. The subsystem is the ring's registry, and the IOMMU half is the frame's; this claim goes red rather than quiet if that half never arrives. The rex crates are kernel/ring and kernel/frame."
+
+[workload]
+path   = "host/bench/src/bin/buffer_register.rs"   # F's bench/src/bin/buffer_register.rs; the twin is host/bench
+repeat = 100000
+batch  = 1
+notes  = "One registration per observation, and a batch of one on purpose: a registration is setup and nothing amortises it against another registration. The per-path resolution loop beside it runs a million names on each path and writes its own two distributions."
+
+[metrics]
+primary   = "ns_per_registration_p99"
+secondary = [
+  "ns_per_registration_p50",
+  "ns_per_resolve_registered_p99",
+  "ns_per_resolve_virtual_p99",
+  "instructions_per_op",
+  "joules_per_op",
+]
+
+[threshold]
+# Written before there is a number. Five microseconds is where a per-set cost
+# stops being amortisable. The ratio is the falsifiable half of F's RFC 0024:
+# the two paths are meant to differ in naming and in nothing else.
+ns_per_registration_p99        = { max = 5_000 }
+ratio_resolve_virtual_vs_fixed = { max = 1.5 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. Needs an IOMMU with address translation services to mean anything at all, and a container has neither the hardware nor a defensible clock. The class's specification is F's claims/runner-class-A.md; rex's note is records/claims/runner-class-A.md."
+
+[reproduce]
+command = "rx claim buffer-registration-cost"
+
+[diagnosis]
+registration_over_50us       = "not the registration. A round trip through two rings is the submission claim's cost twice over; if this is ten times claim 0001's p99 then the ring is not the thing that got slower — look at what the frame is doing inside the mapping call, which on real hardware is an IOMMU page-table write and an invalidation"
+registration_flat_in_set_size = "the translation is being asked for per buffer rather than per set. One registration is one map call; the counter the workload prints beside the distribution says how many were actually asked for"
+virtual_far_slower           = "expected once there is hardware, and the threshold is where it stops being acceptable. A page walk that misses the IOTLB is the cost; if the ratio is above 1.5 the answer is not to widen the threshold but to ask whether the device should be on the registered path, which every device can take"
+virtual_far_faster           = "suspect the measurement before the result. On a machine with no ATS, the page walk is a range comparison and the ratio is a comparison of two pieces of arithmetic — which is exactly the state this claim is pending in, and it is not a result"
+bimodal_registered           = "a slot search that is no longer O(1) in the common case. The table scans for the lowest free slot, which is deterministic and cheap while sets are short-lived; a workload holding most slots open makes the scan the cost"

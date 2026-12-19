@@ -1,0 +1,131 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0029-operations-across-a-place-swap.toml, taken
+# at F's commit 773b4f4e (2026-10-04). F's status was "gating" — counts from a
+# deterministic simulation. rex's is "pending": no rex workload exists
+# (records/claims/README.md).
+name       = "operations-across-a-place-swap"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E2"               # F's milestone, kept for the citation
+
+statement  = """
+Every component the tree declares is replaced twice while a client submits to
+it, and **no client observes anything except added latency**: nothing dropped,
+nothing answered twice, nothing answered out of the retired occupant, nothing
+answered wrongly, and no refusal the client could not retry. The replacement
+that declared `in_place` costs the client **0** operations redone; the three
+that declared `restart_only` cost **24** between them, through the same client,
+in the same run, at the same seed.
+One invocation, which is a reproduction check in two processes and then one
+sweep: 4 components, 2 replacements each, and 96 phases of one client's work
+across each of them, with every replacement begun with operations in flight.
+  components replaced                                4
+  places swapped in place                            2
+  places restarted                                   6
+  operations settled under load                    384
+  operations in flight at the least busy pause       4
+  operations dropped                                 0
+  operations answered twice                          0
+  operations answered from a stale place             0
+  operations answered wrongly                        0
+  operations refused                                 0
+  clients observing anything but latency             0
+  operations redone in place                         0
+  operations redone by restart                      24
+  registration sets replayed                         2
+**The last two rows are one row, and that is the whole claim.** F's RFC 0063
+says the entire purchase `in_place` makes over `restart_only` is that a client
+re-registers nothing. A zero standing alone would be indistinguishable from a
+harness that never made anybody redo anything; a zero beside a 24 taken from
+the same client under the same load is that sentence measured. This is the only
+place in the tree where the two routes are counted by one counter.
+**Five zeros, and each has a name that can move.** Three negative controls ship
+as source rather than as a patch, and each moves a different one of them: the
+hasty one lies to the protocol about the drain — the cursors-only transfer the
+design forecloses — and loses most phases; the garbled one flips a byte of the
+transfer window, the record's *reader* refuses it, and the swap abandons naming
+a refusal while the client observes only latency; the amnesiac one hands over
+nothing while declaring `in_place`, every step of the protocol succeeds, the
+two live-registration counts disagree, and the *client* is refused for a set
+the incoming table never received. Those three are assertions in the tests
+rather than rows here, but they are why the zeros above are readings and not
+defaults.
+**The in-flight floor is what stops this being a quiescent system's number.**
+It is the fewest operations outstanding at any pause in the whole sweep, and at
+zero the experiment would be *a place replaced between two operations*, which
+nothing in the design is about. The floor is 1 because that is where the
+property lives; the measurement was 4, and a drop to 1 is a harness whose load
+has thinned rather than a bug.
+**The transfer is verified at three levels and not one**, which is what the
+exit means by *rather than assumed*: a check word over the other twenty-eight
+bytes of the record, refused by the reader; two live-registration counts taken
+through two real registration tables on opposite sides of the window and
+required to agree; and the client's own ledger of what it submitted and what
+came back.
+"""
+
+[baseline]
+system  = "none"
+notes   = "There is no other system to compare against, and the comparison that would mean something is not with another operating system but with the *other route*: the restart cost is the baseline the in-place zero is measured against, taken by one client in one run at one seed. What is genuinely missing and is not a baseline: nothing outside the tree has ever replaced a running component under a declared transfer protocol in a way this could be compared with, and a number from a system whose update is a reboot is a number about a different question."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0029"
+notes    = "F's owner: docs/design/fast-path.html section 10, whose metrics table carries the row F's RFC 0012 reversed — full system rollback: not possible, one reboot — and this claim is the half of the replacement that reversal promised: a component replaced without one. The subsystems are the swap protocol as a state machine over the two declarations, what a manifest declares, the record that actually crosses, the sweep with its three negative controls, and the place itself. The rex crates are kernel/abi and host/sim."
+
+[workload]
+path         = "host/sim"   # F's sim/src/swap.rs; the twin is host/sim
+components   = 4
+replacements = 8
+phases       = 96
+notes        = "Four components, two replacements each, 96 phases of a client's work across each, and a control run beside every one of them with nothing replaced — which is what makes a survival evidence rather than an absence of trouble. The client is the chaos load unchanged, deliberately: dropped, doubled and answered-wrongly already have definitions there, and a second client would be a second opinion about what a client observes. About fifteen seconds in a container, including the two-process reproduction check that precedes it."
+
+[metrics]
+primary   = "clients_observing_anything_but_latency"
+secondary = [
+  "components_replaced",
+  "places_swapped",
+  "places_restarted",
+  "operations_settled_under_load",
+  "operations_in_flight_at_every_pause",
+  "operations_dropped",
+  "operations_answered_twice",
+  "operations_answered_from_a_stale_place",
+  "operations_answered_wrongly",
+  "operations_refused",
+  "operations_redone_in_place",
+  "operations_redone_by_restart",
+  "registration_sets_replayed",
+]
+
+[threshold]
+clients_observing_anything_but_latency = { min = 0, max = 0 }
+operations_dropped                     = { max = 0 }
+operations_answered_twice              = { max = 0 }
+operations_answered_from_a_stale_place = { max = 0 }
+operations_answered_wrongly            = { max = 0 }
+operations_refused                     = { max = 0 }
+operations_redone_in_place             = { min = 0, max = 0 }
+operations_redone_by_restart           = { min = 1 }
+components_replaced                    = { min = 4 }
+places_swapped                         = { min = 2 }
+places_restarted                       = { min = 1 }
+operations_settled_under_load          = { min = 384 }
+operations_in_flight_at_every_pause    = { min = 1 }
+registration_sets_replayed             = { min = 1 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine: every metric is a count of operations, places or registrations taken by a deterministic simulation, and nothing here is timed. The run does print a worst latency and a cost in virtual nanoseconds, and this file publishes neither — those are the model's own clock."
+
+[reproduce]
+command = "rx claim operations-across-a-place-swap"
+
+[diagnosis]
+clients_above_zero       = "the exit failing, and the sweep has already said which component and which clause — read its table and not this file. The rows below the headline separate the causes: dropped is an operation the swap swallowed, answered-twice is one the incoming occupant re-answered, stale-place is a completion for a token nobody holds, answered-wrongly is a read that disagreed with what was written, and refused is the amnesiac shape. Start at the protocol's first phase and the ways it may be abandoned"
+redone_in_place_above_zero = "the design's central sentence failing: the client re-registered something across a swap that declared it would not have to. The repair is in the transfer or in the declaration, never here. Check the replayed-sets count first — if it fell to zero the window carried nothing"
+redone_by_restart_is_zero = "worse than the row above and much quieter: the control can no longer fail, so the zero beside it is worth nothing. Either every component now declares in_place — in which case this experiment has one arm and the claim needs a second workload rather than a lower floor — or a restart has stopped costing a client the buffers it had registered, which contradicts claim 0005 and is a finding in its own right"
+in_flight_is_zero        = "the sweep is replacing places with nothing outstanding, so every zero above it is a statement about a quiescent system. The likeliest cause is the load thinning, and the second is the pause moving to a point the harness chooses rather than a point the seed does"
+components_below_four    = "the sweep reached fewer components than the tree's manifests declare, and the command refuses before printing rows when it can see that. A row that got here at three means the manifests and the build output disagree about what exists, and every zero above was taken over a smaller set than the claim describes"
+settled_below_384        = "the client is doing less work than the claim states, so the observation rows are over a smaller sample than they say. Read the replacement and phase counts: 384 is four components' 96 phases, and a phase count that changed is a change to what this claim measures and belongs in the statement rather than in the threshold"
+a_threshold_no_workload_printed = "the command failed before its summary block, which for this claim is the ordinary way a real finding arrives: the reproduction check refuses when two runs at one seed disagree, and the verdict refuses when a client observed something"

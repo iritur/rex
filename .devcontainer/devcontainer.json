@@ -1,0 +1,35 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+
+// The development container: everything tools/toolchain/pin.toml names, so
+// that a machine's only prerequisites are this image and the sibling Rattle
+// checkout. .devcontainer/README.md says what is here, what is pinned, and
+// what this container deliberately does not do.
+
+{
+  "name": "rex",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": "."
+  },
+  // The workspace is the rex checkout; the Rattle checkout beside it on the
+  // host is mounted beside it in the container, because MODULE.bazel resolves
+  // the language by the path ../rattle/rattle and a pin by path is a pin by
+  // checkout. If the host has no rattle/ beside this repository, the container
+  // fails to start with a mount error — which is the honest result, and
+  // `rx doctor`'s first missing row in words.
+  "workspaceFolder": "/workspaces/rex",
+  "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/rex,type=bind",
+  "mounts": [
+    "source=${localWorkspaceFolder}/../rattle,target=/workspaces/rattle,type=bind"
+  ],
+  "remoteUser": "dev",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "bazelbuild.vscode-bazel",
+        "golang.go",
+        "rust-lang.rust-analyzer"
+      ]
+    }
+  }
+}

@@ -1,0 +1,71 @@
+# Testing status: what exists, and what does not, today
+
+This page is the state of the tree, so that the plan (`TODO.md`) is never
+mistaken for it. It was written on 2026-12-19, and every command named here
+was run on the development machine that day; when reality moves, this page
+moves with it (A-01).
+
+Read this first: **no Rattle compiler exists on any machine of this project,
+and no line of rex has been compiled.** The twenty-seven crates under
+`kernel/`, `user/` and `host/` are slots. What is tested is everything around
+the code, and this page says exactly how far that reaches.
+
+## What runs today, and what it covers
+
+| what | status | the command and what it said |
+|---|---|---|
+| The crate rules | **Built, refusals tested** | `bazel test //tools/bazel:all` — 5 tests pass; every refusal of `crates.bzl` is shown refusing |
+| The Go tool and its parsers | **Built, tested** | `go test ./tools/rx/...` — all packages ok, against F's own files as fixtures; `bazel test //tools/rx/internal/...` — 6 targets pass |
+| The policy checks | **17 written, all green** | `bazel test //tools/rx/lint:all` — 17 pass; `rx lint` reports 0 failed, 13 owed, 4 superseded |
+| The build graph | **Loads** | `bazel query //...` loads with no errors over the 27 slots |
+| The map from F | **Reads** | `rx port map` — 28 rows, no gap other than twins not yet built |
+| The entry layer's seed | **Boots** | `bazel test //kernel/entry:all` — `boot` passes uncached; QEMU runs an ELF32 image with a Multiboot 1 header, the serial log holds `rex entry: ok`, and the exit device ends the machine with 33. The harness was shown able to fail: a probe image ending with 35 against an expectation of 33 failed, with the serial log in the failure output |
+| The Rattle smoke test | **Owed, and out of the gate** | `bazel test //tools/smoke:smoke` — not run; it needs the compiler. Every target under `tools/smoke` carries `manual`, and `bazel test` builds only its tests' closures (`.bazelrc`, `--build_tests_only`), so the gate never reaches them. Two earlier sentences this page could have told wrongly: the tag alone did not keep the wildcard out — `bazel test //...` builds every target a pattern matches, and the wildcard reached the three smoke *libraries* and, past them, every crate slot; and scoping the build, not the tags, is what lets a named smoke test fail honestly on the missing compiler and nothing else |
+| The crates themselves | **Slots, and out of the gate for the same reason** | `bazel build //kernel/abi:rx_abi` — fails on the missing compiler, as every crate slot does; the gate cannot reach them, because `--build_tests_only` scopes it to the tests, and none of the tests is a crate |
+
+## What `bazel test //...` means here, and what it does not
+
+It is the one command a session runs, and on 2026-12-19 it passed uncached:
+29 tests, exit 0. It means: the build rules refuse what they say they refuse,
+the policy checks read the tree they say they read, the registries parse and
+cross-check, no source file stands outside a layer, and the entry layer's
+seed boots and ends itself through the exit device. It builds only what its
+tests need (`--build_tests_only`), which is why it can be green while no
+crate can build: the crates are the stage the tree has already said it
+cannot run, and each one named explicitly fails honestly on the missing
+compiler.
+
+Every suite this tree owns on purpose is green: `bazel test //tools/rx/lint:all`
+(17), `bazel test //tools/bazel:all` and `bazel test //tools/rx/internal/...`
+(11), and `bazel test //kernel/entry:all` (1). The smoke test that would say
+the toolchain proves is out of the gate on purpose and is still owed its
+compiler. A stage the tree cannot run yet is a row in `TODO.md`, not a target
+that can pass.
+
+## The claims
+
+`records/claims/` holds 37 entries, all inherited from F, all `pending`, none
+measured. `rx claims` lists them; `rx claim <name>` prints one and exits 3,
+because no workload of rex exists to measure it. The split F published —
+22 gating, 14 pending, 1 tracked — is recorded in each file's header as F's
+evidence about F, and is deliberately not carried into rex's statuses: a gate
+over a workload that does not exist is green for the worst reason
+(`records/claims/README.md`).
+
+## The machine
+
+`rx doctor` exits 3 on this machine, correctly. Its rows: Bazel and QEMU and
+the C compiler are present; the Rattle compiler is missing and blocks every
+crate; the Rust nightly is missing and blocks the bootstrap's stage 0; the
+machine has 4 cores where the bootstrap asks for 12 and 15.5 GiB where it asks
+for 32, which is a warning and not a refusal. The full table is one command
+away and is not reproduced here, because a copy of it would be two places for
+one truth.
+
+## What holds this page to the registry
+
+The check `lint-testing-status` — owed, `TODO.md` X0-B05 — will compare what
+this page says against what `records/claims/` holds, the same way F's version
+of this page was held to its registry. Until it is written, the cadence in
+`TODO.md` A-01 is the only mechanism, which is why the owed row is visible in
+`rx lint` instead of being left out.

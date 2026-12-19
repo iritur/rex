@@ -1,0 +1,554 @@
+# TODO
+
+The long list. Twelve epochs, four movements each, one gate at the end of every
+epoch, and one release behind the gates that ship something. rex is the F
+operating system rewritten whole in Rattle; this file is rex's own plan, not
+F's. F's decomposition of its epochs is cited where it is the source material
+and is never inherited wholesale: an epoch here is taken apart for Rattle, in
+its own right, at its `X<n>-00` task.
+
+Reasoning and the decisions the epochs are built on are in `docs/rfc/`; what
+the tree can honestly do today is `docs/TESTING-STATUS.md`; what it cannot do
+from any machine it has is `docs/TECHNICAL-DEBT.md`. This file is the
+operational list: it is meant to be edited constantly and read by anyone who
+wants to pick up work without asking permission.
+
+---
+
+## How this list works
+
+**Four movements per epoch.** `D` decide, `B` build, `P` prove, `R` release.
+They are separated here because the failure mode of this project is doing all
+of `B` and none of `P` — so the balance has to be visible.
+
+**They are not four phases, and `D` is not a queue to be drained first.** This
+file is a dependency graph printed in reading order, and reading order is not
+work order. For the work order, ask:
+
+```
+rx todo        # everything available now, ranked by what it unblocks
+rx todo X0     # one epoch
+```
+
+`rx todo` computes what is available now and ranks it by how much each task
+unblocks. That last number is the one nobody can work out by eye, because
+`needs:` points backwards: the file tells you what a task waits for and never
+what waits on it.
+
+**Every task carries an exit.** `exit:` is the observation that closes the task
+— a test that passes, a number recorded, a document merged. A task with no exit
+is a wish and does not belong on this list. The one exception is the *always
+on* section at the end, whose items never close: those carry a `cadence:`
+instead, and an always-on item with neither is a rule nobody is keeping.
+
+**Every task carries its blockers.** `needs:` names the task IDs that must be
+done first. A task with no `needs:` and no open blocker upstream is immediately
+available to anybody. That is what makes the list freely realizable rather than
+a plan only its author can execute.
+
+**IDs are permanent.** `X1-B04` means the same thing forever
+(`docs/rfc/0009`). Dropped tasks are marked `[~]` with a one-line reason and
+stay in place; they are not deleted, because the reason is the useful part.
+
+`[~]` carries a second meaning, inherited from F's RFC 0093, and the one-line
+reason is what tells them apart. A task that is **owed** rather than dropped is
+one whose whole exit is something no commit in this tree can supply — a
+compiler that exists on no machine of this project, a language target nobody
+has written. Its clause is kept verbatim in `docs/TECHNICAL-DEBT.md` rather
+than deleted, and its reason names the row. A dropped task says why nobody
+should do it; an owed one says who could. `rx lint debt` is what keeps the
+register and this file from drifting apart.
+
+**Epochs X5 and later are headers, not plans.** Each carries its `X<n>-00`
+decide task and the tasks the policy registry already names against it, and
+nothing else. The decomposition is owed at `X<n>-00`, and an `XL` task is not
+written below a `X<n>-00` that is still open — a size nobody can defend is a
+size nobody decomposed.
+
+## Ordering
+
+Four rules, in priority order. They exist because "ready" and "next" are
+different questions, and the graph only answers the first.
+
+**1. The compiler goes first, whatever else is ready.** Everything under X1
+and later is prose until `bootstrap.sh` has run on a machine that meets the
+pin: `rx todo` will show a wall of unavailable tasks and one honest `[~]`. The
+only work that outranks it is work that survives without it, which is what X0
+is.
+
+**2. Otherwise, take what unblocks the most.** `rx todo` sorts by it. A task
+holding up twenty others is the critical path; a task holding up nothing is
+real work that can wait for a quiet afternoon however urgent it feels.
+
+**3. A decision goes immediately before the work that would be expensive to
+redo without it — never at the head of the epoch.** The contracts inventory
+(`X2-D01`) exists to be written while F is the only authority to read, not to
+precede everything: written after the port it would be reconstructing reasons
+the tree never recorded.
+
+**4. When two tasks are otherwise equal, prefer the one that produces
+information.** Building teaches you things deciding cannot. The first port of a
+class-A crate will produce findings about the dialect that no amount of prior
+deciding would have surfaced.
+
+**Status:** `[ ]` todo · `[>]` in progress · `[x]` done · `[~]` dropped or owed.
+
+**Sizes:** `S` under a day · `M` under a week · `L` under a month · `XL` longer,
+and an open `XL` is written only in an epoch whose `X<n>-00` has closed. An
+**owed** task may carry `XL`, because its size is often the reason it is owed —
+nobody decomposes a target that does not exist yet.
+
+---
+
+## X0 — Ground truth
+
+*The tree checks itself; the toolchain exists on a machine; the entry layer
+boots a seed in QEMU; the registries and the process exist. Nothing here is
+novel; all of it is load-bearing.*
+
+### Decide
+
+- [ ] **X0-D01** `S` Read the nine draft RFCs and accept, amend or send each back.
+  `docs/rfc/0003` through `docs/rfc/0011` were written with the infrastructure
+  that puts them into practice and are drafts until they are read. Each says
+  what it costs and what would reverse it, which is what a reader needs to
+  accept it or to send it back. Accepting or reversing a draft is its own
+  commit; a draft that is silently ignored is a decision made by omission.
+  *exit:* each of the nine is accepted, amended or withdrawn, in its own commit.
+
+### Build
+
+- [x] **X0-B01** `M` The repository: a Bazel module that resolves Rattle by path and pins it by commit, and the crate rules with their refusals shown refusing.
+  *exit:* met. `bazel test //tools/bazel:all` passes: every refusal of
+  `crates.bzl` — a crate named without `rx_`, a dependency that reaches above
+  its layer, a `proved = False` outside the trusted base — is shown refusing by
+  a test.
+- [x] **X0-B02** `L` `rx`, the tool for everything that reads a file's contents: the policy checks, the registries, the map from F, the machine check.
+  *exit:* met. `go test ./tools/rx/...` passes against F's own files as
+  fixtures, and `bazel test //tools/rx/internal/...` passes the same tests
+  through Bazel, which is what proves Bazel fetches its own Go and needs none
+  installed.
+- [x] **X0-B03** `M` The twenty-seven crate slots: a BUILD file per twin with F's dependency edges, and a `src/lib.rs` marked `rex:skeleton`.
+  *exit:* met. `bazel query //...` loads with no errors, and `rx port map`
+  prints all 28 rows with no gap other than twins not yet built.
+- [x] **X0-B04** `M` The policy checks as Bazel tests: one target per written check, and the registry's owed and superseded rows visible in `rx lint`.
+  *exit:* met. `bazel test //tools/rx/lint:all` passes all 17 checks, and
+  `rx lint` reports 0 failed with the 13 owed rows and 4 superseded rows listed.
+  The five checks that were red at the start of this file — exits, debt,
+  snapshot, gate and the claims' own checks — went green when the process this
+  file is part of landed, which is the checks working.
+- [ ] **X0-B05** `M` The two checks X0 still owes: `lint-testing-status` (TESTING-STATUS says what records/claims holds) and `lint-owed` (reversal conditions named and not paid, declared as a set).
+  Both are listed as owed in the registry, and the gap they leave is visible
+  rather than silent: today this page can drift from the claims directory and
+  nothing notices, and a reversal condition can be paid without the set being
+  updated. Each check lands with a fixture that makes it fail, the registry
+  row moves from owed to ported, and `rx lint -build-file -write` is run in the
+  same change.
+  *exit:* both checks are written, each shown failing once, and listed ported
+  in `rx lint`.
+- [x] **X0-B06** `M` The entry layer's seed: the trusted entry layer boots in QEMU and exits through the device F's claims are denominated in.
+  In progress; the owner of that work closes this. It is the one boot sentence
+  the tree is allowed today, because the entry layer is the trusted base
+  (`docs/rfc/0003`) and its exit is a QEMU observation, not a Rattle compile.
+  *exit:* met, with the harness shown able to fail. `bazel test //kernel/entry:all`
+  passes uncached; the image is ELF32 i386 with a Multiboot 1 header inside its
+  first 8 KiB; the serial log holds `rex entry: ok`; the test asserts exit 33.
+  A probe image ending with 35 against an expectation of 33 failed, with the
+  serial log in the failure output. The one-line fix it needed in
+  `tools/bazel/system.bzl` (Bazel 9.3.1's `rctx.which` returns a `path`, not a
+  string) is recorded in `kernel/entry/README.md`.
+- [x] **X0-B07** `M` The policy checks' own test file: each check shown failing once against a tree that breaks its rule.
+  In progress; the owner of that work closes this. A check that has never
+  refused anything is indistinguishable from one that cannot, which
+  `CONTRIBUTING.md` already says and the tree cannot yet show for its own
+  checks.
+  *exit:* met. `tools/rx/internal/policy/policy_test.go` holds 55 cases: a
+  green fixture whole enough that `RunAll` passes on it, one mutation per
+  written check that makes that check report the right file and message,
+  keep-quiet cases on the far side of each rule, and an assertion that a
+  missing file is an error and never an empty pass. While being written it
+  found three real bugs (a workflow's `on:` key unread by `lint-gate`, the
+  licensing prefix match, `ram_gib` unread in the pin), each fixed in its
+  check. `go test ./tools/rx/internal/policy` and
+  `bazel test //tools/rx/internal/policy:all` pass.
+- [~] **X0-B08** `L` The Rattle compiler exists on a machine of this project and is recorded: `bootstrap.sh` has run in the pinned checkout, `rx doctor` reports the compiler present at the pinned commit, and `rx doctor --record` has written `tools/toolchain/rattle.lock`.
+  **Owed, not dropped.** No machine of this project has a Rattle compiler, and
+  the one machine this project runs on is below the bootstrap's own
+  requirement — see `docs/TECHNICAL-DEBT.md`, both rows. The build takes four
+  to six hours on twelve cores with 32 GiB, and starting it here is the
+  owner's call, not a session's (AGENTS.md rule 11). Every clause is kept
+  where every other sentence owed to that machine is kept.
+  *exit:* `rx doctor` reports the compiler ok at the pinned commit and the
+  lock is written.
+- [ ] **X0-B09** `S` The toolchain's proof: `bazel test //tools/smoke:smoke` passes — Rattle's own three test crates, unchanged but for their names, built and proved by this tree's build.
+  The first thing to build after the bootstrap and the last thing to blame: if
+  it does not prove here, the fault is the toolchain's and not in a proof
+  anybody wrote here.
+  *exit:* the smoke suite passes on the machine that ran the bootstrap.
+  *needs:* X0-B08
+- [ ] **X0-B10** `M` The eval runner: the tasks in `records/evals/` run and grade their verdict tokens, and the gate on agent-configuration diffs runs the suite.
+  The tasks exist and the runner does not; a suite nobody can run is a policy
+  that is only written down. The runner is an `rx` command — it reads the task
+  files, drives the agent, and grades by substring — which keeps it inside
+  `docs/rfc/0002`'s line: it reads file contents.
+  *exit:* `rx eval` runs the six tasks, grades them, and fails below
+  `evals/suite.toml`'s floor; the workflow gates a diff to `AGENTS.md`,
+  `.claude/` or `REVIEW.md` on it.
+- [ ] **X0-B11** `S` Hooks that call `rx`: the protected paths, the licence line, and a weakened test, wired as `.claude/` hooks.
+  Owed until `rx` has a stable path outside `bazel-bin`: a hook that shells out
+  through `bazel run` pays a Bazel start-up per keystroke, and a hook too slow
+  to run is a hook switched off. The path arrives with the toolchain work —
+  once `bootstrap.sh` exists as a step, `rx` next to it is one decision.
+  *exit:* each hook blocks a case that breaks its rule, and `.claude/README.md`
+  names the wiring.
+- [x] **X0-B12** `M` The process: the registries under `records/`, this list, the debt register, the pull-request gate, the development container, and the agent settings.
+  *exit:* met. `rx lint` reports every written check ok — exits, debt,
+  snapshot, claims, registries, gate among them; `rx claims` lists 37
+  inherited entries; `rx claim ring-submit-latency` exits 3 and says nothing
+  measures it; `rx todo` and `rx todo X0` print ranked lists.
+
+> ### Gate G0
+> A stranger clones this tree onto a machine that has never heard of it, runs
+> `bazel test //...`, and every green is green because a check ran — the owed
+> rows are rows, the superseded ones say why — and `rx doctor` says in as many
+> words what that machine is still missing.
+
+---
+
+## X1 — The dialect
+
+*Every class-A crate across as Rust in Rattle's dialect, building, with its
+unit tests. The route per crate is `port/map.toml`; nothing here is asked for
+contracts yet (`docs/rfc/0005`).*
+
+### Build
+
+- [ ] **X1-B01** `L` The class-A kernel libraries across: `env`, `hash`, `blob`, `zone`, `index`, `generation`, `interface`, `scene`, `semantic`, `text`, `input`, and `abi`'s safe surface — imported by `rx port import`, building, with F's unit tests.
+  The import is mostly mechanical by design; the findings it produces about the
+  dialect are the information this epoch exists to produce. `abi`'s one
+  `syscall` is not here — it is the trusted entry layer and stays in
+  `kernel/entry`.
+  *exit:* each crate imports, `bazel build` accepts it, and its unit tests run
+  under `bazel test //...` on a machine with the compiler.
+  *needs:* X0-B09
+- [ ] **X1-B02** `L` The class-A components across: `init`, `panel`, `store`, `assembler`, `supervisor`, `objects`, `compositor`, and the four virtio drivers.
+  *exit:* each imports and builds, and `rx port status` reports every
+  class-A twin at `builds`.
+  *needs:* X1-B01
+- [ ] **X1-B03** `M` `lint-boundary`: the licence boundary read from the build's own dependency graph, not from strings in files.
+  The check exists in F as a walk; here the dependency graph is Bazel's, so the
+  check reads what the build already computed instead of re-deriving it
+  (`docs/rfc/0002` — a check with a second opinion about the graph is a second
+  graph). It is owed until real dependency edges exist to read.
+  *exit:* the check is written against the build's graph, shown failing once on
+  a crate that names an import across the boundary, and listed ported.
+  *needs:* X1-B01
+
+> ### Gate G1
+> Every class-A crate of F builds in the dialect on a machine with the
+> compiler, and `rx port status` says so — the map tells the truth about
+> twenty-four twins, and nothing that claims to build is unbuilt.
+
+---
+
+## X2 — The contracts
+
+*`requires`/`ensures` on what X1 brought, starting with the invariants F proved
+under Kani and Verus and those its RFCs name (`docs/rfc/0005`, `docs/rfc/0006`).
+One verdict replaces both checkers; the proof is the build.*
+
+### Decide
+
+- [ ] **X2-D01** `M` The contracts inventory: what F proved and what its RFCs state, as the queue the contract work draws from.
+  Taken from F's `kernel/proofs`, `ring/proofs` and `abi/proofs` and from the
+  invariants its RFCs name in prose — written while F is the only authority to
+  read, because reconstructing this after the port means guessing which
+  sentences were load-bearing. Each item names its rex crate and the sentence
+  it must hold.
+  *exit:* the inventory exists beside the port docs, every item names its
+  crate, and each item becomes a task or a contract before X2 closes.
+
+### Build
+
+- [ ] **X2-B01** `M` R03 on `abi`: every public field of the wire format states its unit, its epoch and its zero, held by `lint-units`.
+  F's twelve rules are inherited with the crates; this is the one that caught
+  `deadline` on its first run there, and `abi` is where it bites first here.
+  The check is owed until the fields exist to read.
+  *exit:* the check is written, shown failing once on a field without its
+  unit, listed ported, and every public `abi` field states all three or says
+  `none` and why.
+  *needs:* X1-B01, X2-D01
+- [ ] **X2-B02** `M` R05 and the stamp: no interface registers a callback (`lint-callbacks`), and the input path reads a clock exactly once (`lint-stamp`).
+  Both checks are owed against code that does not exist yet: the callbacks rule
+  needs the interface crates' real shape, and the stamp needs the ported input
+  path (`docs/rfc/0008` names why it waits for X2). F's RFCs 0009–0011 are the
+  design behind each.
+  *exit:* both checks are written, each shown failing once, listed ported, and
+  the input path reads the clock through `env` at exactly one call site.
+  *needs:* X1-B01, X1-B02, X2-D01
+- [ ] **X2-B03** `L` `ring`'s sixty-eight uses of `unsafe`, each with its hand proof in separation logic.
+  This is the first place the language is asked to do what F's checkers could
+  not: F could only confine its ring's `unsafe`; Rattle verifies it. The hand
+  proofs are the work, and nobody has written one yet — the debt register
+  carries the row.
+  *exit:* `rx_ring` builds proved with every `unsafe` use discharged, and the
+  proofs live beside the crate they are about.
+  *needs:* X1-B01, X2-D01
+
+> ### Gate G2
+> Every contract F proved is a contract rex states, in the crate it is about,
+> and the build refuses a crate whose contracts do not hold — there is no
+> harness left to compile (`docs/rfc/0006`).
+
+---
+
+## X3 — Bare metal, unproved
+
+*The frame's code linked into the image beside the trusted entry layer, and the
+image boots. Nothing here claims a proof of the link (`docs/rfc/0007`); the
+image says unproved, and so does everything measured on it.*
+
+### Decide
+
+- [ ] **X3-00** `M` Decompose this epoch before starting it, and re-state gate G3 for what a link nobody proved can honestly gate.
+  Everything below is coarse on purpose; each task becomes five to fifteen
+  tasks with exits when the epoch opens. The boot sentence the tree has been
+  withholding since `docs/rfc/0007` becomes available exactly when this epoch's
+  first image boots, and not before.
+  *exit:* the epoch is decomposed into five to fifteen tasks with exits, under
+  this ID.
+
+### Build
+
+- [~] **X3-B01** `XL` The freestanding Rattle target: the platform table in the logic, the machine model beside it, and the compiler emitting for it.
+  **Owed, not dropped.** Work in Rattle's tree, not rex's: the logic states one
+  target and the backend emits for one, and nothing in this repository can
+  change that. The clause is kept in `docs/TECHNICAL-DEBT.md` with who could
+  pay it; the exits are observations in Rattle's own tree.
+  *exit:* Rattle's own tests pass with the freestanding target, and rex's build
+  uses it.
+- [ ] **X3-B02** `L` The frame linked into the image unproved, and the image boots in QEMU; the image's name, the map and every claim measured on it say unproved.
+  This is the sentence the tree has been saving: the first boot from Rattle
+  code, on the strength of a link nobody proved. It is the step the threat
+  model is least comfortable with, and it is marked everywhere a reader will
+  look.
+  *exit:* the boot test passes against the linked image, and `port/map.toml`
+  marks the frame's step and the image's unproved state in the same commit.
+  *needs:* X3-B01, X3-00
+- [ ] **X3-R01** `L` **Release 0.1**: the image, the component files, the manifest that names them, and the release notes saying where each was observed.
+  `RELEASING.md` holds the contract for the first one; this task is its
+  execution. What 0.1 does not contain is named in the release rather than
+  left silent.
+  *exit:* the tag exists, the package matches the release contract, and the
+  notes name every claim outside its bounds.
+  *needs:* X3-B02, X3-00
+
+> ### Gate G3
+> The image boots, unproved, and says so in its own name; a stranger reading
+> the tree can tell, without asking, which sentences the boot proved and which
+> it merely performed.
+
+---
+
+## X4 — Bare metal, proved
+
+*The bare target's theorem: what the entry layer does to the machine is in the
+logic, and the trusted base shrinks to what the logic still cannot state
+(`docs/rfc/0007`, step 3).*
+
+### Decide
+
+- [ ] **X4-00** `S` Decompose this epoch before starting it; the work is mostly Rattle's, and rex's share is the theorem's statement and the base shrinking.
+  *exit:* the epoch is decomposed into five to fifteen tasks with exits, under
+  this ID.
+
+### Build
+
+- [ ] **X4-B01** `L` The bare theorem: the link stated and proved, and `tools/policy/trusted.bzl` re-read and smaller in the same change.
+  Widening the base is an RFC; shrinking it is this task, and it is the only
+  direction the base moves without one. The entry layer's assembly becomes
+  code the logic can state, or the register says precisely why not.
+  *exit:* the theorem holds in Rattle's tree, the trusted base names less, and
+  the diff that shrinks it cites this task.
+  *needs:* X3-B01, X4-00
+
+> ### Gate G4
+> The trusted base is one file that names less than it did at G3, and the
+> threat model reads the difference.
+
+---
+
+## X5 — The datapath
+
+*F's E1: rings everywhere, drivers in user space, the simulator that makes
+everything after this cheap to debug. F took its own E1 apart over three
+epochs of tasks; rex does the same for Rattle at `X5-00`, in its own right.*
+
+### Decide
+
+- [ ] **X5-00** `M` Take F's E1 apart for Rattle, in its own right: the drivers as restartable components, the simulator against Rattle's types, the datapath claims' workloads.
+  Everything below is coarse on purpose; each task becomes five to fifteen
+  tasks with exits when the epoch opens. The decomposition is owed here, and
+  F's own decomposition of this epoch — its intent 0005 and its E1 task list —
+  is source material, not a plan to copy.
+  *exit:* the epoch is decomposed into five to fifteen tasks with exits, under
+  this ID.
+
+### Build
+
+- [ ] **X5-B05** `M` `lint-manifests` and `lint-components`: every component manifest fits the manifest's schema, and the components the tree declares are the ones it builds.
+  Both checks are owed until manifests and component builds exist; they are the
+  pair F used to catch a component the build forgot before it shipped one.
+  *exit:* both checks are written, each shown failing once, listed ported.
+  *needs:* X5-00
+- [ ] **X5-B07** `M` `lint-datapath`: each zero-copy crate moves bytes in exactly one function.
+  The claim this check serves is `records/claims/0036`; a crate with two
+  byte-movers is a crate whose copies can be counted by neither.
+  *exit:* the check is written, shown failing once on a crate with a second
+  mover, listed ported.
+  *needs:* X5-00
+- [ ] **X5-P01** `M` `lint-claim-runs`: every gating claim is compared to its bounds by some workflow, or its status says why not.
+  This is the check that keeps a gating claim from being a number nobody takes.
+  It is owed until a workflow takes numbers, which needs the compiler first.
+  *exit:* the check is written, shown failing once on a gating claim no
+  workflow runs, listed ported.
+  *needs:* X5-00
+
+> ### Gate G5
+> A driver is killed under sustained load and the system does not notice —
+> `records/claims/0005`'s sentence, taken on a rex workload, gating.
+
+---
+
+## X6 — State
+
+*F's E2: the state tree, generations, the collector. The decomposition is owed
+at `X6-00`; F's intent 0006 is source material.*
+
+### Decide
+
+- [ ] **X6-00** `M` Take F's E2 apart for Rattle, in its own right: the state tree over Rattle's types, generations as the update mechanism, the collector's three invariants as contracts.
+  Everything below is coarse on purpose; each task becomes five to fifteen
+  tasks with exits when the epoch opens. The decomposition is owed here.
+  *exit:* the epoch is decomposed into five to fifteen tasks with exits, under
+  this ID.
+
+### Build
+
+- [ ] **X6-B04** `M` `lint-generations`: every generation round-trips to a fixpoint.
+  A generation that does not reproduce from its own record is an update that
+  cannot be rolled back; the check is the cheap half of claim 0028's sentence.
+  *exit:* the check is written, shown failing once on a generation that does
+  not round-trip, listed ported.
+  *needs:* X6-00
+
+> ### Gate G6
+> A generation is broken on purpose, the machine rolls back, and the three
+> comparisons of `records/claims/0030` all match — on a rex workload.
+
+---
+
+## X7 — The interface
+
+*F's E3: the semantic vocabulary, scenes, the compositor, the text stack. The
+decomposition is owed at `X7-00`; F's intent 0012 is source material.*
+
+### Decide
+
+- [ ] **X7-00** `M` Take F's E3 apart for Rattle, in its own right: the vocabulary closed, scenes as declarations, the compositor and its ladder.
+  Everything below is coarse on purpose; each task becomes five to fifteen
+  tasks with exits when the epoch opens. The decomposition is owed here.
+  *exit:* the epoch is decomposed into five to fifteen tasks with exits, under
+  this ID.
+
+### Build
+
+- [ ] **X7-B03** `M` `lint-projections` and `lint-token-pair`: no projection branches on the text or label role, and no colour exists without the token pair it was checked against.
+  Both are interface-era rules F mechanised late; carrying them as owed checks
+  from the start is what stops the interface being built without them.
+  *exit:* both checks are written, each shown failing once, listed ported.
+  *needs:* X7-00
+
+> ### Gate G7
+> A canvas declares its content or it is an escape, a theme may not make the
+> interface unreadable, and both are checks and not review notes.
+
+---
+
+## X8 — The platform
+
+*F's E4: the assembler above the frame, more drivers, the platform's own
+shape. The decomposition is owed at `X8-00`.*
+
+### Decide
+
+- [ ] **X8-00** `M` Take F's E4 apart for Rattle, in its own right.
+  Everything below the header is written at decomposition, not before: an
+  `XL` here would be a plan nobody decomposed.
+  *exit:* the epoch is decomposed into five to fifteen tasks with exits, under
+  this ID.
+
+---
+
+## X9 — Real hardware
+
+*F's E5: boots outside the emulator, the measurement workstation, the
+photodiode rig. The decomposition is owed at `X9-00`; this is also where the
+claims waiting on runner-class-A get their machine, or their honest
+withdrawal.*
+
+### Decide
+
+- [ ] **X9-00** `M` Take F's E5 apart for Rattle, in its own right, and name the measurement machine as a specification rather than a hope.
+  F's `claims/runner-class-A.md` is the precedent: capabilities before part
+  numbers. rex's machine, when there is one, gets its own file beside
+  `records/claims/runner-class-A.md` and its own class name.
+  *exit:* the epoch is decomposed into five to fifteen tasks with exits, under
+  this ID.
+
+---
+
+## X10 — The AI substrate
+
+*F's E6. The decomposition is owed at `X10-00`, and the field is the one most
+likely to have moved since the design was written.*
+
+### Decide
+
+- [ ] **X10-00** `M` Take F's E6 apart for Rattle, in its own right, and re-survey the field first.
+  *exit:* the epoch is decomposed into five to fifteen tasks with exits, under
+  this ID.
+
+---
+
+## X11 — The result
+
+*F's E7: the claims defended, the replication guide, the write-up. The
+decomposition is owed at `X11-00`.*
+
+### Decide
+
+- [ ] **X11-00** `M` Take F's E7 apart for Rattle, in its own right.
+  *exit:* the epoch is decomposed into five to fifteen tasks with exits, under
+  this ID.
+
+---
+
+## Always on
+
+Not epoch work, and never finished. These decay if nobody touches them, and
+each one is cheap to maintain and expensive to restore. They carry a cadence
+rather than an exit, because they do not close.
+
+- [ ] **A-01** `docs/TESTING-STATUS.md` reflects reality. It is the page that stops the plan from being mistaken for the state of the tree.
+  *cadence:* every release, and every time a layer changes status.
+- [ ] **A-02** Every reversal gets an RFC, and a superseded RFC is marked, never edited away.
+  *cadence:* every decision that changes something already written down.
+- [ ] **A-03** No silent scope cuts. Anything dropped moves to `[~]` with its reason, in place; anything owed keeps its clause in `docs/TECHNICAL-DEBT.md`.
+  *cadence:* whenever something is dropped, which is the moment it is easiest not to do.
+- [ ] **A-04** `port/map.toml` tells the truth: a twin's status moves in the same commit that moved it, and `rx port status` never disagrees with the build.
+  *cadence:* every commit that moves a twin, which is the commit that says so.
+- [ ] **A-05** The eval suite stays in step with the rules it defends: a rule added to `AGENTS.md` or `.claude/` without a task in `records/evals/` is a rule whose failure nobody would notice.
+  *cadence:* every diff to `AGENTS.md`, `.claude/` or `REVIEW.md`, and every time a mistake is made twice.
+- [ ] **A-06** The debt register stays true: a row whose reason stops being true is paid in the same change that made it false, and `rx lint debt` holds the register to the list.
+  *cadence:* every change that touches what a row names.

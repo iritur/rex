@@ -1,0 +1,151 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0008-hostile-peer-operations.toml, taken at F's
+# commit 773b4f4e (2026-10-04). F's status was "gating" — a count, gated on an
+# ordinary machine. rex's is "pending": no rex workload exists
+# (records/claims/README.md).
+name       = "hostile-peer-operations"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E1"               # F's milestone, kept for the citation
+
+statement  = """
+A peer that writes arbitrary values into the shared header and the reserved
+words, drives cursors backwards and past the ring and around the `u32` wrap,
+forges slot numbers in the index ring, scribbles whole entries and arena bytes,
+restarts in the middle of a batch, and lies about its epoch — drawn from a seed
+rather than written down — costs the honest end **no panic, no memory unsafety
+and no hang**.
+The three are separate because they fail differently and are caught by different
+things, and the counts differ because the tools do:
+  **No panic.** Caught in-process, per episode, so a failure is a seed and an
+    episode rather than a backtrace. One billion operations.
+  **No memory unsafety.** Not observable from inside the program at all. It is
+    Miri's verdict over the same generator, at a count six orders of magnitude
+    below the billion — the shortfall is a threshold rather than a paragraph
+    (`unsafety_gap`, below, is the exit count over the Miri count), so raising
+    the exit's count without raising Miri's is a red run and a decision
+    somebody has to write down.
+  **No hang.** A *count* and not a timeout. The ring has exactly three loops on
+    the peer-facing path, each with a ceiling that is a function of the
+    channel's geometry and never of anything the peer wrote; the fuzzer counts
+    the work each operation does and refuses it against that ceiling. A timeout
+    in a test is a flake generator and would have caught none of it.
+Underneath those: the run counts every path it reached, and each of the counts
+in `[threshold]` is a **minimum stated per 100 000 000 operations** and scaled
+to the run that actually happened. A billion operations that all bounced off a
+malformed header would report *no panic, no hang* truthfully and would have
+tested one branch. A run that stops producing unknown opcodes, stops reaching
+the executor, stops noticing an epoch change, or spends every episode refused,
+fails exactly as a panic does.
+The minimums are about two orders of magnitude below what a healthy run
+produces, and that is deliberate in both directions. A minimum of one catches
+only a path that has stopped entirely; a minimum at the observed value would
+fire on ordinary drift. Reach is the only thing standing between a clean
+billion and a vacuous one, so the bound has to be able to bind.
+Beside the gating run is the harness that says a clean run means anything:
+deliberate defects in the ring, one per property, each required to be found by
+the property it breaks and by no other. F's RFC 0046 argues the shape.
+"""
+
+[baseline]
+system  = "none"
+notes   = "The tuned-Linux baseline claims 0001 and 0004 compare against has no counterpart question. How many of a billion hostile operations produced a panic is not a question a system without a hostile-peer threat model can be asked, and a comparison against a system answering a different question is worse than none."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0008"
+notes    = "F's owner: docs/design/proving-ground.html section 08, layer 4's third bullet — drive the ring from a deliberately malicious peer, the highest-value target in the system and load-bearing for the whole imported-driver safety argument. The subsystem is the ring. F's RFC 0046 is the design. The rex crate is kernel/ring."
+
+[workload]
+path     = "kernel/ring"   # F's ring/tests/hostile.rs; the twin is kernel/ring
+seed     = "0xf00dbeefcafe1234"
+gate     = 100000000
+exit     = 1000000000
+miri     = 4096
+miri_nightly = 65536
+notes    = "F's measured costs, kept as costs and in no threshold: a billion operations ran 44 to 60 s on F's four-core container; the 100-million gate ran 4 to 7 s, which is what makes it affordable per commit; Miri interpreted about 29 operations a second, so 4 096 operations cost two minutes and 65 536 about eleven minutes. A GitHub runner has two cores, so roughly twice these there."
+
+[metrics]
+primary   = "operations"
+secondary = [
+  "panics",
+  "stuck",
+  "miri_undefined_behaviour",
+  "unsafety_gap",
+  "peer_header_bytes",
+  "peer_header_fields",
+  "peer_cursors",
+  "peer_index_slots",
+  "peer_entry_slots",
+  "peer_arena_bytes",
+  "peer_flag_words",
+  "peer_restarts",
+  "peer_restarts_mid_batch",
+  "channel_adopted",
+  "channel_refused_malformed",
+  "channel_refused_address",
+  "channel_refused_version",
+  "channel_refused_feature",
+  "channel_epoch_changes_seen",
+  "ring_submitted",
+  "ring_full",
+  "ring_corrupt_reported",
+  "ring_popped",
+  "ring_reaped",
+  "entries_executed",
+  "entries_refused_reserved",
+  "entries_refused_flag",
+  "entries_refused_opcode",
+  "entries_refused_bad_address",
+  "entries_arena_bytes_copied",
+]
+
+[threshold]
+operations                 = { min = 100000000 }
+exit_operations            = { min = 1000000000 }
+miri_operations            = { min = 4096 }
+unsafety_gap               = { max = 244140 }
+panics                     = { max = 0 }
+stuck                      = { max = 0 }
+miri_undefined_behaviour   = { max = 0 }
+peer_header_bytes          = { min = 30000 }   # F observed 3847364
+peer_header_fields         = { min = 30000 }   # F observed 3848611
+peer_cursors               = { min = 70000 }   # F observed 7695363
+peer_index_slots           = { min = 30000 }   # F observed 3847057
+peer_entry_slots           = { min = 30000 }   # F observed 3847337
+peer_arena_bytes           = { min = 30000 }   # F observed 3847845
+peer_flag_words            = { min = 30000 }   # F observed 3847873
+peer_restarts              = { min = 40000 }   # F observed 4401988
+peer_restarts_mid_batch    = { min = 5000 }    # F observed 558374
+channel_adopted            = { min = 40000 }   # F observed 4465323
+channel_refused_malformed  = { min = 20000 }   # F observed 2503735
+channel_refused_address    = { min = 30000 }   # F observed 3846537
+channel_refused_version    = { min = 3000 }    # F observed 365150
+channel_refused_feature    = { min = 3000 }    # F observed 357942
+channel_epoch_changes_seen = { min = 10000 }   # F observed 1206788
+ring_submitted             = { min = 50000 }   # F observed 5078109
+ring_full                  = { min = 1000 }    # F observed 168897
+ring_corrupt_reported      = { min = 150000 }  # F observed 15800545
+ring_popped                = { min = 20000 }   # F observed 2229409
+ring_reaped                = { min = 7000 }    # F observed 782598
+entries_executed           = { min = 4000 }    # F observed 415686
+entries_refused_reserved   = { min = 900 }     # F observed 92075
+entries_refused_flag       = { min = 600 }     # F observed 60068
+entries_refused_opcode     = { min = 600 }     # F observed 67382
+entries_refused_bad_address = { min = 600 }    # F observed 63783
+entries_arena_bytes_copied = { min = 2000000 } # F observed 298507655
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine: every metric is a count produced by a seed-driven generator, and the wall-clock figures in the workload notes are costs rather than claims. The class's specification is F's claims/runner-class-A.md; rex's note is records/claims/runner-class-A.md."
+
+[reproduce]
+command = "rx claim hostile-peer-operations"
+
+[diagnosis]
+panic            = "the ring panicked on bytes a peer wrote. The repro line beside the finding is one episode and reproduces in about a millisecond — paste it. Start at whatever result stopped being propagated: the commonest shape is an index computed from a peer-supplied number rather than from the adopted layout"
+stuck            = "an operation did more work than the channel's geometry permits. Read the finding's own numbers first — did against bound — because the two loops it can be are told apart by which. Neither is a duration, so nothing here is a slow machine"
+miri_undefined_behaviour = "Miri's own output names the file and the line, and it is the tool's verdict rather than an exit status this harness reads. If it points inside the harness, the harness is what broke and the ring is not implicated"
+reach_zero       = "the run was clean and a path was never reached, which is the failure this claim exists to make visible. Either the generator stopped producing that input or the code stopped having that path, and the second is a finding about the ring rather than about the fuzzer"
+refused_address_zero = "the only path here no peer can reach: the harness itself handing over an unaligned base or a region too short for a header. If it is zero, that operation stopped being drawn — and the row is in this list precisely so a counter that is structurally zero cannot be mistaken for one that is merely quiet"
+miri_slow        = "an episode under Miri costs seconds and the cost is aliasing events rather than operations. If it has grown an order of magnitude, look for a reference being re-derived per access over a large allocation"

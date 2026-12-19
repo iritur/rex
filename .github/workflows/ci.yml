@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# The pull-request gate, and nothing else. The pull request is the gate; main
+# is checked again after a merge, because a merge commit is a tree nobody has
+# tested — the join of two trees that each passed separately, which is not the
+# same claim. The deliberate cost: a branch with no pull request open gets no
+# run at all, which is the right way round — work that has not asked for
+# review has not asked for a runner either.
+#
+# What this job can honestly say when it is green, and what it cannot, is
+# docs/TESTING-STATUS.md. It cannot compile a crate of rex or run the smoke
+# test: no Rattle compiler exists on any machine of this project, and this job
+# does not run the four-to-six-hour bootstrap. Those targets are `manual`
+# (tools/smoke) or not yet built by anything (the slots), so `bazel test //...`
+# passes without a compiler and passes for a stated reason — the build rules
+# refuse what they refuse, the policy checks read the tree, the registries
+# cross-check. What the tree cannot run yet is a task in TODO.md, not a
+# silence here.
+
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  gate:
+    name: bazel test //...
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: rex, at the commit the gate is deciding about
+        uses: actions/checkout@v7
+
+      # The language, at the commit tools/toolchain/pin.toml names. MODULE.bazel
+      # resolves the rattle module by path at ../rattle/rattle, a sibling of
+      # this checkout, so the checkout has to be beside it and not inside it.
+      # The action places a sibling only reliably under the workspace, so it is
+      # fetched inside and moved out: two steps, so a moved checkout is visible
+      # in the log rather than guessed at. `rx doctor` makes the same check on
+      # a developer machine; here the checkout step is the check — a wrong ref
+      # fails before Bazel runs.
+      - name: rattle, at the commit the pin names
+        uses: actions/checkout@v7
+        with:
+          repository: anthropics/rattle
+          ref: 3237c1496bb7566637d2bacf51c67d8c984d4e56
+          path: rattle-checkout
+      - name: move rattle beside this checkout
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/../rattle"
+          mv "$GITHUB_WORKSPACE/rattle-checkout" "$GITHUB_WORKSPACE/../rattle/rattle"
+
+      # QEMU is a program of the machine, never fetched by the build: a build
+      # that downloaded its own emulator would be measuring the emulator it
+      # happened to get (tools/bazel/system.bzl). Module resolution refuses to
+      # run without it, so the gate installs it and prints its version rather
+      # than discovering the refusal from Bazel's error.
+      - name: QEMU, a program of the machine
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86
+          qemu-system-x86_64 --version
+
+      # The one thing Bazel cannot fetch for itself is the launcher. The
+      # version and the sum are tools/toolchain/pin.toml's; this step repeats
+      # them because a workflow cannot read the pin and a number repeated in
+      # two places is checked by `rx doctor` on a machine that has the tree.
+      # Go is not installed here: Bazel fetches its own, from go.mod, checked
+      # by go.sum — the same reason no step below needs a Go on PATH.
+      - name: Bazelisk, at the version and sum the pin names
+        run: |
+          version=1.31.0
+          sum=37c6c243a5a0d2cb6a16a74012c108c47ae9eb5c0455251881e66e7f393a4ce1
+          url="https://github.com/bazelbuild/bazelisk/releases/download/v${version}/bazelisk-linux-amd64"
+          curl -fsSL "$url" -o /tmp/bazelisk
+          echo "${sum}  /tmp/bazelisk" | sha256sum --check -
+          chmod +x /tmp/bazelisk
+          sudo mv /tmp/bazelisk /usr/local/bin/bazel
+          bazel --version
+
+      - name: the gate
+        run: |
+          # The one command a session runs, and what a reviewer reads first.
+          # Nothing is passed to it: the wildcard cannot forget a package, and
+          # everything the tree cannot run yet is a task in TODO.md rather
+          # than a target that would need a flag.
+          bazel test //...

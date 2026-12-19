@@ -1,0 +1,178 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# The map from F to rex: one row per crate of F's workspace, saying which rex
+# crates are its twin (`rex`), how it is ported (`route`) and how far the twin
+# is (`status`). `f` is the crate's directory in F's checkout, as the `members`
+# list of F's root Cargo.toml names it. tools/rx/internal/port loads this file
+# and documents the six routes; `rx port map` prints it beside a scan of F.
+
+[[crate]]
+f      = "abi"
+rex    = ["rx_abi"]
+route  = "entry"     # dialect | rattle | entry | host | replaced | deferred
+status = "skeleton"  # skeleton | imported | builds | proved | contracted; a replaced row says replaced
+note   = "one asm! in src/door.rs: the syscall instruction"
+
+[[crate]]
+f      = "env"
+rex    = ["rx_env"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "ring"
+rex    = ["rx_ring"]
+route  = "rattle"
+status = "skeleton"
+
+[[crate]]
+f      = "hash"
+rex    = ["rx_hash"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "blob"
+rex    = ["rx_blob"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "zone"
+rex    = ["rx_zone"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "index"
+rex    = ["rx_index"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "generation"
+rex    = ["rx_generation"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "interface"
+rex    = ["rx_interface"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "scene"
+rex    = ["rx_scene"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "semantic"
+rex    = ["rx_semantic"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "text"
+rex    = ["rx_text"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "input"
+rex    = ["rx_input"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "kernel"
+rex    = ["rx_kernel"]
+route  = "entry"
+status = "skeleton"
+note   = "arch/x86_64 is the trusted entry layer"
+
+[[crate]]
+f      = "user/assembler"
+rex    = ["rx_assembler"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "user/compositor"
+rex    = ["rx_compositor"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "user/init"
+rex    = ["rx_init"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "user/panel"
+rex    = ["rx_panel"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "user/objects"
+rex    = ["rx_objects"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "user/store"
+rex    = ["rx_store"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "user/supervisor"
+rex    = ["rx_supervisor"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "user/virtio-blk"
+rex    = ["rx_virtio_blk"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "user/virtio-net"
+rex    = ["rx_virtio_net"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "user/virtio-gpu"
+rex    = ["rx_virtio_gpu"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "user/virtio-input"
+rex    = ["rx_virtio_input"]
+route  = "dialect"
+status = "skeleton"
+
+[[crate]]
+f      = "bench"
+rex    = ["rx_bench"]
+route  = "host"
+status = "skeleton"
+
+[[crate]]
+f      = "sim"
+rex    = ["rx_sim"]
+route  = "host"
+status = "skeleton"
+
+[[crate]]
+f      = "xtask"
+rex    = []
+route  = "replaced"
+status = "replaced"
+note   = "not ported: Go under tools/rx and Bazel do its job"

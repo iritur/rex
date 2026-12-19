@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"""The twin of F's `user/compositor` (`f-compositor`): `//user/compositor:rx_compositor`."""
+
+load("//tools/bazel:crates.bzl", "rx_library")
+
+# Its edges are F's own (`user/compositor/Cargo.toml` names `f-abi`, `f-ring`,
+# `f-scene`, `f-interface` and `f-input`), and `rx_library` checks each at load
+# time (tools/bazel/crates.bzl). The route is `dialect` (port/map.toml): safe
+# `no_std` Rust, come across as Rust in Rattle's dialect, which proves memory
+# safety and asks for no contract.
+rx_library(
+    name = "rx_compositor",
+    crate_edition = "2024",
+    deps = [
+        "//kernel/abi:rx_abi",
+        "//kernel/input:rx_input",
+        "//kernel/interface:rx_interface",
+        "//kernel/ring:rx_ring",
+        "//kernel/scene:rx_scene",
+    ],
+)

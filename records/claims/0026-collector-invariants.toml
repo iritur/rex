@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0026-collector-invariants.toml, taken at F's
+# commit 773b4f4e (2026-10-04). F's status was "gating" — counts taken by the
+# run itself over a modelled device. rex's is "pending": no rex workload
+# exists (records/claims/README.md).
+name       = "collector-invariants"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E2"               # F's milestone, kept for the citation
+
+statement  = """
+The collector's three invariants hold at every instant F's RFC 0059 states them
+at, while allocation, a hard-class reader and the collector are interleaved —
+and the run reaches each of those instants often enough for that to mean
+something.
+F's run, over four seeds, a modelled zoned device of 256 KiB zones, collection
+and one client action interleaved step by step:
+  collector operations ahead of a hard read        1   the bound, and the witness
+  I1 evaluations, at a reset instant               38
+  I2 evaluations, at every step boundary        4 926
+  I3 evaluations, at every step boundary        4 926
+  zone reset submissions                           38
+  of those, with a multi-zone publish open          8
+  resets held by the third conjunct                10
+  hard-class entries submitted                    414
+  of those, bytes read back and verified          185
+  of those, submitted behind queued work          232
+  collector operations queued as backlog          687
+  multi-zone publish: zones spanned                34
+  collector cycles begun                           14
+  collector steps                               2 411
+**I1 is asserted twice over and the second is what makes it evidence.** Once as
+the mechanism the entry says implies it — every root in the root set marked,
+every bit of the mark bitmap in the condemned zone's range clear — and once as
+the formula itself, blobs of the zone disjoint from the reachable set, over a
+walk taken from the store's own hash-to-block map rather than from the
+collector's bitmap. A mark that was wrong satisfies the mechanism and fails the
+formula, which is the difference between a collector checking its own homework
+and a collector being checked.
+**I3's witness is required to equal the bound, not merely to respect it.** At
+zero the invariant held because nothing was ever ahead of anything, which tests
+nothing; above one it is false. So the witness is pinned at 1 in both
+directions, and the backlog is why the run can reach it: one operation at a
+time means that with a backlog of one the witness is bounded by the device's
+chain length whatever the queue's ordering does. That was measured rather than
+assumed — the ordering was replaced by arrival order and the run stayed green
+until the backlog existed.
+**Concurrency here is a seeded interleaving and not threads, by policy.** The
+determinism rule puts ordering behind the environment, so *concurrent* means
+*interleaved at a stated granularity*: one collector step — at most one device
+operation plus bounded computation — and one drawn client action between each
+pair. Two runs of one seed interleave identically, which is what makes a
+failure a reproduction rather than an anecdote. A threaded version of this run
+would not be a stronger test; it would be the policy violation, and it would
+publish a number nobody could re-derive.
+"""
+
+[baseline]
+system  = "none"
+notes   = "The honest baseline for an invariant is the same run with the invariant's mechanism removed, and that comparison was measured while the run was being written: the ordering the queue applies by rank was replaced by arrival order, and the run stayed green until the collector had a backlog — which is the measurement that put the backlog floor in the table. The mutation harness is where this project builds that comparison as a command for the frame; the collector has no mutation build yet, and that is stated here rather than implied."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0026"
+notes    = "F's owner: docs/design/deadline-all-the-way-down.html section 04, where the collector is argued as three sentences; F's RFC 0059 turned those sentences into predicates over named state precisely so a run could assert a predicate rather than watch for a symptom. The subsystems are the collector's cycle, the mark bitmap, the root set and the open-publish clause, and the queue's bound, which is the driver's in-flight depth re-derived and checked against the driver's own source. The rex crate is kernel/zone."
+
+[workload]
+path        = "kernel/zone"   # F's zone/tests/invariants.rs; the twin is kernel/zone
+seeds       = 4
+block_bytes = 512
+zone_blocks = 512
+notes       = "Four seeds and not one: the interleaving is drawn, and a property asserted against a single schedule is a property asserted against a schedule. The 256 KiB zone is smaller than the cycle run's mebibyte on purpose — this run wants many zones, because every zone is another selection, another condemnation and another reset instant at which I1 is evaluated, and because it puts a record across a zone boundary routinely. What stands in: the device is a model, so nothing here is evidence about a real device's reset latency or about what a driver does under queue pressure; what is modelled is the ordering, which is the whole of what the three invariants are about. And I3 is a count of device operations rather than a duration, chosen deliberately: a bound in time is a clock."
+
+[metrics]
+primary   = "collector_operations_ahead_of_hard_read"
+secondary = [
+  "i1_evaluations_at_a_reset",
+  "i2_evaluations",
+  "i3_evaluations",
+  "zone_resets",
+  "zone_resets_with_a_publish_open",
+  "resets_held_by_the_third_conjunct",
+  "hard_reads_submitted",
+  "hard_reads_verified",
+  "hard_reads_overtaking",
+  "collector_backlog_entries",
+  "multi_zone_publish_zones_spanned",
+  "collector_cycles",
+  "collector_steps",
+]
+
+[threshold]
+collector_operations_ahead_of_hard_read = { min = 1, max = 1 }
+i1_evaluations_at_a_reset               = { min = 1 }
+i2_evaluations                          = { min = 1 }
+i3_evaluations                          = { min = 1 }
+zone_resets                             = { min = 1 }
+zone_resets_with_a_publish_open         = { min = 1 }
+resets_held_by_the_third_conjunct       = { min = 1 }
+hard_reads_verified                     = { min = 1 }
+hard_reads_overtaking                   = { min = 1 }
+collector_backlog_entries               = { min = 1 }
+multi_zone_publish_zones_spanned        = { min = 2 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine: every metric is a count taken by the run itself over a modelled device from a stated seed; there is no clock anywhere in the zone store, which is the determinism lint finding nothing there rather than an oversight."
+
+[reproduce]
+command = "rx claim collector-invariants"
+
+[diagnosis]
+ahead_above_one    = "I3 is false: a deadline-class read was submitted with more than the device's one in-flight operation ahead of it, which is collection starving a hard-class reader. Read the queue first and the rank function beside it — a witness above one is either the ordering no longer applying or a collector operation that stopped being batch-class. It is not repaired by raising this row: the bound is derived from the driver's in-flight depth, so the row moves when that constant moves and in the same diff that re-derives it"
+ahead_is_zero      = "worse than the row above and quieter: the invariant held because nothing was ever ahead of anything. Every hard-class entry went into an empty queue, so the ordering was never asked a question and this run would stay green on a queue that had stopped ordering entirely. A zero in the backlog or the overtake count is the cause, and the fix is in the workload rather than in the collector"
+i1_is_zero         = "no zone was ever reset, so nothing-reachable-is-swept was asserted zero times. The collector selects below the live fraction, so the likely cause is a run whose zones never fell below it; the unlikely one is the sweep no longer submitting resets at all"
+publish_open_is_zero = "the case the open-publish clause exists for did not arise: no sweep took a reset while a multi-zone publish was in flight. That clause is the whole reason a publish registers as a transient root at its first write, and without this row the sweep could reset a zone the open publish is filling"
+third_conjunct_is_zero = "reads-outstanding never held a reset back, so the guard's third conjunct was always true and tested nothing. The hard-class reader takes a belief on a zone and holds it across steps; a zero here means either the reader stopped resolving into zones the sweep wants, or reads-outstanding stopped being taken"
+hard_reads_verified_is_zero = "hard-class entries were submitted and none of them read any bytes back, so the reader was a queue entry and not a read. Check that the reader resolves a pinned root through the map and verifies what comes back against its own name"

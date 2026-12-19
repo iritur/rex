@@ -1,0 +1,124 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0027-topology-renderings-per-root.toml, taken
+# at F's commit 773b4f4e (2026-10-04). F's status was "gating" — counts from
+# a seeded, deterministic assembly. rex's is "pending": no rex workload exists
+# (records/claims/README.md).
+name       = "topology-renderings-per-root"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E2"               # F's milestone, kept for the citation
+
+statement  = """
+A generation root instantiates to one topology and not to two — measured over
+two roots and thirteen instantiations, with each run reaching the cases that
+make an equality evidence rather than an identity.
+Two workloads:
+  the assembler's own test — six components, four routes, seven devices
+  distinct topology renderings per root            1   the headline
+  instantiations rendered into that set           11
+  rendered topology bytes                        732
+  bus permutations drawn                           8
+  of those, distinct device orders                 8
+  refusals demonstrated                            5
+  components failed on purpose                     1
+  components left unstarted                        2
+  components started outside the subtree           3
+  subtree membership mismatches                    0
+  components unstarted for an absent card          2
+  and the generation command, on the module the tree would boot
+  distinct renderings of the packed module         1
+  packed module instantiations                     2
+  rendered topology bytes on this tree           508
+**What byte-identical is taken over, because that is the whole claim.** The
+topology rendering includes every decision the assembler made: the root, each
+member in canonical order with its recomputed content address and the record
+fields the topology acts on, what each member *declared* it would bind and what
+it *was* bound to, each route in canonical order, the start order, and each
+member's final state with a zero-extended payload so that two topologies cannot
+differ in length before they differ in content. It deliberately does not render
+the boot module, which is the **input**: a comparison over the input would be a
+hash comparison wearing an assembler's clothes, and it would be equal on an
+assembler that had stopped deciding anything.
+**The eight bus orders are what make the one distinct rendering a property.**
+A driver declares the *part* it binds as a vendor-and-device property and never
+an address (F's RFC 0067), the assembler keys devices by identity in an ordered
+map, and the test hands the same bus over in eight seeded permutations. All
+eight were distinct orders and all eight rendered to one blob. Without that row
+a machine whose scan order never changed would publish the same 1 while the
+scan order reached the topology.
+**Two workloads, because each is blind where the other sees.** The fixture has
+the cases a four-component tree does not have — a failed driver, an absent
+card, a subtree two routes deep, five refusals, a bus. The command has the only
+topology anybody boots and reads it through the same boot-module reader the
+frame will use, on the real generation rather than on a fixture. The row names
+are deliberately different in the two: they are two measurements of one
+property over two topologies, and one averaged row would hide whichever of them
+moved.
+"""
+
+[baseline]
+system  = "none"
+notes   = "The honest baseline for a determinism property is the same run with the mechanism that produces it removed, and that comparison is in the tree rather than in a directory: bus_orders_distinct is the row that says the shuffle shuffles, and the bus-in-any-order test is what would go red if binding ever keyed devices by arrival instead of by identity. The manifest lint is the compile-time half of the same refusal — two manifests declaring one part — and the test provokes the run-time half beside it. What has no control here and says so: nothing in F's tree built an assembler wrong on purpose, because nothing booted the assembler at all (F's RFC 0066)."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0027"
+notes    = "F's owner: docs/design/deadline-all-the-way-down.html section 07, boot and the component topology — the frame starts one component, hands it the root of the system generation, and everything else follows from that hash. The subsystems are the assembler's instantiation and fold recomputation, the identity-keyed binding, the failure-cost subtree, and the rendering the equality is taken over. F's RFC 0066 records that the assembler has no caller at boot yet. The rex crate is user/assembler."
+
+[workload]
+path       = "user/assembler"   # F's user/assembler/tests/assemble.rs; the twin is user/assembler
+components = 6
+routes     = 4
+devices    = 7
+seeds      = 1
+notes      = "One seed, and it is written in the file, split at the identity bus and again at the run number, so a draw site added anywhere else cannot move the eight permutations. One is enough because the eight draws are the sample — the property is over the class of orders, and the seed is what makes a failure a reproduction rather than an anecdote. What stands in: the devices are a written-down list rather than a bus scan, so nothing here is evidence about what a real bus reports or in what order; what is modelled is the ordering, which is the whole of what the property is about."
+
+[metrics]
+primary   = "distinct_topology_renderings_per_root"
+secondary = [
+  "topology_instantiations_rendered",
+  "rendered_topology_bytes",
+  "bus_orders_drawn",
+  "bus_orders_distinct",
+  "refusals_demonstrated",
+  "components_failed_on_purpose",
+  "components_left_unstarted",
+  "components_started_outside_the_subtree",
+  "subtree_membership_mismatches",
+  "components_unstarted_for_an_absent_card",
+  "distinct_renderings_of_the_packed_module",
+  "packed_module_instantiations",
+  "rendered_topology_bytes_on_this_tree",
+]
+
+[threshold]
+distinct_topology_renderings_per_root    = { min = 1, max = 1 }
+distinct_renderings_of_the_packed_module = { min = 1, max = 1 }
+topology_instantiations_rendered         = { min = 11 }
+packed_module_instantiations             = { min = 2 }
+rendered_topology_bytes                  = { min = 1 }
+rendered_topology_bytes_on_this_tree     = { min = 1 }
+bus_orders_drawn                         = { min = 8 }
+bus_orders_distinct                      = { min = 2 }
+components_failed_on_purpose             = { min = 1, max = 1 }
+components_left_unstarted                = { min = 2, max = 2 }
+components_started_outside_the_subtree   = { min = 3, max = 3 }
+components_unstarted_for_an_absent_card  = { min = 2, max = 2 }
+subtree_membership_mismatches            = { max = 0 }
+refusals_demonstrated                    = { min = 5 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine: every metric is a count taken by the run itself from a stated seed over a written-down bus, and there is no clock in the assembler. The second workload builds images, and its rows are counts over the module that build produced rather than anything timed while producing it."
+
+[reproduce]
+command = "rx claim topology-renderings-per-root"
+
+[diagnosis]
+renderings_above_one   = "the headline exit is false: one root instantiated to more than one topology. Read the renderer first and not the assembler — it is the file that says what the comparison is over, and the cheapest way to reach this row is to render something that legitimately differs between two runs. If the rendering is right, the next suspect is binding: a device collection that stopped being keyed by identity puts the bus's arrival order into the blob"
+one_with_a_low_sample  = "read the instantiation count beside it. A set of one rendering is of size one whatever the assembler does, so a run that instantiated once publishes a green headline having compared nothing at all. That is the failure the floors exist for, and it is quieter than the one above"
+bus_orders_distinct_is_one = "the shuffle stopped shuffling. Eight draws of the scan order leave every equality true and the property entirely untested — a topology that was a function of the discovery order would pass. The row is a floor of 2 rather than of 8, because two orders is enough to falsify order-dependence"
+membership_mismatches  = "a failure cost the wrong set. Outward, a component outside the failed driver's subtree was left unstarted, which is a failure spreading past what the routes justify; inward, a member of the subtree started anyway, which is a component running without the capability it declared it needs"
+started_outside_below_three = "the boot did not survive the failure. The three components outside the subtree are the whole of what says the boot is still alive; a drop here means a failed driver took something with it that its subtree does not contain"
+packed_module_above_one = "the same failure as the headline, on the real generation rather than on a fixture — and it is the more serious of the two, because it is the module somebody is about to boot. That workload has no bus, so a divergence here must be either the rendering or the instantiation itself. If the root also moved between two runs of one command, the problem is upstream of the assembler entirely and claim 0028 is the claim that is about it"
+a_threshold_no_workload_printed = "the run failed before it reached its summary block, or a row was renamed on one side of the pair. A published bound whose number nothing emits is a bound nothing checks. Renaming a row here to match a workload that stopped printing the old one is the one repair that is never right"

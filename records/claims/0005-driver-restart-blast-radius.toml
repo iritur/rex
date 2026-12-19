@@ -1,0 +1,94 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0005-driver-restart-blast-radius.toml, taken at
+# F's commit 773b4f4e (2026-10-04). F's status was "gating" — a count, so F
+# gated it on an ordinary machine. rex's is "pending": no rex workload exists,
+# and the count-versus-time argument does not transfer until one does
+# (records/claims/README.md).
+name       = "driver-restart-blast-radius"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E1"               # F's milestone, kept for the citation
+
+statement  = """
+A driver component killed at seeded moments under sustained load costs its
+clients nothing except added latency. Across every component the build produces,
+killed three times each while operations are in flight:
+  no client observes a failure — zero,
+  no operation is lost — every submission is eventually answered,
+  no operation is answered twice, and no completion arrives for a token its
+    client no longer holds,
+  no answer disagrees with what was written: a value put at a position through
+    one instance of a driver is read back at that position through a later one,
+  no buffer comes back bearing another operation's stamp,
+  and no place is retired: every kill is followed by a refill under the restart
+    policy the component's own manifest declares.
+Underneath those, and stated because five zeros are free without it: every run
+interrupts writes. A kill lands with work in flight and discards the writes the
+dead instance had accepted and not yet committed, and the read-back above is
+asked of those positions afterwards. `writes_interrupted_at_kill` is that count,
+its threshold is a minimum rather than a maximum, and a run that reaches zero is
+refused — because a read-back over values nothing ever threatened is a check on
+the harness rather than on the system.
+Beside each killed run is the same workload with nothing killed, and it
+completes. A survival with no control run beside it establishes that nothing
+went wrong rather than that anything was under test.
+"""
+
+[baseline]
+system  = "none"
+notes   = "The tuned-Linux baseline claims 0001 and 0004 compare against has no counterpart operation. A Linux block driver is not a restartable component with an endpoint its clients hold across the restart, so a comparison against a system that answers a different question is worse than none."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0005"
+notes    = "F's owner: docs/design/fast-path.html section 08 — user-space and restartable, IOMMU-confined; a driver bug becomes a restart, not a panic. The owner subsystem is the component lifecycle; F's RFC 0008 is the design and F's RFC 0041 is what the claim rests on. The rex crates are kernel/frame and host/sim."
+
+[workload]
+path  = "host/sim"   # F's sim/src/chaos.rs; the twin is host/sim (port/map.toml)
+kills = 3
+seed  = "0xf00dbeefcafe1234"
+notes = "Three kills per component and not more, because the manifest declares a budget of three restarts in three seconds and a fourth would retire the place — which is the policy working and a different experiment. The retirement itself is exercised: a kill past the budget leaves the place empty and the work unanswered."
+
+[metrics]
+primary   = "clients_observing_failure"
+secondary = [
+  "operations_lost",
+  "operations_answered_twice",
+  "completions_for_stale_tokens",
+  "operations_answered_wrongly",
+  "buffers_returned_torn",
+  "places_retired",
+  "operations_in_flight_at_kill_min",
+  "writes_interrupted_at_kill",
+  "submissions_pended",
+  "pends_resumed",
+  "operations_redone",
+]
+
+[threshold]
+clients_observing_failure        = { max = 0 }
+operations_lost                  = { max = 0 }
+operations_answered_twice        = { max = 0 }
+completions_for_stale_tokens     = { max = 0 }
+operations_answered_wrongly      = { max = 0 }
+buffers_returned_torn            = { max = 0 }
+places_retired                   = { max = 0 }
+operations_in_flight_at_kill_min = { min = 1 }
+writes_interrupted_at_kill       = { min = 1 }
+pends_resumed                    = { min = 1 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine — every metric is a count from a deterministic simulator with a virtual clock. The runner is named because every claim names one with a specification beside it. The class's specification is F's claims/runner-class-A.md; rex's note is records/claims/runner-class-A.md."
+
+[reproduce]
+command = "rx claim driver-restart-blast-radius"
+
+[diagnosis]
+operations_lost      = "the client's ledger owes work nobody answered. Look at the place first: a pend with no matching resume is a refill that did not ring the doorbells the shared region was already holding"
+answered_twice       = "a restart served work on both sides of itself. The dying instance's answers are discarded with it and the client reclaims on peer-gone evidence alone; one of those two stopped being true"
+answered_wrongly     = "a write that was answered was not on the medium when a later instance read the position back. Look at the ordering and not the storage: the answer commits before the completion is handed on"
+writes_interrupted_zero = "the kills are landing on reads, or on nothing, so the read-back is a question about values no kill ever threatened. A run that cannot catch a write in flight proves nothing"
+buffers_returned_torn = "a device wrote into memory a client had lent to a different operation. Nothing in the design can do that today; a non-zero here means a device model has gained a way to reach client bytes, and the soundness argument is what to re-read"
+in_flight_at_kill_zero = "the kills are landing between operations, so every other zero here is about a quiescent system. Either the load finishes before the kill is due or the kill is deferred"
+retired              = "the budget ran out, which is an outage rather than a restart. The thing to change is the workload or the manifest, not this threshold"

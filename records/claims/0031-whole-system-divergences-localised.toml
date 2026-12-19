@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0031-whole-system-divergences-localised.toml,
+# taken at F's commit 773b4f4e (2026-10-04). F's status was "gating" — counts
+# of hashes, trees and injections from a seeded simulation. rex's is
+# "pending": no rex workload exists (records/claims/README.md).
+name       = "whole-system-divergences-localised"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E2"               # F's milestone, kept for the citation
+
+statement  = """
+Two runs of one seed and commit fold every component's state tree to one
+whole-system root and agree; a second seed produces a different root; and
+**64 of 64** divergences injected at nodes the seed picks are localised by the
+descent to the exact node that was disturbed — not to the component, not to a
+subtree containing it, to the node.
+One invocation: two subprocesses at one seed, one at another, and then three
+phases inside one process.
+  whole-system roots at one seed                       1
+  whole-system roots across two seeds                  2
+  component trees folded                               2
+  component trees diverged when the class was disarmed 1
+  subtrees named by the descent                        1
+  injections attempted                                64
+  injections localised to the exact node              64
+**The first two rows are taken across two processes and the rest inside one, and
+that is not a detail.** Two runs in one process share an address space, an
+allocator and whatever a library left behind, so they can agree for reasons the
+seed does not own; the pair above is two subprocesses compared by their printed
+roots. The second row is the control: a root folded over something that does not
+vary agrees with itself forever, which is indistinguishable from a root that
+works.
+**The disarmed phase is where *localised* is asked of a real divergence rather
+than an injected one.** The same seed is run with the fault class disarmed, the
+roots differ, and the descent is required to return a **node inside a
+component** — every other variant of the divergence names a component and can
+name nothing finer. It named a node of one of the two component trees, which is
+the scenario's own two-client argument being taken: *an allocation failure is
+one component's*, and the diverged count of 1 of 2 is that sentence as a
+number.
+**The 64 are injected through the format's own writer**, so the state format
+keeps one writer, and the writer returns the site — the harness knows the answer
+before it asks the descent. The route was checked by breaking it twice: a fold
+that stops hashing the words makes both seeds give one root and the second row
+goes to 1; a descent that finds the divergence and names the wrong node passes
+every phase before this one and arrives here at 10 of 64, which is the failure
+this task is actually about and the one an exit code alone would not catch.
+"""
+
+[baseline]
+system  = "none"
+notes   = "There is nothing to compare against: what is claimed is that this apparatus localises a divergence in its own state to a node, and another system's debugger either does something different or does it by having a human read a log, which is the thing the word automatically excludes. The comparisons that do mean something are the two deliberate breakings described in the statement, and they are the reason the attempted floor sits beside the headline rather than being assumed."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0031"
+notes    = "F's owner: docs/design/deadline-all-the-way-down.html section 07 — boot is a pure function of one hash, which allows the deterministic simulator to start a run from a known system state; this claim is the other end of that sentence: whether two runs from one known state are still in one state, and where they parted if they are not. F's RFC 0013 is the decision this measures; its own reversal condition named the task. The rex crates are host/sim and kernel/generation."
+
+[workload]
+path       = "host/sim"   # F's sim/src/whole.rs; the twin is host/sim
+scenario   = "alloc"
+injections = 64
+processes  = 3
+notes      = "The alloc scenario, and the choice is the whole of what makes the third phase mean anything: it is the one shipped scenario that installs more than one client *and* arms a fault class. A single-client scenario would make localised-to-a-named-subtree a question with one possible answer, and a multi-client scenario that armed nothing would have no divergence to localise. Three subprocesses and one in-process run, about ten seconds, and no component file is read — which is why this claim has no build ahead of it. What stands in: the components are the simulator's. A boot's component subtrees cannot diverge until components publish real trees, and that is a gap in the system rather than in the workload; the checked declaration is its second half."
+
+[metrics]
+primary   = "injections_localised_to_the_exact_node"
+secondary = [
+  "injections_attempted",
+  "whole_system_roots_at_one_seed",
+  "whole_system_roots_across_two_seeds",
+  "component_trees_folded",
+  "component_trees_diverged_when_the_class_was_disarmed",
+  "subtrees_named_by_the_descent",
+]
+
+[threshold]
+injections_localised_to_the_exact_node               = { min = 64 }
+injections_attempted                                 = { min = 64, max = 64 }
+whole_system_roots_at_one_seed                       = { min = 1, max = 1 }
+whole_system_roots_across_two_seeds                  = { min = 2, max = 2 }
+component_trees_folded                               = { min = 2 }
+component_trees_diverged_when_the_class_was_disarmed = { min = 1, max = 1 }
+subtrees_named_by_the_descent                        = { min = 1, max = 1 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine: every metric is a count of hashes, trees or injections taken by a seeded simulation, and nothing here is timed."
+
+[reproduce]
+command = "rx claim whole-system-divergences-localised"
+
+[diagnosis]
+localised_below_attempts  = "the run prints the misses, each with the node injected at and what the descent answered instead — read those and not this file. The shape to expect is a descent that finds a divergence and names a neighbour, which passes every phase before it; the descent order is where that lives"
+roots_across_seeds_is_one = "the quiet one and the worst: the fold is over something the run cannot move, so the agreement in the row above is a root agreeing with itself. Either the components have stopped publishing what they do, or the fold has stopped hashing the words and is covering only the shape. Both make every other row here worth nothing, and neither is repaired by moving a number in this file"
+roots_at_one_seed_above_one = "the determinism contract failing where the rest of this apparatus rests on it: two processes at one seed and commit produced two states. Nothing else in this claim means anything until that is understood"
+disarmed_above_one        = "the injection is no longer contained to one component, which is either a real finding about the fault class — an allocation failure reaching a component it did not happen in — or a scenario whose clients now share the state being folded. The first is worth more than this claim"
+descent_names_zero        = "the roots differed and the descent named a component and nothing inside it, so nothing was localised. That is one of the coarse variants — a tree that went missing, one that changed shape, one whose bytes are not a tree — and each is an honest answer to a different question. The run prints which"
+trees_folded_below_two    = "the scenario is publishing fewer trees than it declares clients, so localised-to-a-subtree is being asked of a system with one place to point. At zero the run refuses before it gets here"
+a_threshold_no_workload_printed = "the command failed before the rows, which for this claim is the ordinary way a real finding arrives: each of its phases refuses with a sentence naming what it expected"

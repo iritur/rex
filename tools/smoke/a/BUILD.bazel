@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0
+
+load("//tools/bazel:crates.bzl", "rx_library")
+
+# Rattle's `tests/programs/separate/a`, verbatim but for its name.
+#
+# `manual` because nothing under tools/smoke builds without the Rattle
+# compiler, and `bazel test //...` builds every target a pattern matches,
+# not only the tests. Tagged, the wildcard leaves it out; named, it fails
+# honestly on the missing compiler. `rx doctor` says whether the machine can.
+rx_library(
+    name = "rx_smoke_a",
+    tags = ["manual"],
+)

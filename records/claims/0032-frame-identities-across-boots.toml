@@ -1,0 +1,108 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0032-frame-identities-across-boots.toml, taken
+# at F's commit 773b4f4e (2026-10-04). F's status was "gating" — counts of
+# distinct published values and bytes covered, nothing timed. rex's is
+# "pending": no rex build or boot exists (records/claims/README.md).
+name       = "frame-identities-across-boots"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E2"               # F's milestone, kept for the citation
+
+statement  = """
+Five boots of the same tree. Two of one image publish **one** frame hash and one
+generation root between them; the same image with sixteen bytes of its read-only
+data changed — bytes nothing reads, so nothing else in the system could notice —
+publishes a **different** frame hash and a different root; that modified image
+handed the clean build's declaration **refuses to publish a root at all**; and a
+machine told no generation publishes the reserved zero rather than inventing
+one, while measuring the same frame hash as boot 1.
+One invocation, five boots:
+  boots                                        5
+  bytes measured                         1114112
+  measured ranges                              2
+  frame hashes across two clean boots          1
+  frame hashes across the modification         2
+  generation roots across the modification     2
+  roots published when told nothing            0
+  refusals when the declaration disagrees      1
+**Every row is a count of distinct values and none of them is a hash.** A
+threshold carrying a digest would be a claim about this commit, and every commit
+that changed a byte of the frame would have to rewrite it. What is being claimed
+is the shape: *one hash* is a 1 where the image did not move, and *a different
+one* is a 2 where it did.
+**The two are computed by two implementations over two views of the same
+bytes.** One reads the linked image on a host — taking the bytes from the
+section headers, the interval from the linker-exported symbols, and **requiring
+them to agree**, so that a linker-script edit that decoupled them is a refusal
+naming both intervals rather than a hash that quietly covers a different range.
+The other reads its own mapped image on the machine. One implementation shared
+between them would agree with itself and say nothing, and bytes-measured is the
+row where the two are required to agree about the *extent* as well as the
+digest.
+**Boot 3 is the only arrangement in which the comparison can fail.** A
+declaration computed from the image it is handed to agrees by construction,
+which is a check that cannot fail; so the modified image is handed the *clean*
+build's declaration, measures itself, disagrees, and refuses to publish a root —
+F's RFC 0012's *disagreement is a refusal to publish a root, not a warning
+line*. Boot 4 then hands the same image its own declaration and requires it to
+come up **green and different**, because a modification is a different machine
+and not a broken one. The pair is the sentence; either boot alone is half of it.
+**Boot 5 costs one boot and buys a reserved value nobody had ever produced.** A
+machine told nothing publishes generation counter zero — the format's word for
+*no root describes this machine* — and the same frame hash as boot 1, because
+the command line is outside the ranges being hashed and a measurement that moved
+with it would be reaching somewhere F's RFC 0012 says it does not.
+"""
+
+[baseline]
+system  = "none"
+notes   = "There is no other system to compare against: what is claimed is that this frame's published identity is a function of this frame's own text and read-only data, and another system's attestation — a TPM quote, a secure-boot chain — answers a question this one explicitly does not, which is whether a stranger can believe it. The comparison that does mean something is the same image modified, and it is inside the same command. The defect is sixteen bytes nothing reads, and the mark's self-test requires it to land inside the measured range — a mark that had drifted into writable data would make the control invisible while looking correct."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0032"
+notes    = "F's owner: docs/design/deadline-all-the-way-down.html section 07, which opens with measured boot to a root of trust, then the frame; this claim is the first half of that clause with its scope stated. The subsystems are the frame's measurement of itself with its two-token declaration and four refusals, the independent host-side reader and its section-against-symbol agreement, the linker script's exported boundaries, and the order the identity words are published in so the reader protocol is sound. F's RFC 0012 is the decision; a hardware root of trust is the residual and belongs to the hardware epoch. The rex crates are kernel/frame and kernel/entry."
+
+[workload]
+path   = "kernel/frame"   # F's xtask (replaced) driving kernel/src/measure.rs; the twins are kernel/frame and kernel/entry
+boots  = 5
+ranges = 2
+notes  = "Five boots and one kernel build with a feature flag, about two minutes — which is why this one, unlike claim 0030, was inside F's per-commit gate. Five rather than two because the two obvious boots are each worthless without a control: a published hash proves nothing about stability until a second boot of the same image publishes the same one, and a different hash after a modification proves nothing about checking until something refuses. What stands in: the ranges are text and read-only data and nothing else. The boot segment, writable data, global offsets, bss and stacks are outside the measurement by the decision, so a frame change confined to a writable initial value is invisible to every row here. That is a stated residual and not a gap in the workload."
+
+[metrics]
+primary   = "frame_hashes_across_the_modification"
+secondary = [
+  "boots",
+  "bytes_measured",
+  "measured_ranges",
+  "frame_hashes_across_two_clean_boots",
+  "generation_roots_across_the_modification",
+  "roots_published_when_told_nothing",
+  "refusals_when_the_declaration_disagrees",
+]
+
+[threshold]
+frame_hashes_across_the_modification     = { min = 2, max = 2 }
+frame_hashes_across_two_clean_boots      = { min = 1, max = 1 }
+generation_roots_across_the_modification = { min = 2, max = 2 }
+roots_published_when_told_nothing        = { min = 0, max = 0 }
+refusals_when_the_declaration_disagrees  = { min = 1, max = 1 }
+boots                                    = { min = 5 }
+measured_ranges                          = { min = 2, max = 2 }
+bytes_measured                           = { min = 262144 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine: every metric is a count of distinct published values or of bytes covered, taken by boots under an emulator, and nothing here is timed. What it does need and rex cannot yet supply is a hardware root of trust — the residual the decision names — and no runner class has one."
+
+[reproduce]
+command = "rx claim frame-identities-across-boots"
+
+[diagnosis]
+hashes_across_modification_is_one = "the reversal condition: a frame mutation that boots with the published frame unchanged. Either the mark has left the measured range — its own self-test says it has not, so read that first — or the range being hashed is not the range the linker script exports. Do not repair this by relaxing the row; a control that cannot fail makes every other row in this table worth nothing"
+clean_boots_above_one     = "one image answered what-are-you-running two ways, so the measurement depends on the run. It cannot: a hash over text and read-only data has nothing in it that varies. Suspect the ranges before the hash"
+generation_roots_is_one   = "the frame hash moved and the generation root did not, which means the generation fold is folding a frame leaf that is not the frame it measured. The root record's frame field duplicates the leaf under the root precisely so that these two cannot drift, and this row is where the drift shows"
+roots_when_told_nothing_above_zero = "a machine that was given no root published one anyway. Zero is the format's word for no root describes this machine, and a frame that invented a value there would make the counter unreadable in the one case the reader protocol depends on — a swap in progress"
+refusals_is_zero          = "a kernel built with the defect booted green while holding the clean build's declaration, so the frame either did not measure itself or did not compare what it measured. Disagreement is a refusal to publish a root, not a warning line. This is the only arrangement in which that comparison can fail at all, so a zero here means the check is untested rather than passing"
+bytes_below_the_floor     = "the measurement has collapsed to less than a quarter of a megabyte, which means one of the two ranges is empty or the interval is wrong. The command refuses on an empty range before it compares digests, so a row that got here is a real image that shrank"
+a_threshold_no_workload_printed = "the command failed before its rows, which for this claim is the ordinary way a real finding arrives: each of the five boots refuses with what it expected and what it got, including the extent comparison between the two implementations"

@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0006-driver-restart-latency.toml, taken at F's
+# commit 773b4f4e (2026-10-04). The statement, the metrics, the thresholds and
+# the diagnosis are F's. F's status was "pending" (a time, waiting on the
+# machine); rex's is "pending" for the prior reason that nothing of rex is
+# built (records/claims/README.md).
+name       = "driver-restart-latency"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E1"               # F's milestone, kept for the citation
+
+statement  = """
+A client whose driver is killed and restarted under sustained load waits, at
+p99, no longer than the backoff its component's manifest declares for that
+restart plus the same operation's cost with nothing killed. For the block
+driver's manifest — ten milliseconds doubling to a second — a client caught by
+the first restart waits under 11 ms at p99 and under 15 ms at p999, and the
+tail is bounded by the declared ladder rather than by anything the
+implementation chooses.
+The number is a *client-observed* latency: from the submission the client made
+to the completion it read, across a peer that died in between, re-registration
+included. It is not the time the frame took to respawn, which is a different
+number owned by a different subsystem.
+"""
+
+[baseline]
+system  = "none"
+notes   = "Claim 0002's argument. This is an absolute bound on the system's own behaviour against a pause the component's own manifest declares, not a ratio against somebody else's system. What takes its place is the manifest: the ladder is declared before the number is measured, which is what makes the threshold falsifiable rather than fitted."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0006"
+notes    = "F's owner: docs/design/fast-path.html section 08, the same owner as claim 0005 and deliberately so — they are two halves of one sentence, and an owner asked about the count and not the tail could answer about a system that had stopped answering at all. The rex crates are kernel/frame and host/sim."
+
+[workload]
+path  = "host/sim"   # F's sim/src/chaos.rs; the twin is host/sim
+kills = 3
+notes = "The workload exists in F and the measurement waited on the machine: F printed the figures as virtual nanoseconds and reported rather than recorded them, because a figure from a model's own clock is a property of the model's parameters. What makes it the claim's number is the same workload driven against a scheduled driver component on real hardware."
+
+[metrics]
+primary   = "ns_client_wait_p99"
+secondary = ["ns_client_wait_p50", "ns_client_wait_p999", "ns_client_wait_max", "restarts_observed"]
+
+[threshold]
+ns_client_wait_p99  = { max = 11_000_000 }
+ns_client_wait_p999 = { max = 15_000_000 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. A tail latency needs a machine whose clock and whose interference are both accounted for, and a driver component spawned into a place and scheduled there, so that the pause being measured is a real respawn and not a model's arithmetic. Under emulation the respawn is the emulator's translation cache as much as the frame."
+
+[reproduce]
+command = "rx claim driver-restart-latency"
+
+[diagnosis]
+p99_at_the_ladder     = "expected, and it is the claim holding rather than failing: a client caught by a restart waits the backoff out. What would be a finding is a p99 well below it, which means the kills are not landing on operations in flight"
+tail_past_the_ladder  = "something is waiting that the policy does not account for. The re-registration is the first suspect: a client reconnects through the endpoint it already holds and its registration pends until the refill"
+bimodal               = "two populations, probably caught-by-a-kill and not-caught. That is the honest shape of this distribution and the reason the histogram is kept rather than the summary"

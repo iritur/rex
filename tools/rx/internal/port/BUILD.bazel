@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Gazelle writes the rules; the line above is ours, and it leaves it alone.
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "port",
+    srcs = [
+        "fworkspace.go",
+        "import.go",
+        "map.go",
+        "report.go",
+        "scan.go",
+    ],
+    importpath = "example.invalid/rex/tools/rx/internal/port",
+    visibility = ["//tools/rx:__subpackages__"],
+    deps = [
+        "//tools/rx/internal/base",
+        "//tools/rx/internal/syntax",
+        "@com_github_burntsushi_toml//:toml",
+    ],
+)
+
+go_test(
+    name = "port_test",
+    srcs = [
+        "fworkspace_test.go",
+        "import_test.go",
+        "map_test.go",
+        "report_test.go",
+        "scan_test.go",
+    ],
+    # TestRealMap reads the repository's own map, four directories up.
+    data = ["//port:map.toml"],
+    embed = [":port"],
+)

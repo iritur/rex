@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"""The files that say what is allowed, and nothing that runs.
+
+Two registries live here and every rule reads them. `trusted.bzl` is Bazel so
+that the rules refuse an escape at load time; `determinism.toml` is read by
+`rx lint determinism`, because whether a construct is a source of
+nondeterminism is a question about the inside of a file.
+"""
+
+package(default_visibility = ["//visibility:public"])
+
+exports_files(
+    [
+        "determinism.toml",
+        "trusted.bzl",
+    ],
+)

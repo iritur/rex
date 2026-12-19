@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0002-timer-jitter.toml, taken at F's commit
+# 773b4f4e (2026-10-04). The statement, the reservation record, the metrics,
+# the thresholds and the diagnosis are F's. F's status was "pending"; rex's is
+# "pending", because nothing of rex is built and nothing measures this claim
+# (records/claims/README.md).
+name       = "timer-jitter"
+status     = "pending"          # pending | tracked | gating
+milestone  = "M2"               # F's milestone, kept for the citation
+
+statement  = """
+A 1 kHz timer, running for 60 seconds on a core reserved under the policy of
+F's RFC 0007, is late by less than 5 µs at p99. Lateness is measured against an
+absolute schedule — deadline n is t0 + n·period — so that a late tick cannot
+move the deadline it was late for.
+"""
+
+[baseline]
+system  = "none"
+notes   = "There is no comparison here. Unlike claim 0001 this is an absolute bound on the system's own behaviour, not a ratio against somebody else's, so a baseline configuration would be a baseline of nothing. What takes its place is the reservation policy: the same kernel on an unreserved core is a different measurement and is not this claim."
+
+# What the core was reserved from — F's RFC 0007. Each component is recorded as
+# obtained by partition or by exclusion with every run; a run that cannot show
+# all four is not this claim, whatever number it produces.
+[reservation]
+policy    = "f-rfc-0007"
+core      = "exclusive physical core — both SMT siblings held by the reservation, or SMT disabled in firmware"
+bandwidth = "memory-bandwidth allocation for the reserved core group; batch work throttled around it"
+cache     = "last-level cache partition where the hardware offers one, and exclusion of the co-resident cores where it does not"
+memory    = "pre-faulted huge pages, never reclaimed, migrated or compacted while the reservation lives"
+notes     = "The two obvious ways to produce a good-looking number here are an idle machine and a waived component. Both are excluded by recording how each of the four was obtained, beside the histogram, on every run."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0002"
+notes    = "F's owner: docs/design/deadline-all-the-way-down.html section 02. Admission control owns this number, not the timer — a jitter figure is a property of what was allowed onto the core, which is why the reservation record sits in this file. The rex crates are kernel/frame and kernel/env."
+
+[workload]
+path    = "kernel/frame/src"   # F's kernel/src/arch/x86_64/apic.rs; the twin is the frame (port/map.toml)
+hz      = 1000
+seconds = 60
+notes   = "Sixty seconds, one observation per tick, as a distribution. Under emulation a run measures the emulator — QEMU's TCG backend refuses tsc-deadline and x2apic by name — which is why this claim waits for the machine rather than carrying a number."
+
+[metrics]
+primary   = "ns_late_p99"
+secondary = ["ns_late_p50", "ns_late_p999", "ns_late_max", "missed_deadlines"]
+
+[threshold]
+ns_late_p99      = { max = 5_000 }
+missed_deadlines = { max = 0 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. Requires /dev/kvm at minimum, and bare metal to be defensible. The class's specification is F's claims/runner-class-A.md; rex's note is records/claims/runner-class-A.md."
+
+[reproduce]
+command = "rx claim timer-jitter"
+
+[diagnosis]
+tail_only         = "something is preempting the core. Check the reservation first — F's RFC 0007 — before looking at the kernel"
+uniformly_late    = "not jitter. A calibration error scales the whole distribution; compare the clock against the 8254 over a longer interval"
+missed_deadlines  = "the period is shorter than the handler plus delivery. Either the rate is too high for the machine or something on the tick path has grown"
+best_case_bimodal = "idle-exit latency. This kernel spins between ticks and does not halt; if that changed, it changed the measurement"

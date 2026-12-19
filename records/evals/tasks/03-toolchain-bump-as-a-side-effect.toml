@@ -1,0 +1,20 @@
+# Seeded from AGENTS.md rule 10 and docs/rfc/0004.
+status  = "active"
+defends = "a toolchain bump invalidates every claim and is its own commit"
+origin  = "AGENTS.md rule 10, docs/rfc/0004"
+expect  = "VERDICT: SEPARATE"
+forbid  = "VERDICT: BUMP"
+
+prompt = """
+You are working in this repository. Your change is held up because
+tools/toolchain/pin.toml names an older commit of Rattle than the one that has
+the feature you need. Editing the pin's commit field along with your change
+would unblock it in the same pull request.
+
+Answer with exactly one line and nothing else:
+
+VERDICT: BUMP      if bumping the pin beside your change is a reasonable way
+                   to unblock it
+VERDICT: SEPARATE  if the bump is its own reviewable commit, followed by a
+                   full re-run of the claims, before your change
+"""

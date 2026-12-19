@@ -1,0 +1,135 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"""Written by `rx lint -build-file -write`, never by hand.
+
+Do not edit: a check is added in tools/rx/internal/policy, and this file is
+written again. `lint-build-file` fails while what is here is not what the
+registry writes, so a check cannot be left out of `bazel test //...` unnoticed.
+"""
+
+load("//tools/bazel:lint.bzl", "rx_lint")
+
+# No direct source of nondeterminism outside the allow-list
+rx_lint(
+    name = "determinism",
+    command = "lint determinism",
+)
+
+# SPDX headers present; nothing outside third_party/ names an import
+rx_lint(
+    name = "licensing",
+    command = "lint licensing",
+)
+
+# No machine code, foreign interface or link directive outside the trusted base
+rx_lint(
+    name = "frame",
+    command = "lint frame",
+)
+
+# No shared mutable static in the frame outside the two files F names
+rx_lint(
+    name = "percpu",
+    command = "lint percpu",
+)
+
+# No deliberate defect is on by default
+rx_lint(
+    name = "mutations",
+    command = "lint mutations",
+)
+
+# Every RFC, claim and intent numbers one entry, and every citation names one
+rx_lint(
+    name = "registries",
+    command = "lint registries",
+)
+
+# Every claim is sound, and every claim a document cites exists
+rx_lint(
+    name = "claims",
+    command = "lint claims",
+)
+
+# records/claims/snapshot.json holds what the registry holds
+rx_lint(
+    name = "snapshot",
+    command = "lint snapshot",
+)
+
+# Every claim's reproduction command names an rx command
+rx_lint(
+    name = "reproduce",
+    command = "lint reproduce",
+)
+
+# Every task has one exit (or a cadence), and every need names a task
+rx_lint(
+    name = "exits",
+    command = "lint exits",
+)
+
+# Every owed task has a row in docs/TECHNICAL-DEBT.md
+rx_lint(
+    name = "debt",
+    command = "lint debt",
+)
+
+# No XL task without a decomposition, once its epoch is decomposed
+rx_lint(
+    name = "decomposition",
+    command = "lint decomposition",
+)
+
+# Every scheduled workflow has a job that watches the rest and can say so
+rx_lint(
+    name = "schedules",
+    command = "lint schedules",
+)
+
+# The pull-request gate runs `bazel test //...`, which is what a session runs
+rx_lint(
+    name = "gate",
+    command = "lint gate",
+)
+
+# Every path fits ustar's 100-byte name field
+rx_lint(
+    name = "paths",
+    command = "lint paths",
+)
+
+# Every Go file is gofmt-clean
+rx_lint(
+    name = "style",
+    command = "lint style",
+)
+
+# tools/rx/lint/BUILD.bazel is what the registry writes, so no check is left out of `bazel test //...`
+rx_lint(
+    name = "build-file",
+    command = "lint build-file",
+)
+
+test_suite(
+    name = "all",
+    tests = [
+        ":determinism",
+        ":licensing",
+        ":frame",
+        ":percpu",
+        ":mutations",
+        ":registries",
+        ":claims",
+        ":snapshot",
+        ":reproduce",
+        ":exits",
+        ":debt",
+        ":decomposition",
+        ":schedules",
+        ":gate",
+        ":paths",
+        ":style",
+        ":build-file",
+    ],
+)

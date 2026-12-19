@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"""The folders that hold no package of this workspace."""
+
+ignore_directories([
+    "bazel-*",
+    "build",
+    ".tools",
+])

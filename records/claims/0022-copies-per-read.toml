@@ -1,0 +1,140 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0022-copies-per-read.toml, taken at F's commit
+# 773b4f4e (2026-10-04). The statement, the metrics, the thresholds and the
+# diagnosis are F's, including F's measured figures inside the statement —
+# F's evidence, kept as citation. F's status was "pending" (waiting on a boot
+# over the real block driver's ring); rex's is "pending" for the prior reason
+# that nothing of rex is built (records/claims/README.md).
+name       = "copies-per-read"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E2"               # F's milestone, kept for the citation
+
+statement  = """
+A read lands in the caller's own registered buffer. Nothing is staged on the way
+— not by the driver, and not by the device — and the zero is a count taken by
+two tallies on opposite sides of the boundary that are required to agree.
+F's run — 256 reads of a 16 000-byte blob over a modelled zoned device,
+records landing in 4 zones, into a set of 8 registered buffers of one block —
+counted:
+  reads completed                                     256
+  copies_per_read                                       0
+  driver: bytes to an unregistered destination          0
+  device: bytes through an unregistered buffer          0
+  device: bytes into the caller's buffer        4 194 304   over 1 024 transfers
+  application bytes delivered                   4 096 000
+  the provocation: both readings then                4 096
+and the same workload again, asked for as entries rather than called for — the
+boundary the state spec defines an application byte at:
+  entries answered                                    256   0 refused
+  reads completed at the entry                        256
+  application bytes delivered at the entry      4 096 000
+  copies_per_read at the entry                          0
+  the provocation at the entry                      4 096
+and once more **in a boot** — a component serving from ring 3 and the frame as
+its client, over a mapped channel and a granted region:
+  entries answered                                     64   0 refused
+  application bytes delivered                     192 000
+  copies_per_read                                       0
+  reads the client verified against its own bytes      64   of 64
+  the provocation, in the boot                    131 072
+**The header is borrowed and not copied, which is the load-bearing line.** The
+blob header is decoded out of a pointer into the caller's own buffer, so the
+record is read from the memory the device just wrote — and the content is
+hashed in that same buffer and is deliberately not slid down to offset zero,
+because a read answers *where* the content is.
+**The registration is the real one**: the service-side table is unchanged, so
+*was this destination one the caller registered* is answered by the code that
+would answer it under a real driver. A count over an inline buffer would have
+been the copy nobody counted.
+**What was still true in F is the device, and it was the whole of what was
+left.** The store served out of a modelled zoned device in the component's own
+heap. The state spec describes this boot over the **block driver's ring**, and
+the task that changes it was F's own open work. So copies per read was counted
+where the spec says an application byte is, and what was underneath the store
+was modelled — which was a narrower gap than the claim had ever had and was
+still a gap.
+"""
+
+[baseline]
+system  = "none"
+notes   = "The provocation is the baseline: a read staged the way a page cache would stage it moves both tallies by the same bytes and they must still agree. F also ran the stronger control and reverted it: the read path was made to stage every record, and the run went red with both readings moving together — which is what this workload costs if the claim's sentence is false. A tuned Linux filesystem read on the same device answers a different question: it measures a cache's hit rate, and this counts bytes that crossed into memory the caller did not name."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0022"
+notes    = "F's owner: docs/design/deadline-all-the-way-down.html section 04, where no page cache second copy is the claim being priced. The subsystems are the objects component's read path and the device model's tally inside the one byte-mover, and the ring's registry is the question both of them are asking. The datapath lint is the second check beside the threshold, and it catches a different failure: it counts calls to the named byte-mover. The rex crate is user/objects."
+
+[workload]
+path        = "user/objects"   # F's user/objects/tests/reads.rs; the twin is user/objects
+reads       = 256
+blob_bytes  = 16000
+block_bytes = 4096
+buffers     = 8
+notes       = "The blob is 16 000 bytes so that a record — this plus a 52-byte header — needs four whole blocks and leaves 332 bytes of padding in the last one: a blob sized to a block boundary would never exercise the tail, and the tail is where a reader that hashed the padding along with the content goes wrong. Eight buffers of one block is a set a four-block record fits in with room left over, and it is what makes the short-run control reachable. The records landing in 4 zones is asserted rather than observed: a run in which every record landed in one zone is a run in which the mapping was never asked a question."
+
+[metrics]
+primary   = "copies_per_read"
+secondary = [
+  "driver_bytes_to_an_unregistered_destination",
+  "device_bytes_through_an_unregistered_buffer",
+  "device_bytes_into_the_callers_buffer",
+  "device_transfers_into_the_callers_buffer",
+  "reads_completed",
+  "application_bytes_delivered",
+  "zones_the_records_landed_in",
+  "provoked_unregistered_bytes",
+  "entries_answered_at_the_entry",
+  "entries_refused_at_the_entry",
+  "reads_completed_at_the_entry",
+  "application_bytes_delivered_at_the_entry",
+  "copies_per_read_at_the_entry",
+  "staged_bytes_at_the_entry",
+  "provoked_staged_bytes_at_the_entry",
+  "entries_answered_in_a_boot",
+  "application_bytes_delivered_in_a_boot",
+  "copies_per_read_in_a_boot",
+  "staged_bytes_in_a_boot",
+  "reads_verified_by_the_client",
+  "provoked_staged_bytes_in_a_boot",
+]
+
+[threshold]
+copies_per_read                             = { min = 0, max = 0 }
+driver_bytes_to_an_unregistered_destination = { min = 0, max = 0 }
+device_bytes_through_an_unregistered_buffer = { min = 0, max = 0 }
+device_bytes_into_the_callers_buffer        = { min = 4194304, max = 4194304 }
+device_transfers_into_the_callers_buffer    = { min = 1024, max = 1024 }
+reads_completed                             = { min = 256, max = 256 }
+application_bytes_delivered                 = { min = 4096000, max = 4096000 }
+zones_the_records_landed_in                 = { min = 2 }
+provoked_unregistered_bytes                 = { min = 1 }
+copies_per_read_at_the_entry                = { min = 0, max = 0 }
+staged_bytes_at_the_entry                   = { min = 0, max = 0 }
+application_bytes_delivered_at_the_entry    = { min = 4096000, max = 4096000 }
+reads_completed_at_the_entry                = { min = 256, max = 256 }
+entries_answered_at_the_entry               = { min = 256, max = 256 }
+entries_refused_at_the_entry                = { min = 0, max = 0 }
+provoked_staged_bytes_at_the_entry          = { min = 1 }
+copies_per_read_in_a_boot                   = { min = 0, max = 0 }
+staged_bytes_in_a_boot                      = { min = 0, max = 0 }
+entries_answered_in_a_boot                  = { min = 64, max = 64 }
+application_bytes_delivered_in_a_boot       = { min = 192000, max = 192000 }
+reads_verified_by_the_client                = { min = 64, max = 64 }
+provoked_staged_bytes_in_a_boot             = { min = 1 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine: every metric is a count of bytes a design moved through a modelled device from a stated seed, byte-identical on any host that runs the binary. The machine it does need is not a runner class: it is a boot of the objects component over the block driver's ring, which is a task in the tree rather than a purchase."
+
+[reproduce]
+command = "rx claim copies-per-read"
+
+[diagnosis]
+copies_per_read_above_zero   = "a read staged bytes somewhere the caller did not register, which is the page cache this design refuses. Read the two side rows first: if both moved together the copy is real and the read path is where it was introduced — the likely shape is a record staged in order to decode or hash it"
+readings_that_disagree       = "the two tallies are two readings of one event taken on opposite sides, and the run fails when they differ. A disagreement is not a copy, it is an accounting bug, and it invalidates the zero rather than reporting a number. Do not average them and do not pick one"
+provoked_bytes_is_zero       = "the provocation moved nothing, so both tallies are defaults rather than counts and every zero in this file is worth what an uninitialised field is worth. The datapath lint is the check that says the byte-mover is called from where it should be"
+denominator_moved            = "the bytes-into-the-caller's-buffer row moved, so the geometry moved: the blob, the block, the read count or the padding is no longer what this claim publishes, and every ratio above is about a different workload. It is not a failure of the read path — it is this claim describing a run nobody performed"
+entry_above_zero             = "the service staged bytes while answering an entry, which the row above it says the read path did not. The delta is taken around each, so a non-zero here with a zero above means the staging happened between the entry and the read path rather than inside it"
+delivered_at_entry_differs   = "the two boundaries disagree about what was delivered, which is not a copy count failing — it is the service in front of the read path changing what the read path did. The service exists to count at the entry and to alter nothing, so a difference here invalidates both numbers"
+zones_landed_in_is_one       = "every record landed in one zone, so the hash-to-zone-and-offset half was never exercised: a mapping that returned a constant would pass every other row in this file"

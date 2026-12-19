@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0011-reservation-margin.toml, taken at F's
+# commit 773b4f4e (2026-10-04). The statement, the metrics and the diagnosis
+# are F's; F left [threshold] deliberately absent until a machine can produce
+# one, and rex keeps it absent for the same reason. F's status was "pending";
+# rex's is "pending" (records/claims/README.md).
+name       = "reservation-margin"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E1"               # F's milestone, kept for the citation
+
+statement  = """
+A granted hard-class reservation, on a part that can deliver all four of F's
+F's RFC 0007's components, meets its deadline under adversarial load with a margin
+that can be stated in nanoseconds — and the same workload without the
+reservation misses.
+Three numbers, on one machine, in one run:
+  the worst-case margin between a job completing and its next release, over
+    every period of a sixty-second run under the adversarial load, expressed as
+    a distribution and not as a summary (rule 3 of the claims README),
+  the same number with the reservation removed and the component left in the
+    soft class, which is the control and must be worse,
+  and the record F's RFC 0007 requires beside both: for each of the whole
+    physical core with its sibling, the memory-bandwidth allocation, the
+    last-level cache partition and the pre-faulted memory, whether it was
+    obtained by partition or by exclusion. A run in which any of the four reads
+    unexercised is not a run this claim can record, because a number collected
+    under a reservation that cannot show all four is not a number about this
+    system.
+The third is why this claim cannot be taken in a container or under an emulator,
+and it is a stronger bar than the runner class alone: the runner is specified
+with the partitioning hardware, and a run still has to *show* that the
+partitions were taken.
+"""
+
+[baseline]
+# F's configuration: its claims/baselines/linux-6.x-tuned directory. Not
+# copied; see README.
+system  = "linux-6.x-tuned"
+notes   = "The baseline configuration is versioned with this claim. What it has to add for this claim is a SCHED_DEADLINE task with the same period and budget as the manifest declares, the same adversarial load on the co-resident cores, and the same margin distribution collected the same way. Recording it against a stock kernel would be the decay the versioning exists to prevent."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0011"
+notes    = "F's owner: docs/design/deadline-all-the-way-down.html section 01, the same sentence claim 0010 owns and the same subsystem: admission control. What separates the two claims is the shape of the number, not the subsystem — the arithmetic grants, the load is built, and the machine is what turns a count of slots into a margin in nanoseconds. F's RFC 0007 is the design and F's RFC 0050 is the arithmetic. The rex crates are kernel/abi and host/sim."
+
+[workload]
+path    = "host/sim"   # F's sim/src/reserve.rs; the twin is host/sim
+seconds = 60
+notes   = "The same adversary as claim 0010, driven from the same seed, so the two claims describe one experiment measured two ways. Sixty seconds because that is claim 0002's window and the two are taken on the same machine under the same reservation; a margin distribution and a jitter histogram collected under different reservations would not be comparable."
+
+[metrics]
+primary   = "margin_p99_ns"
+secondary = [
+  "margin_min_ns",
+  "margin_histogram",
+  "margin_p99_unreserved_ns",
+  "deadlines_missed_unreserved",
+  "obtained_sibling",
+  "obtained_cache",
+  "obtained_bandwidth",
+  "obtained_memory",
+  "instructions_per_period",
+  "joules_per_period",
+  "idle_depth_selected",
+  "idle_selection_was_computed",
+]
+
+[threshold]
+# Deliberately absent. F left it that way, and the absence is the honest state:
+# a bound on a margin is set from the first distribution a real machine
+# produces, and inventing one now would be a target fitted to nothing.
+# (claims/README.md; registries claims_test.go: an empty [threshold] reads as
+# no table, and the snapshot writes it as an empty object.)
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note: this claim needs that machine and cannot be approximated on this one. It needs the cache and bandwidth partitioning so obtained_cache and obtained_bandwidth can read partition; it needs SMT, so obtained_sibling can read exclusion rather than the unexercised a virtual CPU forces; it needs a pre-faulted huge-page pool; and it needs the system booted on the metal. Four prerequisites, none of which any machine of this project satisfies today — which is the honest state and why this file says pending."
+
+[reproduce]
+command = "rx claim reservation-margin"
+
+[diagnosis]
+margin_negative       = "a granted reservation missed on a part that could deliver all four components, which is the one outcome the design says cannot happen by construction. Check the obtained_* rows before anything else: a component reading unexercised means the mechanism was never applied and the reservation was not the reservation the design describes"
+unexercised_component = "the part did not deliver one of the four, so this run may not publish a margin at all. It is not a smaller result; a number collected under such a reservation is not a number about this system"
+control_not_worse     = "the unreserved run matched the reserved one, so the load is not adversarial on this machine. A stretch bound shorter than the reservation's slack makes the control pass by arithmetic"

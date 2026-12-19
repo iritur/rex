@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"""The twin of F's `user/virtio-blk` (`f-virtio-blk`): `//user/virtio_blk:rx_virtio_blk`."""
+
+load("//tools/bazel:crates.bzl", "rx_library")
+
+# Its edges are F's own (`user/virtio-blk/Cargo.toml` names `f-abi` and
+# `f-ring`), and `rx_library` checks each at load time (tools/bazel/crates.bzl).
+# The route is `dialect` (port/map.toml): safe `no_std` Rust, come across as
+# Rust in Rattle's dialect, which proves memory safety and asks for no contract.
+# The directory is `virtio_blk` where F's is `virtio-blk`: a crate of Rattle
+# has no hyphen in its name (RFC 0001).
+rx_library(
+    name = "rx_virtio_blk",
+    crate_edition = "2024",
+    deps = [
+        "//kernel/abi:rx_abi",
+        "//kernel/ring:rx_ring",
+    ],
+)

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"""The twin of F's `ring` (`f-ring`): `//kernel/ring:rx_ring`."""
+
+load("//tools/bazel:crates.bzl", "rx_library")
+
+# Its edges are F's own (`ring/Cargo.toml` names `f-abi`), and `rx_library`
+# checks each at load time (tools/bazel/crates.bzl). The route is `rattle`
+# (port/map.toml): its `unsafe` needs no privilege, so it stays, and in Rattle
+# `unsafe` is verified: each use carries a hand proof in separation logic,
+# beside the code, in `proofs/`. It is the first crate where the language is
+# asked to do what F's checkers could not (RFC 0006).
+rx_library(
+    name = "rx_ring",
+    crate_edition = "2024",
+    deps = ["//kernel/abi:rx_abi"],
+)

@@ -1,0 +1,102 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0025-cut-outcomes.toml, taken at F's commit
+# 773b4f4e (2026-10-04). F's status was "gating" — counts over a modelled
+# device, identical on any host. rex's is "pending": no rex workload exists
+# (records/claims/README.md).
+name       = "cut-outcomes"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E2"               # F's milestone, kept for the citation
+
+statement  = """
+A publish is atomic. Cut at every boundary of every write in it, replay what a
+device may have kept, mount, and the machine answers the old root or the new
+one — never a third thing.
+F's run, over 64 seeds and all 28 publishes, both granularities and both modes,
+on a modelled zoned device of 17 zones of 40 blocks of 512 bytes with the first
+root-zone wrap at generation 26:
+  cuts swept                             108 280
+  device operations replayed             483 841
+  cuts leaving the old root              103 158
+  cuts leaving the new root                5 122
+  cuts leaving a third state                   0
+  cuts inside a wrapping publish           8 232
+  torn root records refused                  847   byte granularity
+  roots refused unresolved                 3 234   lying mode
+  distinct mount outcomes                      2
+**Every cut is replayed onto a device rebuilt from scratch.** The publish is
+recorded once as a sequence of device operations; each cut point then lands
+every operation a completed flush covers plus a drawn subset of the rest, in a
+drawn order, with the cut falling inside the last operation at block or byte
+granularity — and the resulting media is mounted and required to answer exactly
+one of the two intended root hashes at exactly the expected generation. The
+re-run key is seed, target, cut, granularity and mode, and every draw derives
+from it, so a finding reproduces from the line the failure prints.
+**The reading is strict, and that is what makes the 0 worth reading.** A root
+record whose check field verifies over a generation tree that is not on the
+device is a third thing wearing the new root's name: it names a state the
+machine cannot produce, and the first read after it answers *not found*, which
+is indistinguishable from *collected*. So the answer is taken from the mount —
+the highest generation whose check verifies **and** whose generation tree fully
+resolves — and the 3 234 roots refused by resolution in lying mode are cuts
+that would have been third things under the weaker reading.
+**The two failure modes this table can distinguish.** A third state is the
+property failing. Any of the observation rows falling to zero is the sweep
+failing — a run that never tore a record, never made a lying device produce an
+unresolvable root, never crossed a root-zone wrap or only ever saw one outcome
+is a sweep of the model, and its zero would mean nothing at all.
+"""
+
+[baseline]
+system  = "none"
+notes   = "The control is a command and not a directory: the mutation build arms root-before-blobs — the root record appended without waiting for the blobs it names, which is F's RFC 0060's first barrier removed — requires the sweep to find it, then runs the reproduction line the red half printed both armed and disarmed and requires that pair. The headline property cannot see that defect and that is the design working, not a gap: a root over missing blobs is refused by resolution and the mount rolls back to the previous generation. What catches it is the property the barrier is actually about — in honest mode no root is ever refused for non-resolution — so the control and the claim are two different sentences and the claim says which is which."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0025"
+notes    = "F's owner: docs/design/deadline-all-the-way-down.html section 04, where a publish is argued, and the sentence this claim prices is the one F's RFC 0060 reversed there: atomicity is free because a root is a single write. It is not free — it is bought with two barriers — and this number is what the purchase is worth. The subsystems are the publish barrier sequence, verify-before-accept at mount, and the root record's check field, without which a torn record names a hash that does not exist. The rex crate is kernel/zone."
+
+[workload]
+path        = "kernel/zone"   # F's zone/tests/cut.rs; the twin is kernel/zone
+seeds       = 64
+publishes   = 28
+block_bytes = 512
+zone_blocks = 40
+notes       = "Sixty-four seeds and every publish, against the four seeds and four publishes the ordinary test run pays — the gate and the exit differ by a number and by nothing else. The geometry is small on purpose: 40-block zones make the root zones wrap at generation 26 inside a 28-publish run, and the third required observation is a cut inside a publish that crosses that wrap. A run at a larger zone would be a longer run that never reached the case. What stands in: the modelled device cannot lose a write the model did not draw, misdirect one, or return a block that was never written, so this is evidence about the format's response to a cut and not about any device's behaviour during one. What the model does carry is the thing the format's correctness rests on — a subset of the uncovered operations, in any order, with a torn tail — which is what a write cache does on the way down."
+
+[metrics]
+primary   = "cuts_leaving_a_third_state"
+secondary = [
+  "cuts_swept",
+  "device_operations_replayed",
+  "cuts_leaving_the_old_root",
+  "cuts_leaving_the_new_root",
+  "cuts_inside_a_wrapping_publish",
+  "torn_root_records_refused",
+  "roots_refused_unresolved_lying",
+  "distinct_mount_outcomes",
+]
+
+[threshold]
+cuts_leaving_a_third_state     = { min = 0, max = 0 }
+distinct_mount_outcomes        = { min = 2, max = 2 }
+cuts_leaving_the_old_root      = { min = 1 }
+cuts_leaving_the_new_root      = { min = 1 }
+torn_root_records_refused      = { min = 1 }
+roots_refused_unresolved_lying = { min = 1 }
+cuts_inside_a_wrapping_publish = { min = 1 }
+cuts_swept                     = { min = 108280 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine: every metric is a count of cuts and mount outcomes over a modelled device, there is no clock in the sweep, and the numbers are byte-identical on any host that runs the binary. What the run costs is about two minutes of one core in release; the debug build is the per-commit gate at a smaller seed count."
+
+[reproduce]
+command = "rx claim cut-outcomes"
+
+[diagnosis]
+third_state_above_zero       = "the publish is not atomic, and this is the finding the gate exists to prevent shipping. Do not start in this file: the sweep prints its findings and each carries a reproduction line naming seed, target, cut, granularity and mode, so run that line first and get one cut instead of a hundred thousand. Then read the mount before the publish — a third state is either a root the mount accepted that it should have refused, or a barrier that did not order what it promised, and the mode the finding was found in says which"
+torn_records_refused_is_zero = "no cut left a partially written root record, which at byte granularity over a hundred thousand cuts is not luck. Either the granularity stopped being swept, or a root record stopped being one block, in which case a torn record is now a different shape and the count is looking for something that no longer happens. The second is a format change and it moves this row's meaning, not its value"
+unresolved_lying_is_zero     = "in lying mode the model ignores the barrier entirely, so a root record landing over blobs that did not is meant to be common. Zero means either that mode is no longer swept, or that resolution stopped being checked at mount and every root now verifies on its check field alone — which is the weaker reading the spec refuses and would make the primary above a zero about nothing"
+wrapping_publish_is_zero     = "no publish in the run crossed a root-zone wrap, so the case the root carry exists for was never cut. Do not repair it by lowering this floor — a design whose rollback depth after a wrap is sixteen generations is a design whose wrap is exactly where a cut is most expensive"
+cuts_swept_below_the_floor   = "the run swept fewer cuts than this claim publishes, which is a workload that has stopped measuring rather than a format that has stopped working. The reproduce command passes the seed count; a run reporting the gate's numbers is the per-commit gate and is not this claim"

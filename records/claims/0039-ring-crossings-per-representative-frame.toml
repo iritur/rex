@@ -1,0 +1,88 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0039-ring-crossings-per-representative-frame.toml,
+# taken at F's commit 773b4f4e (2026-10-04). F's status was "gating" — counts
+# of ring entries, gated on an ordinary machine. rex's is "pending": no rex
+# workload exists (records/claims/README.md).
+name       = "ring-crossings-per-representative-frame"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E3"               # F's milestone, kept for the citation
+
+statement  = """
+One representative UI frame costs four entries across the ring between a client
+and the compositor: two out — the playhead's transform and the commit — and two
+back. The frame is claim 0033's audio timeline at the moment its playhead moves,
+rebuilt whole by the client and reconciled, and it is under the ten that the
+design's frame budget asks for.
+The reproduction runs the timeline half of the compositor boot:
+  ring_crossings_per_representative_frame_worst      4
+  ring_crossings_per_representative_frame_best       4
+  ring_crossings_per_representative_frame_x1000   4000
+  ring_entries_out_per_representative_frame_worst    2
+  ring_entries_back_per_representative_frame_worst   2
+  representative_frames_closed                       8
+  representative_scene_nodes_held                  995
+  build_frames_closed                               40
+  ring_crossings_per_build_frame_worst             102
+Every warm frame is also printed on its own line with both sides' counts. The
+scene takes forty frames to arrive — 1 709 deltas against a cap of fifty — and
+those frames are the scene loading, not a frame of it: the worst of them costs
+102, and it is published so that nobody has to take that on trust.
+Not reached, and named: the scene's 645 paths, 155 glyph runs and two effect
+declarations have no path to the compositor. None of them moves in this frame,
+and the reconciler emits nothing for what does not move, so the warm frame's
+deltas are the deltas the whole scene would cost. The build frames' are not, and
+are not what this claim bounds.
+"""
+
+[baseline]
+system  = "none"
+notes   = "The comparison a reader wants is a compositor fed a surface per frame, where the per-frame cost is a buffer handed across rather than a count of entries — and that is not a configuration of anything under a baseline directory, for claim 0038's reason. What this claim compares against instead is two things in the tree: claim 0038's eight, which is the same instrument over a scripted client that does not reconcile, and the design's own walk — two hardware writes and no system calls per frame — which counts a different unit and is printed beside it rather than converted into this one."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0039"
+notes    = "F's owner: docs/design/ring-scene-boot.html section 09, which draws the frame budget and states the ten this claim gates on. The numbers are owned by the frame's client counts and the per-frame lines, by the component's cut at each commit, and by the reconciler for what a frame costs — which is the thing that moves this number, and the only thing that should. The rex crates are kernel/frame, user/compositor and kernel/scene."
+
+[workload]
+path   = "user/compositor"   # F's kernel/src/compositor.rs (the timeline client); the twins are kernel/frame and user/compositor
+frames = 8
+notes  = "The timeline half: the client writes the 995-node scene every frame, the reconciler turns each rebuild into deltas, and the driver submits them one at a time with a commit per frame. Forty build frames grow the tree by twenty-five nodes each, and eight warm frames move the playhead two pixels each. The scene is read, not copied: the timeline's tests hold the built tree to the scene's parts and census and require the warm frame to be one transform over the dirty nodes. A change to the scene fails those tests, which is the scene's own hash rule applied one step downstream."
+
+[metrics]
+primary   = "ring_crossings_per_representative_frame_worst"
+secondary = [
+  "ring_crossings_per_representative_frame_best",
+  "ring_crossings_per_representative_frame_x1000",
+  "ring_entries_out_per_representative_frame_worst",
+  "ring_entries_back_per_representative_frame_worst",
+  "representative_frames_closed",
+  "representative_scene_nodes_held",
+  "build_frames_closed",
+  "ring_crossings_per_build_frame_worst",
+]
+
+[threshold]
+ring_crossings_per_representative_frame_worst   = { min = 2, max = 9 }
+ring_crossings_per_representative_frame_best    = { min = 4, max = 4 }
+ring_crossings_per_representative_frame_x1000   = { min = 4000, max = 4000 }
+ring_entries_out_per_representative_frame_worst = { min = 2, max = 2 }
+ring_entries_back_per_representative_frame_worst = { min = 2, max = 2 }
+representative_frames_closed                    = { min = 8, max = 8 }
+representative_scene_nodes_held                 = { min = 995, max = 995 }
+build_frames_closed                             = { min = 40, max = 40 }
+ring_crossings_per_build_frame_worst            = { min = 102, max = 102 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine, on claim 0038's terms: a ring entry is an event both sides observe, independent of when it happened. What a crossing *costs* is the cross-domain call's measurement, and it is not here."
+
+[reproduce]
+command = "rx claim ring-crossings-per-representative-frame"
+
+[diagnosis]
+worst_is_over    = "the parent task's exit failing. Read the per-frame lines in the boot log: every warm frame is printed with the reconciler's delta count and both sides' crossings. More deltas than one is either the application changing more than its playhead — and then the frame is no longer the representative scene — or the reconciler emitting properties that did not change, which is exactly-the-differences failing and the corpus is where to look first"
+direction_rows_moved = "the shape of the frame changed while the worst stayed under ten. Out is deltas plus the commit; back is one completion per entry today, because the client asks for every one. A back row that fell is a client that started setting the no-completion flag on its deltas, which is legitimate and a re-declaration, not a regression"
+scene_nodes_short = "the warm frames were played over a graph that is not the scene: the build refused or capped something, and the boot's verdict should have gone red first. If it did not, the verdict's census clause was weakened"
+frames_short      = "the worst is over fewer frames than the workload plays, so it is a worst of an unknown sample. The boot refuses on this before printing rows"
+build_moved       = "the cap the manifest declares changed, or the scene did. Neither is a regression of the frame this claim is about, and both are a re-declaration of these two rows"

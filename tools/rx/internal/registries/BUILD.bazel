@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Gazelle writes the rules; the line above is ours, and it leaves it alone.
+load("@rules_go//go:def.bzl", "go_library", "go_test")
+
+go_library(
+    name = "registries",
+    srcs = [
+        "claims.go",
+        "intent.go",
+        "registries.go",
+        "rfc.go",
+        "todo.go",
+    ],
+    importpath = "example.invalid/rex/tools/rx/internal/registries",
+    visibility = ["//tools/rx:__subpackages__"],
+    deps = ["@com_github_burntsushi_toml//:toml"],
+)
+
+go_test(
+    name = "registries_test",
+    srcs = [
+        "claims_test.go",
+        "intent_test.go",
+        "real_test.go",
+        "rfc_test.go",
+        "todo_test.go",
+    ],
+    data = glob(["testdata/**"]),
+    embed = [":registries"],
+    deps = ["@com_github_burntsushi_toml//:toml"],
+)

@@ -1,0 +1,81 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0007-snapshot-re-entry-saving.toml, taken at F's
+# commit 773b4f4e (2026-10-04). The statement, the metrics, the thresholds and
+# the diagnosis are F's. F's status was "pending" (a wall-clock ratio, waiting
+# on the machine); rex's is "pending" for the prior reason that nothing of rex
+# is built (records/claims/README.md).
+name       = "snapshot-re-entry-saving"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E1"               # F's milestone, kept for the citation
+
+statement  = """
+The ten-fold floor below is measured on the **terse** mark — the one the oracle
+refuses to judge — and that has to be the first sentence rather than a footnote,
+because it is the sentence somebody would otherwise have to discover.
+A run that goes wrong in simulated minute forty is re-entered at simulated
+minute thirty-nine, from a snapshot written while the run was passing that
+minute, and finishing it from there costs at least ten times less wall clock
+than replaying the whole run.
+What that fast re-entry can be used for is bounded and is stated rather than
+implied. It answers the whole run's digest and it prints the tail from the cut
+onward, which is what makes it a bisect tool somebody can read a failure out of.
+What it does not answer is a verdict: the checker refuses a partial artefact by
+name.
+The re-entered run is the run that replayed: same digest over the artefact, same
+finishing instant, same step count. Re-entered from a *whole* mark it is also
+the same verdict from the same oracle, with the same evidence — which is the
+half of the property a digest alone cannot state, because two runs that both end
+badly can end badly for different reasons.
+Two kinds of mark are measured because they buy different things. A **terse**
+mark carries the artefact's running hash and the live state, is constant in the
+length of the run, and cannot be judged. A **whole** mark carries the artefact,
+grows with the run, and can. F's RFC 0043 is where the pair is argued and where
+the measurement that forced it is written down.
+"""
+
+[baseline]
+system  = "none"
+notes   = "The baseline is the replay, and it is measured beside the re-entry rather than remembered from a previous run. That is what makes the ratio a property of the commit rather than of two afternoons."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0007"
+notes    = "F's owner: docs/design/proving-ground.html section 05 — the simulator's layer, whose section names the technique this measures: a failing seed reproduces byte-identically, which is what makes a point inside a run re-enterable at all. The rex crate is host/sim."
+
+[workload]
+path     = "host/sim"   # F's sim/src/snap.rs; the twin is host/sim
+scenario = "soak"
+seed     = "0xf00dbeefcafe1234"
+strike   = "peergone:110000:1"
+notes    = "The soak scenario is a hundred and twenty thousand operations against one disk — forty-four simulated minutes, about half a million steps. The strike is a peer death placed so the run goes wrong in simulated minute forty, and the binary is built with the silent-reset defect so that the death is not handled: a fault class states its response and gets it, so injecting one alone produces a correct run and nothing to re-enter."
+
+[metrics]
+primary   = "replay_over_re_entry"
+secondary = [
+  "replay_ms",
+  "re_entry_ms",
+  "scan_ms",
+  "terse_mark_bytes",
+  "whole_mark_bytes",
+  "whole_re_entry_ms",
+  "whole_re_entry_over_replay",
+]
+
+[threshold]
+replay_over_re_entry        = { min = 10 }
+whole_re_entry_over_replay  = { max = 4 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note: this claim needs that machine and does not have it — both halves of the ratio are wall clock, and a shared instance cannot produce a defensible number. What makes the ratio less fragile than a bare timing is that both halves are measured in the same command on the same machine within a few seconds."
+
+[reproduce]
+command = "rx claim snapshot-re-entry-saving"
+
+[diagnosis]
+ratio_fell       = "look at the re-entry time before the replay time. A re-entry that got slower is usually a field that started travelling with the snapshot and grows with the run — the terse mark is supposed to be constant in the run's length"
+replay_got_faster = "not a regression, and worth checking before anything is changed. An optimisation of the run shrinks this ratio while making everything better"
+digest_disagreed = "the harness refuses before it reports a ratio, and this is the failure that matters more than the number. A re-entered run that ends with a different digest is a plausible run that diverged; start at whatever field was added to a model without being added to its save and load"
+whole_ceiling_hit = "the whole mark's re-entry is now more than four replays. It was never a saving — reading the artefact back costs the same order as producing it — but it was the same order, and it no longer is"
+minute_moved      = "the failure no longer lands in simulated minute forty, so the exit's own sentence is no longer what is being demonstrated. The strike's placement is the knob and the harness prints the minute it found"

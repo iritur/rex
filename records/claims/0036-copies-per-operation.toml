@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0036-copies-per-operation.toml, taken at F's
+# commit 773b4f4e (2026-10-04). F's status was "gating" — counts from boots of
+# a deterministic kernel, gated on an ordinary machine. rex's is "pending": no
+# rex workload exists (records/claims/README.md).
+name       = "copies-per-operation"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E1"               # F's milestone, kept for the citation
+
+statement  = """
+No byte of a client's data is copied by the frame or by a driver on the way to
+or from a device. The datapath moves bytes by giving the device a translation
+the client already owns, so the number of copies per operation is zero — on all
+three datapaths, counted rather than asserted, with a provocation behind each
+zero so that the count is known to be capable of moving.
+The reproduction runs the three datapath boots. Each prints the three rows it is
+the authority for, on the positive-control half only:
+  blk_copies_on_the_data_path       0
+  blk_bytes_transferred          1024
+  blk_bytes_moved_on_purpose      512
+and the same shape for `net_` and `gpu_`. The middle row is the denominator and
+is required to be non-zero for the reason the third row exists: a run that
+transferred nothing copied nothing, and would report a perfect number about an
+operation that did not happen.
+"""
+
+[baseline]
+system  = "none"
+notes   = "There is nothing to compare against, and a comparison would be the wrong instrument. A conventional kernel copies on this path by construction — that is what a page cache and a bounce buffer are — so the honest baseline is not another system's number but this system's own provocation: bytes-moved-on-purpose is the same byte-mover called deliberately, and it is what a copying datapath would look like here. Claim 0022 takes the same position one layer up and for the same reason."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0036"
+notes    = "F's owner: docs/design/fast-path.html section 06, whose rule is never dereference anything from shared memory — indices only, bounds-checked against sizes held in your own private memory — and whose copy-free consequence is what this counts. The subsystems are the three clients that observe it and the three drivers that would do the copying. F's RFC 0024 is the registration that makes a translation something a driver can be given rather than something it has to make. The rex crates are the three virtio components and kernel/frame."
+
+[workload]
+path = "kernel/frame"   # F's kernel/src/main.rs driving the three datapath boots; the twins are the virtio components and the frame
+notes = "The rows are printed by the boot rather than by a host test, because the property is about what the *frame* did and a host test would be measuring a model of it. They are printed on the positive-control half only, and that is what stops them conflicting: every half of each command moves a different number of bytes, so a denominator printed by all of them would reach the measured rows as one name with two values, which it refuses rather than averages. The positive-control half is the half that moved the client's bytes and got them back — the half with the authority for what a working datapath copied. The others are refusals, and a refusal has no copies-per-operation to report."
+
+[metrics]
+primary   = "blk_copies_on_the_data_path"
+secondary = [
+  "blk_bytes_transferred",
+  "blk_bytes_moved_on_purpose",
+  "net_copies_on_the_data_path",
+  "net_bytes_transferred",
+  "net_bytes_moved_on_purpose",
+  "gpu_copies_on_the_data_path",
+  "gpu_bytes_transferred",
+  "gpu_bytes_moved_on_purpose",
+]
+
+[threshold]
+blk_copies_on_the_data_path = { max = 0 }
+net_copies_on_the_data_path = { max = 0 }
+gpu_copies_on_the_data_path = { max = 0 }
+blk_bytes_transferred       = { min = 1 }
+net_bytes_transferred       = { min = 1 }
+gpu_bytes_transferred       = { min = 1 }
+blk_bytes_moved_on_purpose  = { min = 1 }
+net_bytes_moved_on_purpose  = { min = 1 }
+gpu_bytes_moved_on_purpose  = { min = 1 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine: every metric is a count of bytes a deterministic kernel moved through one named function against an emulated device, the same in a container and on bare metal. The datapath number that does need it is the submission time — claim 0001 — and it is a time."
+
+[reproduce]
+command = "rx claim copies-per-operation"
+
+[diagnosis]
+a_copies_row_is_non_zero      = "a driver copied a client's bytes. This is the claim failing rather than a measurement problem, and the driver's own counter names which one. The place to look is that driver's byte-mover — the single function each driver routes every transfer through — and the likely cause is a path that reads a descriptor to find out how long it is and stages the result. The registration is what removes the need to"
+a_bytes_transferred_row_is_zero = "the boot did no work on the half that reports, so the zero beside it is about an operation that did not happen. Suspect the half selector before the driver: a run that reached the rows without transferring anything has usually failed earlier and reported success. Read the transfer line above the rows in the boot log"
+a_bytes_moved_on_purpose_row_is_zero = "the provocation did not run, which makes the zero above it worthless — a counter nothing moved is not a counter. This is the more dangerous red of the two, because everything else in the run looks perfect. Check that the boot still calls the byte-mover deliberately on this half"
+one_driver_disagrees_with_the_others = "the three datapaths do not share an implementation, so this is expected to be possible and is the reason they are one claim rather than three. Fix the one that moved; do not relax the threshold to the worst of the three, which would turn a claim about the datapath into a claim about its best case"

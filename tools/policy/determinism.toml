@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Where a source of nondeterminism may be named, and why. `rx lint determinism`
+# holds every .rs and .rt file under kernel/, user/ and host/ to the list in
+# tools/rx/internal/policy/checks.go, and this file is the whole of what is
+# allowed past it.
+#
+# An entry is a reviewable diff with its reason, and the reason is what a
+# person who wants to disagree needs. Nothing is here by default. A token in a
+# file this does not name is a finding, however good the reason would have
+# been.
+#
+# A host program in host/ is a program with an operating system: it may take
+# the time and use floating point, as F's `bench` does, because nothing it
+# computes is part of a run the system repeats. It still has to say so here.
+
+[[allow]]
+# F's measurement harness records distributions as `f64` quantiles. It runs on
+# the build machine and never in the image.
+token  = "f64"
+path   = "host/bench"
+reason = "a quantile is a floating-point number, and the harness is not part of a run the system repeats"
+
+[[allow]]
+token  = "f32"
+path   = "host/bench"
+reason = "a sample F's harness records in single precision; the same standing as f64 here"

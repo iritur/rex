@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# The floor on changes to the agent configuration.
+#
+# `rx eval` (owed; TODO.md X0-B10) runs evals/tasks/*.toml and fails below this
+# rate. The workflow that runs it gates on a diff to AGENTS.md, .claude/ or
+# REVIEW.md — changes whose effect is otherwise invisible at the moment they
+# are made.
+
+min_pass_rate = 0.95
+
+# Why not 1.0. The suite drives a model, and a floor of 1.0 makes one sampled
+# failure indistinguishable from a broken instruction — which trains people to
+# re-run until green, and a gate everybody re-runs is not a gate.
+#
+# Why the number still binds: at six tasks, 0.95 is all six. That is intended
+# while the suite is seeded policy-legibility tasks, whose wrong answers are
+# wrong because the rule says so and not because a judge disagreed. The floor
+# moves in a reviewable diff, when the suite has enough tasks that one sampled
+# failure is a fact about sampling; moving it down is a decision about what
+# this repository accepts, and is not a way to make a red run green.

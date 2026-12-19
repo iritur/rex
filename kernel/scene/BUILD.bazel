@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"""The twin of F's `scene` (`f-scene`): `//kernel/scene:rx_scene`."""
+
+load("//tools/bazel:crates.bzl", "rx_library")
+
+# Its edges are F's own (`scene/Cargo.toml` names `f-abi`), and `rx_library`
+# checks each at load time (tools/bazel/crates.bzl). The route is `dialect`
+# (port/map.toml): safe `no_std` Rust, come across as Rust in Rattle's dialect,
+# which proves memory safety and asks for no contract. "A commit is atomic or
+# it is nothing" is the first thing in the tree worth a contract, and the file
+# to write it in is `specs/` once the dialect builds.
+rx_library(
+    name = "rx_scene",
+    crate_edition = "2024",
+    deps = ["//kernel/abi:rx_abi"],
+)

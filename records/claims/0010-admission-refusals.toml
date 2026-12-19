@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0010-admission-refusals.toml, taken at F's
+# commit 773b4f4e (2026-10-04). F's status was "gating" — counts from a
+# deterministic model, gated on an ordinary machine. rex's is "pending": no rex
+# workload exists (records/claims/README.md).
+name       = "admission-refusals"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E1"               # F's milestone, kept for the citation
+
+statement  = """
+Admission control refuses what a machine cannot keep, and what it grants is met
+under a load built to break it.
+Three arms at one seed, and two of them are controls:
+  over-subscribed — the machine's capacity is granted, then the same demand is
+    made again. It is refused in the ADMISSION domain, naming which of F's RFC
+    0007's four components could not be delivered, and it runs nothing at all:
+    zero periods. A reservation that was admitted and then missed is the state
+    the word *deadline* must not be used for, and this arm is what separates
+    the two outcomes.
+  unreserved — the same component, the same seed and the same adversary, in the
+    soft class, so nothing stands between it and the load. It must MISS, and
+    slots of its core must be taken. This is the arm that makes the third one
+    evidence: a model in which the adversary could never reach the component's
+    core by construction would report zero misses while testing nothing.
+  granted — the reservation is admitted and the adversary is placed by the
+    table. Every period is met, and no slot of a reserved core is ever taken by
+    anything else.
+The adversary is drawn from the environment and is four things: non-preemptible
+stretches whose length is DRAWN, up to a bound longer than the reservation's
+slack; bursts aimed at the reservation's own release instants, landing on the
+cores the draw picks; a job that asks for up to three times its budget — past
+the period, not merely past the budget — and is clamped; and work that asks the
+table for every core on the machine every period. A run in which none of the
+four happened is refused rather than reported: an adversary that never tried is
+not an adversary, and every one of those is a way for the zeros above to be
+about a workload that did nothing.
+Every one of those four is DRAWN rather than fixed, and that sentence is
+load-bearing rather than descriptive. Ask what input would make every arm,
+every threshold and both reproduction guards below green while the property was
+false, and the answer is the environment returning a constant. So the model's
+digest hashes what the model produced and NOT the seed it was handed, because a
+digest that ate the seed would make two seeds differ for any implementation
+whatever — including one that never read a seed. Beside it: a test requires
+these counts to move across seeds, another requires the burst not to have
+blanketed every free core, and a third runs the granted arm with the budget
+clamp removed and requires it to MISS — because a counter whose removal changes
+no outcome is not a mechanism.
+Beside the model, the frame's own arithmetic on the machine the tree boots. It
+answers for that machine and it answers for a described part with siblings and
+bandwidth allocation, and the second must GRANT — because a refusal from a
+function that only ever refuses is not a refusal.
+"""
+
+[baseline]
+system  = "none"
+notes   = "The comparison worth making is against SCHED_DEADLINE's admission test, which refuses on a utilisation bound and grants a core it does not hold exclusively — so the interesting number is not whether it refuses but what a granted one survives. That needs the same adversarial load run against a Linux deadline task on the same part, which is the machine's question and claim 0011's rather than this one's."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0010"
+notes    = "F's owner: docs/design/deadline-all-the-way-down.html section 01 — a reservation is granted only if the resource can prove it is schedulable, and refused otherwise. The subsystem is admission control: the arithmetic in abi, what the machine says about itself in the frame, and the load in the simulator. F's RFC 0007 is the design and F's RFC 0050 is where the arithmetic went. The rex crates are kernel/abi and host/sim."
+
+[workload]
+path    = "host/sim"   # F's sim/src/reserve.rs; the twin is host/sim
+seed    = "0xf00dbeefcafe1234"
+periods = 512
+notes   = "Five hundred and twelve periods per arm, on an eight-core part in two four-core cache domains with no sibling and no partitioning. The part is described small and honestly rather than large and optimistically, and that is what makes the over-subscribed arm reachable: the frame sits in the first domain, so the machine grants exactly one hard-class reservation and refuses the second."
+
+[metrics]
+primary   = "deadlines_missed_granted"
+secondary = [
+  "reserved_slots_stolen",
+  "oversubscribed_refusals",
+  "periods_run_oversubscribed",
+  "deadlines_missed_unreserved",
+  "unreserved_slots_stolen",
+  "placements_refused",
+  "stretches_started",
+  "bursts_at_release",
+  "budget_overruns_clamped",
+  "cores_held_idle",
+  "reserved_slots_idle",
+  "machine_grants",
+  "described_grants",
+]
+
+[threshold]
+deadlines_missed_granted    = { max = 0 }
+reserved_slots_stolen       = { max = 0 }
+oversubscribed_refusals     = { min = 1 }
+periods_run_oversubscribed  = { max = 0 }
+deadlines_missed_unreserved = { min = 1 }
+unreserved_slots_stolen     = { min = 1 }
+placements_refused          = { min = 1 }
+stretches_started           = { min = 1 }
+bursts_at_release           = { min = 1 }
+budget_overruns_clamped     = { min = 1 }
+cores_held_idle             = { min = 1 }
+reserved_slots_idle         = { min = 1 }
+described_grants            = { min = 1 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine: every metric is a count from a deterministic model with a virtual clock, plus two counts a boot takes from cpuid. But machine_grants = 0 is a statement about the part the boot ran on, so the day this claim is taken on the real runner that row is the first to re-read. Claim 0011 is the half that needs the machine now."
+
+[reproduce]
+command = "rx claim admission-refusals"
+
+[diagnosis]
+missed_granted            = "a reservation the arithmetic granted was not kept. Look at reserved_slots_stolen first: theft beside the miss means the placement leaked; a miss with no theft means the budget the demand was admitted for is not the budget it needs"
+stolen                    = "work landed on a core a reservation holds or holds idle. The predicate that refuses it is asked at every placement rather than remembered, so a non-zero here is that predicate answering wrongly — most likely a grant whose excluded mask was not folded into the taken set"
+missed_unreserved_zero    = "the control stopped being a control. The same load, the same seed and no reservation must miss; if it does not, the adversary is no longer reaching the component's core, and every zero in this claim would hold with admission control deleted"
+placements_refused_zero   = "the adversary never asked for a reserved core, so nothing refused it. Either the grant holds no cores or the placement loop stopped walking the whole machine"
+overruns_zero             = "no job asked for more than its budget, so the clamp was never exercised. The draw is from the environment and a zero here means the model stopped drawing, not that the component became well behaved"
+stretches_flat            = "the stretch, burst and idle counts identical at two different seeds. That is not a tolerance, it is the model having stopped reading the seed — and it is the failure this claim is most exposed to, because every zero above survives it"
+described_grants_zero     = "the arithmetic refuses everything, so its refusal on this machine says nothing. This is the failure mode the described part exists to catch: a function that returned an error unconditionally would satisfy every other row in this file"
+machine_grants_nonzero    = "this part can hold a hard-class reservation, which no machine F ran it on could. Good news, and it invalidates the row rather than the system: record which machine, check that all four of F's RFC 0007 components report a mechanism rather than unexercised, and re-take every number here on it"

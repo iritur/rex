@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"""The twin of F's `bench` (`f-bench`): `//host/bench:rx_bench`."""
+
+load("//tools/bazel:crates.bzl", "rx_library")
+
+# Its edges are F's own (`bench/Cargo.toml` names `f-abi`, `f-env`, `f-ring`,
+# `f-blob`, `f-hash`, `f-objects`, `f-zone` and `f-index`), and `rx_library`
+# checks each at load time (tools/bazel/crates.bzl). The route is `host`
+# (port/map.toml): it measures on the build machine, as a program with an
+# operating system, and never runs in the image. F's crate is `no_std` and
+# takes what it needs of floating point through an allowance; a program of
+# Rattle's may say `f64` outright, and that is the one thing the port does not
+# carry across (docs/port/porting.md).
+rx_library(
+    name = "rx_bench",
+    crate_edition = "2024",
+    deps = [
+        "//kernel/abi:rx_abi",
+        "//kernel/blob:rx_blob",
+        "//kernel/env:rx_env",
+        "//kernel/hash:rx_hash",
+        "//kernel/index:rx_index",
+        "//kernel/ring:rx_ring",
+        "//kernel/zone:rx_zone",
+        "//user/objects:rx_objects",
+    ],
+)

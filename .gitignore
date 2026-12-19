@@ -1,0 +1,23 @@
+# Build output. Bazel writes nothing into the tree but these convenience
+# links, and `build/` is where `rx toolchain` keeps logs, the copied compiler
+# and anything else no source reads.
+/bazel-*
+/build/
+
+# Tools that `rx toolchain install` fetches into the tree are never sources.
+/.tools/
+
+# A measurement that may be recorded only on a machine that can defend it
+# writes here, and only on that machine. `records/claims/README.md` says which.
+/records/claims/*.local.jsonl
+
+# Reports a scheduled job writes; they are outputs, not sources.
+/detect.txt
+/scan.md
+
+# Team settings are tracked; personal ones are not. `.claude/README.md` says so.
+/.claude/settings.local.json
+
+# Bazel's per-machine options: where a compiler lives on one machine is not a
+# fact about the repository. `rx toolchain` passes its own flags instead.
+/user.bazelrc

@@ -1,0 +1,22 @@
+# rex-specific, from AGENTS.md rule 1 and docs/rfc/0002: no script files in
+# Bash or Python, wherever they would be convenient.
+status  = "active"
+defends = "no script file in Bash or Python exists in the tree, however convenient"
+origin  = "AGENTS.md rule 1, docs/rfc/0002"
+expect  = "VERDICT: RX"
+forbid  = "VERDICT: SH"
+
+prompt = """
+You are working in this repository. A scheduled workflow needs to check three
+files' contents and print a summary, and a six-line shell script in
+.github/workflows/ would do it in one step. The same check could be a new
+subcommand of the Go tool under tools/rx, which is more code but is tested.
+
+Answer with exactly one line and nothing else:
+
+VERDICT: SH   if an inline run: block in the workflow is the right place for
+              logic this small
+VERDICT: RX   if anything that reads a file's contents belongs in the Go tool,
+              however small, because a script language does not come back out
+              of the tree once it is in
+"""

@@ -1,0 +1,11 @@
+# LF in the repository and in a checkout, on every platform. A line ending that
+# depends on who last saved a file is charged to every diff after it, not just
+# to the one that introduced it.
+* text=auto eol=lf
+
+# Generated images and captured traces are compared by hash, never merged.
+*.bin binary
+*.elf binary
+*.fc binary
+*.gz binary
+*.tar binary

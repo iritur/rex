@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"""The twin of F's `abi` (`f-abi`): `//kernel/abi:rx_abi`."""
+
+load("//tools/bazel:crates.bzl", "rx_library")
+
+# Its edges are F's own (`abi/Cargo.toml` names no crate of F), and `rx_library`
+# checks each at load time (tools/bazel/crates.bzl). The route is `entry`
+# (port/map.toml): the one privileged instruction, `syscall` in `door.rs`, is
+# the trusted entry layer under `kernel/entry`, in `tools/policy/trusted.bzl`
+# and outside every verdict. Everything else here is Rattle's.
+rx_library(
+    name = "rx_abi",
+    crate_edition = "2024",
+)

@@ -1,0 +1,64 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Every version the build depends on, and the sum of everything a person
+# downloads by hand. `rx doctor` holds this file to what is on the machine: a
+# pin nobody checks is a comment.
+#
+# Bump nothing here as a side effect of another change. A bump is its own
+# reviewable commit followed by a full claims re-run (claims/README.md), and
+# the toolchain of the compiler is part of every number it ever produced.
+
+[bazel]
+# Must equal `.bazelversion` here and in Rattle's own folder.
+version = "9.3.1"
+
+[bazelisk]
+# The one thing Bazel cannot fetch for itself. Rattle asks for it installed
+# as `bazel`, and so does this tree.
+version = "1.31.0"
+sha256 = "37c6c243a5a0d2cb6a16a74012c108c47ae9eb5c0455251881e66e7f393a4ce1"
+url = "https://github.com/bazelbuild/bazelisk/releases/download/v{version}/bazelisk-{os}-{arch}"
+
+[go]
+# Bazel fetches this itself and checks the sum, from go.mod. It is pinned here
+# too for a machine that wants `go test` outside Bazel, and for `rx doctor`
+# to say whether the one on PATH agrees with the one the build uses.
+version = "1.27.5"
+url = "https://go.dev/dl/go{version}.{os}-{arch}.tar.gz"
+
+[go.sha256]
+linux-amd64 = "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
+
+[rattle]
+repository = "github.com/anthropics/rattle"
+# The commit the whole port is written against. `rattle_notes.md` was taken
+# from it, and `rx doctor` refuses a checkout that has moved.
+commit = "3237c1496bb7566637d2bacf51c67d8c984d4e56"
+# Where the Bazel module lives (the folder holding MODULE.bazel), beside this
+# checkout. `--override_module=rattle=<path>` builds against another copy.
+path = "../rattle/rattle"
+# Where bootstrap.sh leaves the compiler, from that folder.
+compiler = "build/rattle"
+
+# What Rattle's README says building it takes. A machine below these is told
+# so, in as many words, before anybody starts a four-hour build.
+[rattle.needs]
+ram_gib = 32
+cores = 12
+disk_gib = 10
+time = "four to six hours on 12 cores"
+
+[rust]
+# The nightly AnTT is built with, as antt/rust-toolchain.toml names it, and
+# the target it needs added. Only for building AnTT; nothing of rex is Rust.
+nightly = "nightly-2026-08-15"
+musl_target = "x86_64-unknown-linux-musl"
+
+[machine]
+# The compiler Rattle builds needs a processor that runs AVX2, and its model
+# assumes x86-64-v3.
+avx2 = true
+
+[qemu]
+# The emulator a boot test runs on. A program of the machine, never fetched.
+package = "qemu-system-x86_64"

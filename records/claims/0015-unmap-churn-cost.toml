@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0015-unmap-churn-cost.toml, taken at F's commit
+# 773b4f4e (2026-10-04). The statement, the metrics, the thresholds and the
+# diagnosis are F's. F's status was "pending" (a time, waiting on a machine
+# with a real remapping unit); rex's is "pending" for the prior reason that
+# nothing of rex is built (records/claims/README.md).
+name       = "unmap-churn-cost"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E1"               # F's milestone, kept for the citation
+
+statement  = """
+One unmap request under datapath churn costs, at p99, no more than the
+registration it undoes — claim 0004's per-set number — and its tail is bounded
+by the remapping unit's invalidation rather than by the registration table's
+arithmetic.
+The second clause is the one worth measuring and it is a statement about *where
+the time goes*, not only how much there is. An unmap request is one page-table
+walk per page and one global invalidation for the whole request: two register
+writes and two spins on the unit clearing a request bit. If the tail is in the
+walk, the batch bought the wrong thing and the table geometry is what to
+change. If the tail is in the invalidation, the next move is the queued
+invalidation interface, which F's driver refused and argued for refusing.
+The number is measured from the service's side: from the entry being taken to
+the set being retired and the translation gone, with the registration that
+preceded it outside the measurement.
+"""
+
+[baseline]
+system  = "none"
+notes   = "Claim 0002's argument, and 0014's. This is an absolute statement about what one operation costs on this system, not a ratio against another's, so a baseline configuration would be a baseline of nothing. What takes the place of a baseline is claim 0004: the registration is the operation this undoes, it is measured by the same harness on the same machine, and an unmap costs no more than the registration it undoes is falsifiable against a number the tree already publishes rather than against a hope."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0015"
+notes    = "F's owner: docs/design/fast-path.html section 13, the same owner as claim 0014 and deliberately so — an owner asked about the count and not the time could answer one invalidation per request about a unit taking a millisecond to perform it. The subsystem is the remapping unit. F's RFC 0052 is the decision the number would test. The rex crate is kernel/frame."
+
+[workload]
+path         = "kernel/frame"   # F's kernel/src/churn.rs; the twin is the frame
+observations = 1024
+notes        = "1024 rather than a round hundred because the p999 has to be a position in the distribution rather than a synonym for the maximum. The instrument is checked where it runs, not where it will be quoted: every churn boot records the distribution and the verdict fails on fewer observations than were owed and on a maximum of zero ticks — a clock that did not move. What is gated is the quotable number: percentiles are printed only when the command line says this is a measurement environment, so one rule decides what may be published rather than a second one in the kernel that could disagree with it."
+
+[metrics]
+primary   = "ns_unmap_request_p99"
+secondary = [
+  "ns_unmap_request_p50",
+  "ns_unmap_request_p999",
+  "ns_unmap_request_max",
+  "ns_invalidation_round_trip",
+  "ns_page_walk_per_page",
+  "observations",
+  "worst_ticks",
+]
+
+[threshold]
+ns_unmap_request_p99  = { max = 20_000 }
+ns_unmap_request_p999 = { max = 60_000 }
+ns_unmap_request_p50  = { min = 100 }
+observations          = { min = 1_000 }
+worst_ticks           = { min = 1 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. This claim needs that machine and needs one thing beyond it: a remapping unit whose invalidation is real. The runner class already requires an IOMMU by name — but an emulator answers an invalidation instantly and in software, so a number taken there would be a measurement of the emulator's dispatch loop wearing a hardware unit's name."
+
+[reproduce]
+command = "rx claim unmap-churn-cost"
+
+[diagnosis]
+observations_short = "the timed pass stopped early, so the percentiles above are over a sample this claim did not agree to. The timed pass returns on the first refused registration, and the reason is almost always the domain or the registration table running out of room rather than anything about time"
+worst_ticks_zero   = "every timed unmap took zero ticks, so this is an instrument that does not work and every number beside it is worthless. It is checked on every churn boot for exactly this reason: a p99 taken on a machine where the clock is dead looks like a very fast unmap"
+p99_over_bound     = "an unmap costs more at p99 than the registration it undoes, which is the comparison this threshold is made of. Read the split first — the invalidation round trip against the per-page walk — because the two answers point at different changes: a tail in the walk is the table geometry, a tail in the round trip is the queued invalidation interface"
+p50_under_bound    = "the measurement is of a loop that was optimised away rather than of an unmap. An eight-page walk plus a register round trip cannot cost under a hundred nanoseconds on the machine this claim is taken on, so the minimum is a check on the apparatus and not on the system"

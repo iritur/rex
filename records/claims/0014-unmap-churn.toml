@@ -1,0 +1,107 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0014-unmap-churn.toml, taken at F's commit
+# 773b4f4e (2026-10-04). F's status was "gating" — counts of what the frame
+# made its own remapping unit do, taken by the frame itself. rex's is
+# "pending": no rex workload exists (records/claims/README.md).
+name       = "unmap-churn"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E1"               # F's milestone, kept for the citation
+
+statement  = """
+Taking a translation back, at the rate the datapath produces one, costs the
+machine nothing between its cores and one global invalidation per request at
+its remapping unit.
+F's task permitted two outcomes and demanded a number either way, and the
+workload produced both:
+  **The churn issues no shootdowns and no inter-processor interrupts.** Every
+  revoke-unmap in that kernel is one page, one interrupt per other running core,
+  one spin on an acknowledgement — and the datapath's churn reaches none of it.
+  A registered buffer set is a *device* translation, so retiring one edits the
+  remapping unit's second-level tables and no processor's; a driver restart's
+  teardown has no shootdown either, because an instance's address space has
+  never been in `CR3`. One page, one interrupt was already under any bound worth
+  stating on this workload, because the workload performs none of them.
+  **What the churn does cost is at the remapping unit, and it was one global
+  invalidation per page.** Two serialising register round trips each — the
+  context cache, then the translation buffer, each a write and a spin on the
+  unit clearing the request bit. Batching them per request rather than per page
+  removes seven of every eight at the set size this workload cycles.
+Both halves are read out of the same boot, over the same geometry, and the
+per-page policy is kept in the tree as the control. A ratio whose denominator
+was deleted is a number nobody can re-check when the rate changes again.
+The zero is a finding rather than an absence because the same boot publishes the
+machine's running shootdown total beside it, and that total is not zero: that
+kernel withdraws the application-processor on-ramp during bring-up, and that
+shootdown is on every boot. A counter nothing in a boot can move is
+indistinguishable from a counter that does not work.
+"""
+
+[baseline]
+system  = "none"
+notes   = "The tuned-Linux baseline claims 0001 and 0004 compare against does not perform this operation at this boundary. Linux unmaps an IOMMU domain when a VFIO container is torn down, not when a component's buffer set is retired under a running driver — so invalidations per unmap request is a question the baseline can be asked only about a different event. A comparison against a system answering a different question is worse than none."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0014"
+notes    = "F's owner: docs/design/fast-path.html section 13 — a registration is a cost paid once and amortised over the buffers it names, and this is the other end of it: what the amortisation costs to undo. The subsystem is the remapping unit, reached through the frame's boundary, with the churn workload beside it. F's RFC 0052 is the decision and F's RFC 0031 is the machine it rests on. The rex crate is kernel/frame."
+
+[workload]
+path      = "kernel/frame"   # F's kernel/src/churn.rs; the twin is the frame
+set_pages = 8
+sets      = 8
+cycles    = 32
+notes     = "What stands in, said here rather than left for a reader to find: the registration table, the grant and the remapping unit are the shipped ones, and the caller is not — the frame drives the churn itself rather than a driver at ring 3 doing it, so this measures what one unmap costs and not the rate a real client produces. Forty sets registered and retired per half: thirty-two register-and-retire cycles, then eight sets retired in one pass, which is the teardown's call. Eight pages per set is the registration geometry: thirty-two kilobytes in eight four-kilobyte buffers, the grain a remapping unit works in. The host half drives the identical registry churn and the verdict requires the two to report the same counts, so a workload whose constants drifted from the frame's is a red run rather than a second experiment wearing this one's name."
+
+[metrics]
+primary   = "unmap_invalidations_per_page_batched"
+secondary = [
+  "shootdowns_from_the_churn",
+  "ipis_from_the_churn",
+  "shootdowns_on_the_boot",
+  "unmap_invalidations_per_page_control",
+  "unmap_round_trips_saved_per_set",
+  "pages_per_set",
+  "unmap_requests_per_round",
+  "map_invalidations_per_page",
+  "sets_still_translated_after_unmap",
+  "sets_reachable_while_registered",
+  "pages_translated_after_a_holed_unmap",
+  "pages_mapped_before_the_holed_unmap",
+  "frames_leaked_by_the_churn",
+]
+
+[threshold]
+unmap_invalidations_per_page_batched = { min = 1, max = 1 }
+shootdowns_from_the_churn            = { max = 0 }
+ipis_from_the_churn                  = { max = 0 }
+shootdowns_on_the_boot               = { min = 1 }
+unmap_invalidations_per_page_control = { min = 1, max = 1 }
+unmap_round_trips_saved_per_set      = { min = 14 }
+pages_per_set                        = { min = 2 }
+unmap_requests_per_round             = { min = 40 }
+sets_still_translated_after_unmap    = { max = 0 }
+sets_reachable_while_registered      = { min = 80 }
+frames_leaked_by_the_churn           = { max = 0 }
+pages_translated_after_a_holed_unmap = { max = 0 }
+pages_mapped_before_the_holed_unmap  = { min = 3 }
+map_invalidations_per_page           = { min = 1, max = 1 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine — every metric is a count of what the frame made its own remapping unit do, the same count on any machine that has a unit at all. What it does need is a machine with a remapping unit, which the runner class already requires by name. Claim 0015 is the half that needs the rest of that machine."
+
+[reproduce]
+command = "rx claim unmap-churn"
+
+[diagnosis]
+shootdowns_not_zero             = "the datapath has grown a path into a running process's address space, which is the thing this claim says it does not have. The teardown's sentence is that an instance's address space is never in CR3; if that has stopped being true the teardown owes a shootdown it is not making, and that is a design change rather than a number moving"
+shootdowns_on_the_boot_zero     = "the counter is not working, and every zero above is worthless. Either the on-ramp withdrawal has gone, or this is a one-core machine where the shootdown tells nobody and counts nothing. A one-core boot is a legitimate machine and an illegitimate place to take this claim"
+batched_equals_control          = "the invalidation policy argument has stopped being read, so both halves are running the same code and the saving is a subtraction of a number from itself"
+pages_per_set_one               = "a set is one page, so batching an unmap saves nothing and this whole claim is a ratio of one to one. The system is fine and the measurement has stopped measuring"
+map_invalidations_moved         = "either the declared gap has been closed — in which case this row, that constant and the design's consequences are all stale in the same diff and should be updated in it — or the attribution between map-caused and unmap-caused invalidations has broken"
+sets_still_translated           = "an unmap cleared fewer entries than it counted, and a device attached to that domain would still reach the memory its client took back. A walk that stops early — it should record the first refusal and continue — is the classic break, and this is the one row here that is a correctness failure rather than a measurement failure"
+pages_translated_after_a_hole   = "a batched unmap stopped at the first page it could not clear instead of attempting the rest. No client can construct a holed set — a partial mapping is undone before it refuses — so the harness constructs one on purpose"
+sets_reachable_low              = "the walk that reads the unit's tables back is answering no to translations that are there, so the zero beside it is worthless: it is not a revocation that worked, it is a question nobody asked properly"
+frames_leaked                   = "the churn did not give back every frame it took. Forty cycles per half over two halves is the rate that makes a single leaked table frame visible, and the allocator's own free count is the reading"
+counts_disagree                 = "the boot and the host workload measured different churn, so they are two experiments sharing one claim. The geometry is declared twice and the two have drifted — which is exactly what the cross-check exists to catch"

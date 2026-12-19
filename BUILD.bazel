@@ -1,0 +1,36 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"""rex: `bazel test //...` is the one command a session runs.
+
+The tree has three layers of code, and the directories are their names:
+`kernel/` is the frame and the libraries it links, `user/` the components above
+it, and `host/` the programs that run on the build machine. A crate's directory
+says what it may depend on, and `tools/bazel/crates.bzl` refuses, where the
+build file loads, a crate that depends above its layer.
+
+There is no target named `verify`, on purpose. Bazel 9 takes only a package's
+own targets in a `test_suite`, so a suite here would be a list kept by hand,
+and the day it forgot a package it would say all green and mean something
+smaller. The wildcard on the command line cannot forget. Two kinds of test
+stand apart from it, each by its own tag and each with a target of its own:
+
+  `manual`   needs the Rattle compiler, which a machine has only after
+             `bootstrap.sh`: `bazel test //tools/smoke:smoke` proves the
+             toolchain, and `rx doctor` says whether this machine can.
+
+A stage the tree cannot run yet is not a target at all and is owed in
+TODO.md, so that the wildcard passing means what it says.
+"""
+
+load("@gazelle//:def.bzl", "gazelle")
+
+# gazelle:prefix example.invalid/rex
+
+# The one file a whole-tree check asks for by name, to find the checkout
+# through its runfiles (tools/bazel/lint.bzl says how). It exports nothing
+# else: the root is not where a target belongs.
+exports_files(["MODULE.bazel"])
+
+# Writes a BUILD file beside every Go package. Run it after adding one:
+# `bazel run //:gazelle`.
+gazelle(name = "gazelle")

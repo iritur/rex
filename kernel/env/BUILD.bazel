@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"""The twin of F's `env` (`f-env`): `//kernel/env:rx_env`."""
+
+load("//tools/bazel:crates.bzl", "rx_library")
+
+# Its edges are F's own (`env/Cargo.toml` names no crate of F), and `rx_library`
+# checks each at load time (tools/bazel/crates.bzl). The route is `dialect`
+# (port/map.toml): safe `no_std` Rust, come across as Rust in Rattle's dialect,
+# which proves memory safety and asks for no contract. This is the one crate
+# every source of nondeterminism passes through, and `rx lint determinism`
+# holds the rest of the tree to it.
+rx_library(
+    name = "rx_env",
+    crate_edition = "2024",
+)

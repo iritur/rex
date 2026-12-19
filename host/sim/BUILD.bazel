@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"""The twin of F's `sim` (`f-sim`): `//host/sim:rx_sim`."""
+
+load("//tools/bazel:crates.bzl", "rx_library")
+
+# Its edges are F's own (`sim/Cargo.toml` names `f-abi`, `f-env`, `f-ring`,
+# `f-virtio-blk` and `f-hash`), and `rx_library` checks each at load time
+# (tools/bazel/crates.bzl). The route is `host` (port/map.toml): it runs on the
+# build machine, as a program with an operating system, and never in the image.
+# F's crate has a `main.rs` too; the twin of that is a `rx_binary`, owed with
+# the port (TODO.md), because nothing can say what it needs until the library
+# beside it is across.
+rx_library(
+    name = "rx_sim",
+    crate_edition = "2024",
+    deps = [
+        "//kernel/abi:rx_abi",
+        "//kernel/env:rx_env",
+        "//kernel/hash:rx_hash",
+        "//kernel/ring:rx_ring",
+        "//user/virtio_blk:rx_virtio_blk",
+    ],
+)

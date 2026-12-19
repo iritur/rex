@@ -1,0 +1,52 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0003-boot-to-m0.toml, taken at F's commit
+# 773b4f4e (2026-10-04). The statement, the metrics, the thresholds and the
+# diagnosis are F's. F's status was "tracked" — F recorded a series over its
+# own boots. rex's is "pending": rex records no series, because no rex boot
+# exists (records/claims/README.md).
+name       = "boot-to-m0"
+status     = "pending"          # pending | tracked | gating
+milestone  = "M0"               # F's milestone, kept for the citation
+
+statement  = """
+The kernel reaches `M0 ok` in under 50 ms from its first instruction, measured
+on the timestamp counter and excluding the loader and the emulator's own
+start-up. Recorded per boot across a run of boots, as a distribution.
+"""
+
+[baseline]
+system  = "none"
+notes   = "There is no baseline and there should not be one. A Linux boot and this are not the same event — this reaches a serial line and a frame allocator, not a userland — so a ratio here would be a comparison of two different definitions dressed as a result. The comparison that would mean something is against this project's own earlier self, which is what a tracked claim and a stored history give."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0003"
+notes    = "F's owner: docs/the-long-plan.html section 08 — nothing in the design documents owns boot time, and the release contract does. A claim whose owner is a process rather than a subsystem is a claim that should stay tracked. The rex crates are kernel/entry and kernel/frame."
+
+[workload]
+path   = "kernel/entry"   # the timed boot arrives with the bare-metal epoch (TODO.md, X3); the seed's boot is the mechanism's proof
+repeat = 10
+batch  = 1
+notes  = "Ten boots, each a fresh machine, one observation each. Ten rather than one because a single boot is not a distribution and this registry does not store summaries; ten rather than a hundred because each one is a full emulator start-up."
+
+[metrics]
+primary   = "ns_to_m0_p50"
+secondary = ["ns_to_m0_p99", "ns_to_m0_max"]
+
+[threshold]
+# Deliberately loose, and deliberately present: set where a change is
+# certainly a mistake rather than where it is interesting.
+ns_to_m0_p50 = { max = 50_000_000 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. Under emulation this measures TCG, and no tree should record it as the claim's number — the boot still runs and the distribution is still drawn, because a number worth looking at and a number worth publishing are different things."
+
+[reproduce]
+command = "rx claim boot-to-m0"
+
+[diagnosis]
+step_change    = "a milestone added work to the boot path; check TODO.md before profiling anything"
+bimodal        = "the emulator, not the kernel — TCG start-up varies with what else the host is doing, which is why this claim names a runner class"
+zero_or_absent = "the clock was never calibrated, so the conversion has no divisor; the boot got as far as printing but not as far as the timer"

@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0037-kernel-entries-per-operation.toml, taken at
+# F's commit 773b4f4e (2026-10-04). F's status was "gating" — counts of
+# boundary events, gated on an ordinary machine. rex's is "pending": no rex
+# workload exists (records/claims/README.md).
+name       = "kernel-entries-per-operation"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E1"               # F's milestone, kept for the citation
+
+statement  = """
+A component's asynchronous work does not enter the frame. A runtime holding a
+core puts 16 384 work items through its own executor and crosses into the frame
+exactly once — at the allocation boundary that ends the residency — so kernel
+entries per operation on the hot path is zero.
+The reproduction runs the two halves of the runtime boot. Each prints only the
+rows it is the authority for:
+  kernel_entries_on_the_hot_path       0      (load)
+  kernel_entries_at_the_boundary       1      (load)
+  operations_completed             16384      (load)
+  kernel_entries_provoked              1      (provoke)
+  kernel_entries_seen_by_the_frame     1      (provoke)
+The last two are the provocation: the same run with one deliberate door call in
+the middle of the work loop. They are counted on **opposite sides of the
+boundary** — the component counts what it did, the frame counts what arrived —
+and the boot requires them equal, which is what says the counter counts the
+thing it is named after rather than something correlated with it.
+"""
+
+[baseline]
+system  = "none"
+notes   = "The comparison a reader wants is a thread-per-request server, where every unit of work is a system call and the number is one or more per operation by construction. That is not a configuration of anything in a baseline directory, and inventing one would be writing the opponent's submission for them. What takes its place is this system's own provoke half: one crossing out of 16 384 operations is what a frame-crossing runtime looks like measured by this instrument, and it is one rather than 16 384 only because the provocation is deliberate and small. The useful comparison is not the magnitude but the direction: the load half is zero and this is not, by the same counter over the same work."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0037"
+notes    = "F's owner: docs/design/deadline-all-the-way-down.html section 01, whose claim is that a component schedules its own work and the frame is entered only at boundaries it chooses. The subsystem is the frame's side of the count and the component's report; the counter itself separates hot-path calls, faults, the allocation boundary, timer ticks and other interrupts rather than reporting one total — because a tick and a call are the same event to a total and different events to a design. The rex crates are kernel/frame and user/store."
+
+[workload]
+path  = "kernel/frame"   # F's kernel/src/runtime.rs; the twin is the frame
+items = 16384
+notes = "Two boots of one command, and the halves are not two configurations but one run described twice: the provoke half is the load half with one door call added in the middle of the work loop. Both are required to complete the whole load, because a provocation that fired after the executor stopped would still make its calls, still report them, and still pass, while the run it is supposed to be the same run as had not happened. The boot checks that; this claim reads the rows it prints."
+
+[metrics]
+primary   = "kernel_entries_on_the_hot_path"
+secondary = [
+  "kernel_entries_at_the_boundary",
+  "operations_completed",
+  "kernel_entries_provoked",
+  "kernel_entries_seen_by_the_frame",
+]
+
+[threshold]
+kernel_entries_on_the_hot_path = { max = 0 }
+kernel_entries_at_the_boundary = { min = 1, max = 1 }
+operations_completed           = { min = 16384 }
+kernel_entries_provoked        = { min = 1 }
+kernel_entries_seen_by_the_frame = { min = 1 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine: a kernel entry is an event the frame observes on its own side of the boundary; it does not depend on when anything happened, only on whether it did. Claim 0036 is this claim's sibling and carries the same note."
+
+[reproduce]
+command = "rx claim kernel-entries-per-operation"
+
+[diagnosis]
+hot_path_is_non_zero    = "a component's asynchronous work entered the frame, which is the design's claim failing rather than a measurement problem. The frame counts the crossing, so the number is real; what it does not say is which call. Read the work loop for a path that reaches a door call where it used to reach the component's own queue — an allocation is the usual one, because an allocation that outgrows the granted heap becomes a request to the frame"
+operations_completed_is_short = "the runtime did not finish the load, so the zero beside it is over a shorter run than the one asked for. The boot refuses this before the rows are printed, so seeing it here means the refusal was removed or the row is being read from a half that does not own it"
+boundary_is_not_exactly_one = "the residency ended more than once, or the counting stopped before the run did. Both make every other row in this claim a number over an unknown interval. This is the row to read first when anything else here looks surprising"
+provoked_is_zero        = "the provocation did not run, which makes the zero on the load half worthless — and everything else in that run will look perfect, which is why this row exists. The likely cause is a refactor that routed the deliberate door calls through a path the counter does not see"
+the_two_provoke_rows_disagree = "the component and the frame counted different events. They are taken on opposite sides of the boundary on purpose, so a disagreement is the interesting kind of failure: one of the two is counting something correlated with a crossing rather than a crossing. The boot refuses on this before the rows are printed, so reaching this claim with the two unequal means that check has been weakened"

@@ -1,0 +1,214 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0017-bytes-rechunked-per-byte.toml, taken at
+# F's commit 773b4f4e (2026-10-04). F's status was "gating" — counts of bytes
+# the chunker scanned, identical on any host. rex's is "pending": no rex
+# workload exists (records/claims/README.md). This is the registry's longest
+# file in F; the argumentation is F's and lives in F's tree — what is kept
+# here is the claim itself: the bound, the scope, the thresholds and the
+# diagnosis.
+name       = "bytes-rechunked-per-byte"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E2"               # F's milestone, kept for the citation
+
+statement  = """
+An edit re-chunks a bounded region around it, and the bound does not scale with
+the object — **on content that admits no forced cut near the edit, which is the
+clause F's RFC 0064 added after the bench measured what happens without it.**
+The bound is `CHUNK_MAX_BYTES` + `RESYNC_BOUND_BYTES` = 786 432 bytes on the
+chunked kind, at both object sizes, so a number that grows with the object
+fails, **provided no starved run meets the window that clause allows itself,
+`[X + L, X + L + RESYNC_BOUND_BYTES]`**. A starved run is F's RFC 0061's: a
+maximal run in which no two consecutive candidates are closer than
+`CHUNK_MAX_BYTES − CHUNK_MIN_BYTES` = 245 760 bytes. Where one meets that
+window the second clause applies instead — agreement by the run's end plus one
+chunk — and that number scales with the object, which is what the second object
+kind exists for. On the extent kind the bound is `2 × EXTENT_BYTES` =
+2 097 152 bytes, the copy-on-write granularity and not the object's size.
+**Why the scope sentence is there, and it is a measurement rather than a
+hedge.** Run at F's geometry, the bench measured
+`bytes_rechunked_per_edit_chunked_small` = **1 138 541 bytes against the
+786 432-byte threshold**, on 5 of the 158 edits at 8 MiB that were outside a
+starved run by the predicate used until then — all five on concatenated
+content, every one of them a hundred kilobytes or so ahead of a candidate gap
+that both boundary streams then walked into and forced a cut in at different
+phases. F's RFC 0061's own words are *except **across** a starved run*; both
+workloads read *across* as *inside*. F's RFC 0064 scopes the clause by the
+window rather than by the point, moves no threshold and no constant, and the
+four rows were re-measured at **345 390 bytes at 8 MiB and 262 144 at 128 MiB**
+— sixteen times the object and a smaller number, which is the comparison that
+makes this a bound rather than a description.
+What the scope costs, stated because a scope that is not priced is an excuse:
+the flat clause covers **231 of the 1280 drawn edits** at the two sizes. The
+rest are excused by the second clause — 87 near a starved run and 962 inside
+one, most of the latter on the three mixtures F's RFC 0062 accounts for —
+zero-filled by the register's fixed point, the two periodic ones by its theorem
+— and the second clause is *asserted* over every one of them at
+`rechunk_edits_exceeding_the_second_clause = 0`, because a class excused from
+one clause and asserted under none is a class that cannot go red. On uniform
+content the arithmetic says the flat clause covers about 74% of edits: roughly
+one edit in four, on content this chunker is good at, has a cost the flat
+clause does not bound.
+**The extent kind, and F's RFC 0058's two predictions confirmed.** The extent
+path's maximum is 2 097 152 bytes — exactly `2 × EXTENT_BYTES`, and *the same
+number at 8 MiB and at 128 MiB*, so it is bounded by the granularity and not by
+the object; `pieces_touched_max` is 2. Straddling writes are 5 of the 1280
+drawn, **0.391%**, against the 0.3906% F's RFC 0058 derived from the geometry
+before anything was built. One straddling write per cell is *placed* rather
+than drawn, and the count of placed writes is printed beside the drawn one so
+that nobody has to guess which observations were arranged.
+What the second workload measures, and it is the numerator rather than the
+ratio — kept because the rows above rest on it and because the stricter reading
+of the starved clause lives there. The chunker test inserts a drawn run of
+bytes at a drawn offset into a drawn object, chunks both streams, and reports
+the first offset at which the two boundary sequences agree again. Over eight
+recorded seeds and four content mixtures:
+  the published bound holds on **32 of 32** (seed, mixture) pairs — no pair
+    re-agrees later than the allowance, which is zero violations — **on an
+    effective sample of 18**. On the other 14 pairs the allowance reaches past
+    the edited object's own end, so a violation cannot be true whatever the
+    chunker does, and on every one of those 14 the agreement *is* the object's
+    end: nothing after the edit was preserved. The starved clause that
+    produces that allowance is F's RFC 0062's decision and is not in question
+    here. The count is, because *32 of 32, zero violations* without it reports
+    more than the run measured, and the number a reader needs in order to weigh
+    the loosening is the 18;
+  the tighter flat clause — agreement by the first accepted boundary at or
+    after the edit plus the minimum plus 64 — applies on 13 pairs, holds on all
+    13, and is met *exactly* on 12 of them;
+  and the split between the bound's two clauses, which is recorded as counted
+    data rather than as a distribution the design promises: **13 of 32 pairs
+    have their edit outside a starved run**, 5 of the 8 periodic pairs are
+    starved and all 8 zero-filled pairs are, and every unstarved pair is
+    carried by the flat clause.
+The third of those replaced a row that was red, and the row was red because
+F's RFC 0061's arithmetic about periodic content was wrong rather than because
+the chunker was built wrong. F's RFC 0062 is the reversal and it withdraws a
+forecast, not the rule: a period below `CHUNK_MIN_BYTES` = 16 KiB is starved
+under *every* boundary rule this design permits, because past the first 64
+bytes the register on periodic content is a function of the position modulo the
+period, so any predicate over a bounded window has a candidate set closed under
+adding the period, and a set with that symmetry offers no candidate the minimum
+will accept. The measurement that says so is on the drawn periodic objects
+rather than the edited ones: candidates at or after position 64 were 41, 0, 0,
+0, 77, 0, 83 and 0 over seeds 1 to 8, against drawn periods of 63 201, 56 522,
+5 783, 33 219, 48 380, 29 558, 57 751 and 53 363 — all-or-nothing, exactly as
+the argument requires.
+Deduplication, measured on the same pairs and recorded because a reader will
+reach for it as a check on the above and it is not one: 32 of 32 pass, **on an
+effective sample of 19**. Uniform content deduplicates well past its
+obligation. On the other 13 pairs the allowance covers the whole shared run,
+the requirement is zero and the assertion holds at zero deduplicated; **5 of
+those, all periodic, deduplicated nothing at all**. That last number is the
+design's worst case rather than a defect and F's RFC 0062's theorem predicts
+it: two placements of the same period-below-minimum run differ in the phase of
+their forced cuts and share no chunk. It is recorded rather than asserted
+against a floor, because a floor above zero there would be a number this
+chunker cannot meet. A defect that makes every boundary after an edit wrong
+costs a byte-weighted average only in the region where the boundaries actually
+disagree, so a respectable deduplication ratio beside a destroyed
+resynchronisation bound is what this class of failure *looks like*. Neither
+number checks the other.
+"""
+
+[baseline]
+system  = "none"
+notes   = "An absolute statement about what this chunker was made to do, rather than a ratio against somebody else's. The number is falsifiable without a peer: the threshold is a stated multiple of two compiled-in constants, and a measurement above it means the bound is not a bound."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0017"
+notes    = "F's owner: docs/design/deadline-all-the-way-down.html section 04. It used to publish the unqualified sentence an edit near the start of a large file does not re-chunk everything after it, which F's own measurement showed false on periodic content; the page now states the measured bound and F's RFC 0062's theorem beside it. The subsystem is the chunker; F's RFC 0061 is the decision, F's RFC 0062 the reversal of its forecast, F's RFC 0064 the scope of the flat clause, F's RFC 0058 the second object kind. The rex crates are kernel/blob and host/bench."
+
+[workload]
+path     = "host/bench"   # F's bench/src/bin/rechunk.rs; the twin is host/bench
+seeds    = 2
+mixtures = 5
+pairs    = 32
+edits    = 1280
+notes    = "Two workloads, and which row comes from which is the whole of why there are two. The bench writes 4096 bytes at a drawn offset into an 8 MiB and a 128 MiB object, on both object kinds, over five iterated mixtures and two seeds — 1280 edits — and it is where the write path, the extent kind and the object-size comparison live. The chunker test inserts a drawn run into a drawn 2-to-4 MB object over eight seeds and four mixtures — 32 pairs — and is where the resynchronisation and deduplication rows live, because those need a pair of streams. Four content mixtures iterated rather than drawn: uniform, zero-filled, periodic below the target, and concatenations. The periodic-below-minimum mixture is owed by name — with the drawn period printed beside every number, because a bounded cost at a 48 KiB period means one thing and at a 4 KiB period means another. What no run observes until the objects component exists: a re-chunk driven by a client's write over the objects ring, which is why the claim stayed pending after the denominator arrived."
+
+[metrics]
+primary   = "bytes_rechunked_per_edit_chunked_large"
+secondary = [
+  "bytes_rechunked_per_edit_chunked_small",
+  "bytes_rehashed_per_edit_chunked_large",
+  "bytes_rehashed_per_edit_chunked_small",
+  "bytes_rechunked_per_edit_starved_small",
+  "bytes_rechunked_per_edit_starved_large",
+  "bytes_rehashed_per_edit_starved_small",
+  "bytes_rehashed_per_edit_starved_large",
+  "bytes_rechunked_per_edit_near_starved_small",
+  "bytes_rechunked_per_edit_near_starved_large",
+  "rechunk_edits_clear_of_a_starved_run_small",
+  "rechunk_edits_clear_of_a_starved_run_large",
+  "rechunk_edits_near_a_starved_run_small",
+  "rechunk_edits_near_a_starved_run_large",
+  "rechunk_edits_exceeding_the_second_clause",
+  "bytes_rechunked_per_edit_extent_small",
+  "bytes_rechunked_per_edit_extent_large",
+  "bytes_rehashed_per_edit_extent_small",
+  "bytes_rehashed_per_edit_extent_large",
+  "bytes_rechunked_per_edit_extent_straddling",
+  "pieces_touched_max",
+  "resync_bytes_max",
+  "resync_pairs_within_the_published_bound",
+  "resync_pairs_where_the_allowance_exceeds_the_object",
+  "dedup_pairs_with_a_non_zero_requirement",
+  "resync_pairs_unstarved_missing_the_tight_clause",
+  "resync_pairs_unstarved",
+  "resync_pairs_starved_periodic",
+  "resync_pairs_starved_zero_filled",
+  "application_bytes_written_at_the_ring",
+  "entries_answered_at_the_ring",
+  "object_bytes_small",
+  "object_bytes_large",
+  "write_bytes",
+  "writes_per_object",
+]
+
+[threshold]
+bytes_rechunked_per_edit_chunked_large  = { max = 786432 }
+bytes_rechunked_per_edit_chunked_small  = { max = 786432 }
+bytes_rehashed_per_edit_chunked_large   = { max = 786432 }
+bytes_rehashed_per_edit_chunked_small   = { max = 786432 }
+resync_bytes_max                        = { max = 524288 }
+rechunk_edits_clear_of_a_starved_run_small = { min = 64 }
+rechunk_edits_clear_of_a_starved_run_large = { min = 64 }
+rechunk_edits_exceeding_the_second_clause = { max = 0 }
+application_bytes_written_at_the_ring   = { min = 5324800, max = 5324800 }
+entries_answered_at_the_ring            = { min = 1300, max = 1300 }
+resync_pairs_within_the_published_bound = { min = 32 }
+resync_pairs_where_the_allowance_exceeds_the_object = { min = 8, max = 28 }
+resync_pairs_unstarved_missing_the_tight_clause = { max = 0 }
+resync_pairs_unstarved                  = { min = 4 }
+resync_pairs_starved_periodic           = { max = 7 }
+resync_pairs_starved_zero_filled        = { min = 8, max = 8 }
+dedup_pairs_with_a_non_zero_requirement = { min = 4 }
+bytes_rechunked_per_edit_extent_small   = { max = 2097152 }
+bytes_rechunked_per_edit_extent_large   = { max = 2097152 }
+bytes_rehashed_per_edit_extent_small    = { max = 2097152 }
+bytes_rehashed_per_edit_extent_large    = { max = 2097152 }
+pieces_touched_max                      = { max = 2 }
+object_bytes_small                      = { min = 8388608 }
+object_bytes_large                      = { min = 134217728 }
+write_bytes                             = { min = 4096, max = 4096 }
+writes_per_object                       = { min = 64 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. F's note said plainly that this claim does not need that machine: every metric is a count of bytes the chunker scanned or hashed, taken by the workload itself, and it gates on an ordinary machine the way claim 0005 does. The class's specification is F's claims/runner-class-A.md; rex's note is records/claims/runner-class-A.md."
+
+[reproduce]
+command = "rx claim bytes-rechunked-per-byte"
+
+[diagnosis]
+resync_pairs_starved_periodic_above_7 = "the mask has drifted and nobody noticed what it does to short periods, which is a regression F documented happening once already. At eight of eight the chunked kind has stopped serving periodic content altogether. The diagnosis is not that a better rule exists: a period below the minimum is starved under every boundary rule this design permits, and the repair is the second object kind, not a chunker change — the only knob that moves the class is the minimum itself, which is a superblock field that decides every object hash ever written"
+resync_pairs_unstarved_below_4 = "the positive control has gone, and with it the meaning of the two rows above it: both are conditioned on the edit being outside a starved run, so a run in which everything is starved asserts nothing while reporting green. Look first at the generator, then at the mask"
+bytes_rechunked_per_edit_above_786432 = "the bound is failing as a bound on the content it is stated over, and there is no clause left to move it into. Read the per-edit line the bench prints beside the violation: it names the edit, the region rescanned and the widest candidate gap crossed. What is not a repair is widening this row: the number a violation reports is a fact about one drawn candidate gap, and a threshold set from the measurement is red again the first time a wider gap appears"
+rechunk_edits_exceeding_the_second_clause_above_0 = "the second clause is wrong, which is a larger finding than a red flat row and lands in the same command. A violation says the two sequences do not agree by the starved run's end plus one chunk, and then the bound has no clause that holds. Look at the forced-cut suppression first: the clause rests on a forced cut being taken at exactly the maximum from the previous boundary in both streams once the run ends"
+rechunk_edits_clear_of_a_starved_run_below_64 = "the scope has eaten the sample and the rows above it are green over nothing. The first suspect is the generator; the second is the mask width, which sets candidate density and therefore how often a minimum-sized gap appears — the floor is derived from gaps being geometric, so a mask change invalidates the derivation before it invalidates the count"
+large_and_small_disagree = "the number scales with the object, which is the failure the two rows exist to separate. That is phase-lock: two cut orbits with identical spacing and different phase. Reproduce with the chunker test and read which clause carried each pair before concluding anything about the store"
+resync_pairs_where_the_allowance_exceeds_the_object_above_28 = "the bound is being asserted on a sample smaller than the positive control allows. Below 8 is the opposite event and a worse one — zero-filled content has acquired a candidate, which is the register's fixed point hitting the mask, and every object hash ever written has changed"
+dedup_pairs_with_a_non_zero_requirement_below_4 = "the deduplication property is passing on a draw it asserts nothing about. What it is not evidence of is a deduplication regression: a starved pair deduplicating nothing is the theorem holding"
+zero_filled_row_missing = "the workload stopped drawing the zero-filled mixture, and the starved case has gone back to being a number averaged into an aggregate"

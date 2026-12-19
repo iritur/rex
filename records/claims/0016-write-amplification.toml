@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0016-write-amplification.toml, taken at F's
+# commit 773b4f4e (2026-10-04). The statement, the metrics, the thresholds and
+# the diagnosis are F's, including F's measured numbers inside the statement —
+# they are F's evidence and are kept as citation, not as rex's result. F's
+# status was "pending"; rex's is "pending" (records/claims/README.md).
+name       = "write-amplification"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E2"               # F's milestone, kept for the citation
+
+statement  = """
+The store writes at most 1.5 device bytes per application byte, and at most
+what a tuned Linux filesystem writes on the identical zoned device.
+**Measured at the modelled boundary, and that is not the boundary above.**
+F's cycle test published 64 objects of 128 to 192 KiB into a modelled zoned
+device of 20 data zones, one generation in eight pinned, with the collector
+held; then collected to quiescence with the client idle; then counted. From
+seed 1:
+  application bytes submitted        10 558 873
+  device bytes, fill phase           10 676 224     1.0111 per application byte
+  device bytes, collect phase         1 293 824     0.1225 per application byte
+  device bytes, total                11 970 048     1.1336 per application byte
+    of which ZONE_APPEND             11 969 536
+    of which positioned WRITE               512
+  zones reset by the collector               10     of 20 data zones
+  ZONE_FINISH entries                        11
+  ZONE_RESET entries                         10
+  FLUSH entries                             138
+  collector steps                         2 637
+  operations ahead of an urgent read          1
+The decomposition is the part worth arguing with. The fill term is 1.0111
+rather than 1.0 because a record is padded to the 512-byte logical block, which
+is the whole of the overhead the format costs at rest. The copy-forward term is
+0.1225 against the 0.33 that `f/(1 − f)` predicts at a live fraction of 0.25,
+because the sweep takes the *least* live zone available rather than one at the
+threshold, so the mean live fraction of a swept zone is well under the quarter
+the constant admits — F's RFC 0059 fixes the ceiling and the ranking decides
+where under it a run lands. The root records are 512 bytes in total, which
+rounds to nothing here and would not on a workload that published sixty objects
+one at a time.
+**What that run was evidence for, and what it was not.** It was evidence that a
+full cycle happens: 10 of 20 data zones were reset, 1 293 824 bytes were copied
+forward, 9 kept generations were read back and verified after collection, and a
+publish spanning two zones survived a 78-step cycle taken while it was open. It
+was evidence that the ratio's shape is what the design says. It was **not**
+`device_bytes_per_app_byte` as this claim finally defines it, because nothing
+there is counted by a device: the zoned memory is a model, and a model cannot
+report the writes a real device does that nobody asked for. That number is owed
+by the boot.
+The baseline half — the ratio against a tuned Linux filesystem — has a
+directory in F's tree and still had no number, and the gap between those two
+facts was F's own open result. F's zoned baseline directory is f2fs in zoned
+mode with its victim policy, its overprovision ratio, its writeback and its
+forbidden mount options as data; the device it runs on as data; and — the part
+with no sibling in the unzoned directory — the workload as data, because this
+claim compares two mappings under a load and a load has more dials than any
+tuning knob.
+**No number was taken against it and none may be invented for it.** A ratio
+needs a numerator rex cannot produce and a denominator this environment cannot
+run. A comparison against an untuned or an imagined Linux would be worse than
+this empty row: an empty row is a debt, and a wrong row is evidence.
+"""
+
+[baseline]
+# F's configuration: its claims/baselines/linux-6.x-tuned-zoned directory —
+# f2fs in zoned mode with the workload as data. Not copied; see README.
+system  = "linux-6.x-tuned-zoned"
+notes   = "f2fs in zoned mode, cost-benefit victim selection, 20 percent overprovision, writeback held as long as the kernel will hold it, and fsync_mode=strict, barriers on and compression off as fairness constraints that cost the baseline rather than tuning that helps it. The device is configuration in the same directory — 48 zones of 64 MiB, four of them conventional, a 4096-byte logical block — because on the identical device is the whole of what this claim compares. The absolute row is falsifiable without a peer — 1.5 is derived from the live fraction as 1.0 for the data plus 0.33 of copy-forward plus padding and root records, totalling 1.39 with the rest as margin — and the ratio row is not falsifiable at all without one."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0016"
+notes    = "F's owner: docs/design/deadline-all-the-way-down.html section 04, where the zoned mapping and its copy-forward are argued. The subsystem is the zone store: the map for the fill, the collector for the sweep and its ranking, the device boundary for the counting. F's RFC 0059 fixes the live fraction and the three invariants; F's RFC 0060 is the barrier sequence the flush count is a count of. The rex crate is kernel/zone."
+
+[workload]
+path    = "kernel/zone"   # F's zone/tests/cycle.rs; the twin is kernel/zone
+objects = 64
+seeds   = 1
+notes   = "Phased, and the phasing is load-bearing rather than convenient: fill zones with the collector held; collect to quiescence with the client idle; count. Copy-forward bytes depend on the live fraction at the moment each zone is swept, so a collector running concurrently with a client makes this number a function of the interleaving between two components rather than of seed and commit. One seed and one object count are the defaults; a longer run is a different draw rather than a different measurement."
+
+[metrics]
+primary   = "device_bytes_per_app_byte"
+secondary = [
+  "ratio_vs_baseline",
+  "modelled_device_bytes_per_app_byte",
+  "modelled_fill_bytes_per_app_byte",
+  "modelled_copy_forward_bytes_per_app_byte",
+  "zones_reset",
+  "data_zones",
+  "zone_finish_entries",
+  "zone_reset_entries",
+  "flush_entries",
+  "collector_operations_ahead_of_hard_read",
+]
+
+[threshold]
+device_bytes_per_app_byte               = { max = 1.5 }
+ratio_vs_baseline                       = { max = 1.0 }
+modelled_device_bytes_per_app_byte      = { max = 1.5 }
+zones_reset                             = { min = 1 }
+collector_operations_ahead_of_hard_read = { min = 1, max = 1 }
+
+[hardware]
+runner   = "runner-class-A"
+emulated = true
+notes    = "Inherited. The modelled rows do not need this machine and do not pretend to: every one of them is a count of bytes the mapping asked the device for, taken by the workload itself. The runner is named because every claim names one with a specification beside it, and because the ratio row will need a machine the day a real device is the counter."
+
+[reproduce]
+command = "rx claim write-amplification"
+
+[diagnosis]
+modelled_ratio_above_1_5  = "the copy-forward term has moved, and the first place to look is the sweep's ranking rather than the live-fraction constant. A ratio at the ceiling with the constant unchanged means the sweep is taking zones it should not have — read zones-reset beside it"
+fill_term_above_1_05      = "record padding, and it is arithmetic rather than a defect: a record is padded to the logical block, so the term is one plus the padding share. Above 1.05 either the block grew or the records shrank, and the second is the interesting one — a fill of many small objects pays padding per object"
+zones_reset_at_zero       = "the run collected nothing and proved nothing, which the workload already refuses. If it is ever seen green with a zero here, the refusal itself has been removed, and that is the finding"
+ratio_vs_baseline_above_1_0 = "the store wrote more than a tuned f2fs did on the same device, and the first move is not into the mapping. Read the baseline's configuration and ask which of its dials the two halves were run with differently, because every one of them moves this ratio further than any mapping decision does: the overprovision is the same on both sides or the ratio measures the gift; durability is per object on both sides or the baseline is being measured making a weaker promise"
+ratio_vs_baseline_far_below_1_0 = "not a pass, and this is the row that will be reported as one. A ratio far below one against a log-structured filesystem doing the same work is more likely to mean the two halves did not do the same work: check that the baseline's collector ran at all and that both sides' bytes were read from the same counter at the same moment"
+collector_operations_ahead_above_1 = "the third invariant is broken and a deadline-class read is queued behind more than one collector operation. The queue holds the bound and claim 0012's in-flight number is where it comes from; the two move together or the invariant is asserting a number nothing else believes. Below 1 is the opposite event and is not a pass: it means the urgent read never arrived while a collector operation was in flight"

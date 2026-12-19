@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+load(":crates_test.bzl", "crates_test_suite")
+
+# The build's own rules. Logic that is not about declaring a build action
+# lives in Go under tools/rx, not here.
+exports_files(
+    [
+        "crates.bzl",
+        "lint.bzl",
+        "system.bzl",
+        "tests.bzl",
+    ],
+    visibility = ["//visibility:public"],
+)
+
+# Every refusal of crates.bzl, shown refusing. `bazel test //tools/bazel:all`.
+crates_test_suite()

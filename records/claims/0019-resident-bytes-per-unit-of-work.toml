@@ -1,0 +1,100 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# Inherited from F: its claims/0019-resident-bytes-per-unit-of-work.toml,
+# taken at F's commit 773b4f4e (2026-10-04). The statement, the metrics, the
+# thresholds and the diagnosis are F's, including F's measured figures inside
+# the statement — F's evidence, kept as citation. F's status was "pending"
+# (waiting on a boot and a state tree); rex's is "pending" for the prior
+# reason that nothing of rex is built (records/claims/README.md).
+name       = "resident-bytes-per-unit-of-work"
+status     = "pending"          # pending | tracked | gating
+milestone  = "E2"               # F's milestone, kept for the citation
+
+statement  = """
+Reading a byte costs one resident byte — the caller's own buffer — and nothing
+else. The component holds nothing across a read, and the mount is priced rather
+than assumed free.
+F's run — 256 reads delivering 4 096 000 application bytes over a modelled
+zoned device — measured:
+  resident_bytes_per_read_byte (system)          1.000000
+  held_bytes_per_read_byte (this component)      0.000000
+  mount_bytes_per_read_byte                      0.004562
+  component held, peak                                  0 bytes
+  mount payload (index map + store map)            18 688 bytes
+  the provocation: the system figure then        1.001000
+**The three are three different questions and the design answers them
+differently.** *System* is the caller's registered buffers, which is the memory
+the bytes were asked to be put in and is the one the spec's threshold is about.
+*Held* is what the component keeps for itself across a read, and it is zero
+because the read path decodes the header in the caller's buffer and hashes the
+content there — there is nothing to hold. *Mount* is the resident cost of the
+index's in-memory map and the store's hash-to-block map, amortised over the
+work: claim 0024 records that a query reads no device block *because* those
+maps exist, calls that a true sentence with an unpriced denominator, and names
+this claim as the one that prices it. 18 688 bytes is the price, stated as
+payload bytes rather than as pages, and it is an understatement of the resident
+cost rather than a guess at it — a page-granular figure needs a frame state
+tree to read and there is not one.
+**The zero and the one are both provoked before they are published.** A read
+done the way a page cache would do it moves the system figure to 1.001000 and
+the held figure off zero, in the same run: a residency figure that cannot move
+is not a measurement, and the ratio is what it is because nothing is held
+rather than because nothing could be.
+**Why this is `pending`.** Two boundaries, both named rather than left to be
+inferred. The count is taken at a modelled device boundary and not across the
+block ring in a boot, for claim 0022's reason. And the spec defines this number
+as *resident pages of the component per N reads, read from the frame's state
+tree*; it was read from the component's own accounting instead, because no
+component published a subtree yet. Pages are what an operating system charges
+and payload bytes are what the run can count, so the published figure is the
+smaller of the two readings and says so. What makes this gate is the boot and
+the state tree, and the number will move upward when it arrives.
+"""
+
+[baseline]
+system  = "none"
+notes   = "The provocation is the baseline: a read done the way a page cache would do it — into memory the component owns, then on into the caller's buffer — moves the system figure, and the direction is the whole of the comparison. A tuned Linux filesystem's resident footprint on the same read answers a different question: it measures how much of a page cache the kernel chose to keep, which is a policy, against a design that has none. What is here instead is the alternative design, measured on the same bytes in the same run."
+
+[owner]
+document = "records/claims/OWNERS.md"
+section  = "0019"
+notes    = "F's owner: docs/design/deadline-all-the-way-down.html section 04, where the read path is argued and where the absence of a page cache is the design being priced. The subsystem is the objects component; the index's in-memory map and the store's hash-to-block map are what the mount figure prices. Claim 0024 named this one as its missing denominator. The rex crate is user/objects."
+
+[workload]
+path        = "user/objects"   # F's user/objects/tests/reads.rs; the twin is user/objects
+reads       = 256
+blob_bytes  = 16000
+block_bytes = 4096
+notes       = "One workload and two claims: copies-per-read counts the bytes that crossed, and this counts what is resident while it happens. Per unit of work is why the read count is stated with the number: a residency divided by the work it was held against is meaningless without the work. The mount figure is a function of this workload's 256 entries, so it amortises differently on a store with a million — that is the number a reader should attack, and claim 0024's break-even is the same trade counted in device blocks instead of bytes."
+
+[metrics]
+primary   = "resident_bytes_per_read_byte_micro"
+secondary = [
+  "held_bytes_per_read_byte_micro",
+  "mount_bytes_per_read_byte_micro",
+  "mount_payload_bytes",
+  "application_bytes_delivered",
+  "reads_completed",
+  "resident_bytes_per_read_byte_micro_provoked",
+]
+
+[threshold]
+resident_bytes_per_read_byte_micro          = { max = 1000000 }
+held_bytes_per_read_byte_micro              = { min = 0, max = 0 }
+mount_bytes_per_read_byte_micro             = { max = 50000 }
+application_bytes_delivered                 = { min = 4096000, max = 4096000 }
+reads_completed                             = { min = 256, max = 256 }
+resident_bytes_per_read_byte_micro_provoked = { min = 1000001 }
+
+[hardware]
+runner = "runner-class-A"
+notes  = "Inherited. This claim does not need that machine: a byte count is the same number on a fast host and a slow one, the workload reads no clock, and it would gate on an ordinary machine the way claim 0005 does. What keeps it pending is a boundary rather than a machine."
+
+[reproduce]
+command = "rx claim resident-bytes-per-unit-of-work"
+
+[diagnosis]
+resident_above_one_million = "more than one byte is resident per byte delivered, which is the second copy this design exists to refuse — and at 2.0 it is a page cache by another name. Read the held figure first: if it moved, the component started holding what it read; if it did not, the extra residency is in the registered set itself"
+held_above_zero            = "the component is holding memory across a read. It is not necessarily a correctness failure and it is certainly a design change: the whole argument for decoding the header in the caller's buffer is that there is nothing left to hold. Check for a staging buffer added to decode or verify with"
+mount_above_the_ceiling    = "the mount got more expensive per byte of work, and the client that pays most for it is the one that reads a little and leaves. Read the payload beside it: an entry format that grew a field, a log that stopped being compacted at mount, or a map that started holding what it used to compute"
+provoked_not_above_the_figure = "the residency figure did not move when the component deliberately held a block, so the number above is a constant and not a measurement. That invalidates this claim rather than reporting a worse number — look at the accounting before anything else"

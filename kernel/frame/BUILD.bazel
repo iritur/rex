@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"""The twin of F's `kernel` (`f-kernel`): `//kernel/frame:rx_kernel`, the frame."""
+
+load("//tools/bazel:crates.bzl", "rx_library")
+
+# Its edges are F's own (`kernel/Cargo.toml`), and `rx_library` checks each at
+# load time (tools/bazel/crates.bzl): the frame links the components it routes
+# into being, for `routing` and never for `policy` (F's RFC 0008), and that is
+# kept as it is.
+#
+# The route is `entry` (port/map.toml), and it is the largest thing in the
+# port: 61,799 lines, 1,356 `unsafe` and 47 `asm!`. `arch/x86_64` is the trusted
+# entry layer and lives in `kernel/entry`, outside every verdict, registered in
+# `tools/policy/trusted.bzl`. Everything else is Rattle. F's crate is a binary
+# whose root is `src/main.rs`; this one is a library, because Rattle links a
+# program for a machine with an operating system and the kernel is not one
+# (RFC 0007). What `main.rs` did is split three ways on import: the boot path
+# to `kernel/entry`, the modules to `src/lib.rs`, and the rest, later, to a
+# bare target.
+#
+# Nothing in F or Rattle lets this build before the bare-metal route exists,
+# and the tree says so rather than pretending (docs/port/freestanding.md).
+rx_library(
+    name = "rx_kernel",
+    crate_edition = "2024",
+    deps = [
+        "//kernel/abi:rx_abi",
+        "//kernel/env:rx_env",
+        "//kernel/generation:rx_generation",
+        "//kernel/hash:rx_hash",
+        "//kernel/interface:rx_interface",
+        "//kernel/ring:rx_ring",
+        "//kernel/semantic:rx_semantic",
+        "//kernel/text:rx_text",
+        "//user/compositor:rx_compositor",
+        "//user/panel:rx_panel",
+        "//user/store:rx_store",
+        "//user/supervisor:rx_supervisor",
+        "//user/virtio_blk:rx_virtio_blk",
+        "//user/virtio_gpu:rx_virtio_gpu",
+        "//user/virtio_input:rx_virtio_input",
+        "//user/virtio_net:rx_virtio_net",
+    ],
+)

@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+"""The twin of F's `semantic` (`f-semantic`): `//kernel/semantic:rx_semantic`."""
+
+load("//tools/bazel:crates.bzl", "rx_library")
+
+# Its edges are F's own (`semantic/Cargo.toml` names `f-abi`, `f-interface`,
+# `f-scene` and `f-text`), and `rx_library` checks each at load time
+# (tools/bazel/crates.bzl). The route is `dialect` (port/map.toml): safe
+# `no_std` Rust, come across as Rust in Rattle's dialect, which proves memory
+# safety and asks for no contract.
+rx_library(
+    name = "rx_semantic",
+    crate_edition = "2024",
+    deps = [
+        "//kernel/abi:rx_abi",
+        "//kernel/interface:rx_interface",
+        "//kernel/scene:rx_scene",
+        "//kernel/text:rx_text",
+    ],
+)
