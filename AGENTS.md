@@ -205,3 +205,7 @@ Each of these was made in this tree, or caught just before it was made.
 - **A `.md` beside the RFCs that is not one.** `docs/rfc/README.md` is prose
   about the records; the loader skips that one name and nothing else, so a
   misnamed record is an error and not a silence.
+- **A commit chain that greps for a summary line instead of checking an exit
+  code.** This pushed a red gate twice on 2026-12-19/20: `grep -c FAILED`
+  exits 0 when it matches. Chains now run the gate and test its exit code
+  directly (`bazel test //... && git commit …`), never a grep of its output.

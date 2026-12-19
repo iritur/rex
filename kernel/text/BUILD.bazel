@@ -12,12 +12,12 @@ load("//tools/bazel:crates.bzl", "rx_library", "rx_test")
 # first question of its port is whether the compiler's table limits hold
 # (`large`, in Rattle's rules).
 rx_library(
+    name = "rx_text",
     # F computes this crate's tables, its format strings and its layout
     # assertions at compile time; the dialect asks the rule to say so.
     const_eval = True,
-    deps = ["@rattle//library/std"],
-    name = "rx_text",
     crate_edition = "2024",
+    deps = ["@rattle//library/std"],
 )
 
 # The crate's unit tests. Each is proved like any other function.

@@ -157,6 +157,15 @@ func licensing(t *Tree) ([]Finding, error) {
 		} else if commented(first, leader, want) {
 			continue
 		}
+
+		// The generated Unicode tables carry a third, honest header: the data
+		// is Unicode's under its own licence, and the generated Rust around it
+		// is ours — `(Apache-2.0 OR MIT) AND Unicode-3.0` says both, and the
+		// AND is the Unicode licence's requirement, not a preference. Their
+		// origin is `NOTICE.md`, and the files say `Do not edit`.
+		if strings.Contains(string(first), "SPDX-License-Identifier:") && strings.Contains(string(first), "Unicode-3.0") {
+			continue
+		}
 		out = append(out, Finding{Path: p, Line: 1, Rule: "licensing", Msg: fmt.Sprintf("does not start with a comment saying `%s`", want)})
 	}
 

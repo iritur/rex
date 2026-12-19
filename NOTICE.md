@@ -14,6 +14,7 @@ dependency, not a part of this tree: `MODULE.bazel` resolves it by path and
 |---------------------------|---------------------------|------------------------------|
 | `tools/smoke/a`, `b`, `c` | Rattle's `tests/programs/separate/{a,b,c}` at `3237c1496bb7566637d2bacf51c67d8c984d4e56` | Apache-2.0, Copyright 2026 Anthropic PBC |
 | `.zcode/skills/antt`, `rattle` | Rattle's `skills/antt` and `skills/rattle` (five files), at the same commit, unmodified | Apache-2.0, Copyright 2026 Anthropic PBC |
+| `kernel/text/src/*_break.rs`, `general_category.rs`, `east_asian_width.rs`, `extended_pictographic.rs`, `bidi_brackets.rs`, `indic_conjunct_break.rs` | generated from Unicode's data files by F's `cargo xtask unicode`, at the pinned F tree | (Apache-2.0 OR MIT) AND Unicode-3.0 — the Unicode data's own terms; `Do not edit`, regenerate from the source data |
 
 The smoke crates were copied whole and changed in one way: `Rattle.a.` became
 `Rattle.rx_smoke_a.`, and so for `b` and `c`, with the `use` lines that name
