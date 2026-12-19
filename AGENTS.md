@@ -171,7 +171,13 @@ wrong call, 3 blocked because something the stage needs is not there.
 4. Close what you finished in `TODO.md`: `[x]` and a line under `*exit:*` that
    says what was observed. Move a twin's `status` in `port/map.toml` when it
    has moved.
-5. Say what was verified and what was not, in those words.
+5. **Commit and push what is logically finished, without waiting to be
+   asked.** This is the owner's standing instruction: when a unit of work is
+   done and the gate is green, it goes to the repository at once — one commit
+   per unit, subject in the project's voice, the task or RFC named in the
+   body. Never push a tree the gate has not passed; never sit on a finished
+   unit.
+6. Say what was verified and what was not, in those words.
 
 ## Common mistakes
 

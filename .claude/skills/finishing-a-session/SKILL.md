@@ -1,12 +1,18 @@
 ---
 name: finishing-a-session
-description: What to run before calling a session done — gazelle, the gate, the lint, the task's exit, the map. Use at the end of any working session, and before asking for review.
+description: What to run before calling a session done — gazelle, the gate, the lint, the task's exit, the map, and the commit and push that follow a green gate. Use at the end of any working session, and whenever a unit of work becomes logically finished.
 ---
 
 # Finishing a session
 
 A session ends when the tree says what the session did, in the places that
-outlive the session. In order:
+outlive the session — and the tree only says it in the repository. A unit of
+work that is **logically finished** (its step below is done, the gate is
+green) is committed and pushed **at once, without waiting to be asked**: this
+is the owner's standing instruction, not a step a session may skip. Small,
+honest commits — one per finished unit, message in the project's voice, the
+task or RFC named in the body — are how the history stays reviewable.
+In order:
 
 ## 1. `bazel run //:gazelle` — if a Go package was added
 
@@ -49,3 +55,13 @@ out where things are; a stale map is a map nobody trusts.
 The last thing a session writes, wherever it reports: what it ran, and what it
 did not. An unverified claim presented as verified is the one finding that
 stops a reviewer reading the rest (`REVIEW.md`).
+
+## 7. Commit and push — the gate's green is the permission
+
+When a unit of work is logically finished and step 2 is green, commit and
+push immediately. Never stage or send a tree the gate has not passed; never
+sit on a finished unit waiting for a prompt. One commit per unit, subject in
+the project's voice (what is now true that was not), body naming the task
+(`X3-B02`) or RFC, `--force-with-lease` only to re-sign one's own unpushed
+commits. The push is what starts the gate on the runner; a red there is read
+like any other red — in the check that owns it.

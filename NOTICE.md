@@ -13,6 +13,7 @@ dependency, not a part of this tree: `MODULE.bazel` resolves it by path and
 | what                      | where                     | licence                      |
 |---------------------------|---------------------------|------------------------------|
 | `tools/smoke/a`, `b`, `c` | Rattle's `tests/programs/separate/{a,b,c}` at `3237c1496bb7566637d2bacf51c67d8c984d4e56` | Apache-2.0, Copyright 2026 Anthropic PBC |
+| `.zcode/skills/antt`, `rattle` | Rattle's `skills/antt` and `skills/rattle` (five files), at the same commit, unmodified | Apache-2.0, Copyright 2026 Anthropic PBC |
 
 The smoke crates were copied whole and changed in one way: `Rattle.a.` became
 `Rattle.rx_smoke_a.`, and so for `b` and `c`, with the `use` lines that name
