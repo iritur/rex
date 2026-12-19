@@ -2440,7 +2440,7 @@ mod tests {
     /// crate, so what is observable is asserted instead — that the sentences
     /// this file rests on are still in the file that decided them.
     const RFC_0083: &str = include_str!(
-        "testdata/0083-a-vocabulary-version-is-negotiated-and-an-unknown-role-is-not-representable.md"
+        "testdata/0083-vocabulary-version.md"
     );
 
     /// How many roles this parser will hold before it gives up.
