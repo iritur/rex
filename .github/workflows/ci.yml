@@ -45,23 +45,26 @@ jobs:
         uses: actions/checkout@v7
 
       # The language, at the commit tools/toolchain/pin.toml names. MODULE.bazel
-      # resolves the rattle module by path at ../rattle/rattle, a sibling of
-      # this checkout, so the checkout has to be beside it and not inside it.
-      # The action places a sibling only reliably under the workspace, so it is
-      # fetched inside and moved out: two steps, so a moved checkout is visible
-      # in the log rather than guessed at. `rx doctor` makes the same check on
-      # a developer machine; here the checkout step is the check — a wrong ref
-      # fails before Bazel runs.
+      # resolves the rattle module by path at ../rattle/rattle, and `rattle/`
+      # is a directory inside Rattle's repository — its git root holds the
+      # module one level down, beside x86-model. So the checkout becomes the
+      # git root at ../rattle, and the module then sits at ../rattle/rattle,
+      # which is the path the override names. The action places a directory
+      # outside the workspace only by moving it, so it is fetched inside and
+      # moved out: two steps, so a moved checkout is visible in the log rather
+      # than guessed at. `rx doctor` makes the same check on a developer
+      # machine; here the checkout step is the check — a wrong ref fails
+      # before Bazel runs.
       - name: rattle, at the commit the pin names
         uses: actions/checkout@v7
         with:
           repository: anthropics/rattle
           ref: 3237c1496bb7566637d2bacf51c67d8c984d4e56
           path: rattle-checkout
-      - name: move rattle beside this checkout
+      - name: move rattle beside this checkout, as the git root
         run: |
-          mkdir -p "$GITHUB_WORKSPACE/../rattle"
-          mv "$GITHUB_WORKSPACE/rattle-checkout" "$GITHUB_WORKSPACE/../rattle/rattle"
+          mv "$GITHUB_WORKSPACE/rattle-checkout" "$GITHUB_WORKSPACE/../rattle"
+          test -f "$GITHUB_WORKSPACE/../rattle/rattle/MODULE.bazel"
 
       # QEMU is a program of the machine, never fetched by the build: a build
       # that downloaded its own emulator would be measuring the emulator it
