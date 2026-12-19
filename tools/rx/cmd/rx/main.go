@@ -29,6 +29,7 @@ import (
 
 	"example.invalid/rex/tools/rx/internal/base"
 	"example.invalid/rex/tools/rx/internal/doctor"
+	"example.invalid/rex/tools/rx/internal/hooks"
 	"example.invalid/rex/tools/rx/internal/policy"
 	"example.invalid/rex/tools/rx/internal/port"
 	"example.invalid/rex/tools/rx/internal/registries"
@@ -80,14 +81,16 @@ func run(args []string, stdout, stderr io.Writer) int {
 	}
 	name, rest := args[0], args[1:]
 	command, ok := map[string]func([]string, io.Writer, io.Writer) int{
-		"help":    cmdHelp,
-		"lint":    cmdLint,
-		"todo":    cmdTodo,
-		"claims":  cmdClaims,
-		"claim":   cmdClaim,
-		"port":    cmdPort,
-		"doctor":  cmdDoctor,
-		"version": cmdVersion,
+		"help":             cmdHelp,
+		"lint":             cmdLint,
+		"todo":             cmdTodo,
+		"claims":           cmdClaims,
+		"claim":            cmdClaim,
+		"port":             cmdPort,
+		"doctor":           cmdDoctor,
+		"version":          cmdVersion,
+		"guard":            cmdGuard,
+		"licence-reminder": cmdLicenceReminder,
 	}[name]
 	if !ok {
 		fmt.Fprintf(stderr, "rx: `%s` is not a command. `rx help` lists them.\n", name)
@@ -724,4 +727,32 @@ func cmdDoctor(args []string, stdout, stderr io.Writer) int {
 	}[worst]
 	fmt.Fprintf(stdout, "\ndoctor: %s\n", verdict)
 	return worst
+}
+
+// ---- the hooks' two filters (X0-B11) ----------------------------------------
+
+// cmdGuard is .claude/settings.json's PreToolUse filter: the event on stdin,
+// exit 2 with the reason on stderr when the edit is of a protected path,
+// exit 0 otherwise. It fails open, and it is not in the help: a session does
+// not call it, a hook does.
+func cmdGuard(args []string, stdout, stderr io.Writer) int {
+	stdin, err := io.ReadAll(os.Stdin)
+	if err != nil {
+		return 0
+	}
+	return hooks.Guard(stdin)
+}
+
+// cmdLicenceReminder is the PostToolUse filter: a one-line reminder when a
+// written source file lacks its licence line, silence otherwise, always
+// exit 0 — PostToolUse cannot deny, and `rx lint licensing` is the check.
+func cmdLicenceReminder(args []string, stdout, stderr io.Writer) int {
+	stdin, err := io.ReadAll(os.Stdin)
+	if err != nil {
+		return 0
+	}
+	if line := hooks.LicenceReminder(stdin); line != "" {
+		fmt.Fprintln(stderr, line)
+	}
+	return 0
 }

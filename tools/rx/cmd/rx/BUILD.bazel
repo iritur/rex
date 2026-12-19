@@ -11,6 +11,7 @@ go_library(
     deps = [
         "//tools/rx/internal/base",
         "//tools/rx/internal/doctor",
+        "//tools/rx/internal/hooks",
         "//tools/rx/internal/policy",
         "//tools/rx/internal/port",
         "//tools/rx/internal/registries",

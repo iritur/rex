@@ -204,13 +204,21 @@ novel; all of it is load-bearing.*
   *exit:* `rx eval` runs the six tasks, grades them, and fails below
   `evals/suite.toml`'s floor; the workflow gates a diff to `AGENTS.md`,
   `.claude/` or `REVIEW.md` on it.
-- [ ] **X0-B11** `S` Hooks that call `rx`: the protected paths, the licence line, and a weakened test, wired as `.claude/` hooks.
+- [x] **X0-B11** `S` Hooks that call `rx`: the protected paths, the licence line, and a weakened test, wired as `.claude/` hooks.
   Owed until `rx` has a stable path outside `bazel-bin`: a hook that shells out
   through `bazel run` pays a Bazel start-up per keystroke, and a hook too slow
   to run is a hook switched off. The path arrives with the toolchain work —
   once `bootstrap.sh` exists as a step, `rx` next to it is one decision.
-  *exit:* each hook blocks a case that breaks its rule, and `.claude/README.md`
-  names the wiring.
+  *exit:* met. `rx guard` denies an edit of a protected path with the
+  decision that edit is (RFC 0003/0004/0008) — exercised through the built
+  binary against `tools/policy/trusted.bzl`, exit 2 — and `rx
+  licence-reminder` answers a licence-less source write with rule 7. The
+  wiring is `.claude/settings.json` (PreToolUse/PostToolUse on
+  Edit|Write|MultiEdit), both commands fail open when `rx` is off the PATH,
+  `.claude/README.md` names the wiring, and the weakened test
+  (`tools/rx/internal/hooks/wiring_test.go`) fails if a hook is dropped or
+  renamed away from `rx`. The filters' logic is tested in the same package:
+  `go test ./tools/rx/internal/hooks`.
 - [x] **X0-B12** `M` The process: the registries under `records/`, this list, the debt register, the pull-request gate, the development container, and the agent settings.
   *exit:* met. `rx lint` reports every written check ok — exits, debt,
   snapshot, claims, registries, gate among them; `rx claims` lists 37

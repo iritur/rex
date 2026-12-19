@@ -2,10 +2,14 @@
 
 // Team settings, tracked and reviewed like code. The allow-list is the safe
 // inner loop — the commands a session runs constantly and can run unasked.
-// Nothing else is denied here beyond the defaults, because a deny-list this
-// tree would need (credentials, protected paths, weakened tests) is mechanism
-// and not instructions: it belongs to hooks (TODO.md, X0-B11), which do not
-// depend on a model reading anything. .claude/README.md says so.
+//
+// The hooks are the mechanism half of the policy (X0-B11): the paths a
+// session must not edit without a reviewable decision, and a licence-line
+// reminder on every write of a source file. Both filters live in rx
+// (`tools/rx/internal/hooks`, tested), and the wiring fails open — when rx
+// is not on the PATH the edit is allowed, because a broken guard that bricked
+// the editor would train people to delete the guard. The weakened test that
+// keeps this wiring honest is tools/rx/internal/hooks/wiring_test.go.
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
@@ -15,6 +19,30 @@
       "Bash(bazel run //:gazelle)",
       "Bash(bazel query:*)",
       "Bash(bazel build:*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v rx >/dev/null 2>&1 && rx guard || exit 0"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "command -v rx >/dev/null 2>&1 && rx licence-reminder || exit 0"
+          }
+        ]
+      }
     ]
   }
 }

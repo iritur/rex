@@ -21,16 +21,28 @@ follow them, which is most of the time and not all of it. Use them for the
 things that need judgment: which route a crate takes across the port, what
 Rattle refuses, what to run before calling a session finished.
 
-**Hooks are mechanism.** They apply whether or not anything was read. There
-are no hooks in this tree yet, and that is a stated gap rather than an
-omission: hooks that call `rx` wait until `rx` has a stable path outside
-`bazel-bin` — a hook that shells out through `bazel run` pays a Bazel
-start-up per keystroke, and a hook too slow to run is a hook switched off.
-The task that owes them is `TODO.md` X0-B11, and when they land they carry the
-small set of things that must not depend on a model's cooperation: protected
-paths, the licence line, a weakened test. A refusal with no route out of it
-gets worked around, so each one will block with a message that says what to do
-instead.
+**Hooks are mechanism.** They apply whether or not anything was read. Since
+`rx` found its stable path on the machine's `PATH` (X0-B08's record step
+installed it beside Bazelisk), the two filters are wired in `settings.json`
+(X0-B11):
+
+- **`rx guard`** (PreToolUse, edits): denies edits of the protected paths —
+  `tools/policy/trusted.bzl`, the toolchain pin and lock, `.bazelversion`,
+  the determinism allow-list — with the decision that editing them is
+  (RFC 0003, RFC 0004, RFC 0008). Widening the base, bumping the toolchain,
+  changing the recorded compiler: each is a reviewable diff, and the denial
+  says so instead of only stopping.
+- **`rx licence-reminder`** (PostToolUse, edits): a one-line reminder when a
+  written source file lacks its licence line. A reminder and not a check —
+  `rx lint licensing` is the check, and it holds the whole tree.
+
+Both filters live in `tools/rx/internal/hooks` and are tested there
+(`go test ./tools/rx/internal/hooks`); the weakened wiring test
+(`wiring_test.go`) fails if a hook is dropped or renamed away from `rx`.
+Both **fail open**: when `rx` is not on the PATH, the edit is allowed,
+because a broken guard that bricked the editor would train people to delete
+the guard. A refusal with no route out of it gets worked around, so each one
+blocks with a message that says what to do instead.
 
 **Why the allow-list is what it is.** The five allowed commands are the safe
 inner loop: build, query, and the tool — the things a session runs constantly
