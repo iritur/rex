@@ -171,15 +171,20 @@ novel; all of it is load-bearing.*
   licensing prefix match, `ram_gib` unread in the pin), each fixed in its
   check. `go test ./tools/rx/internal/policy` and
   `bazel test //tools/rx/internal/policy:all` pass.
-- [~] **X0-B08** `L` The Rattle compiler exists on a machine of this project and is recorded: `bootstrap.sh` has run in the pinned checkout, `rx doctor` reports the compiler present at the pinned commit, and `rx doctor --record` has written `tools/toolchain/rattle.lock`.
-  **Owed, not dropped.** No machine of this project has a Rattle compiler, and
-  the one machine this project runs on is below the bootstrap's own
-  requirement — see `docs/TECHNICAL-DEBT.md`, both rows. The build takes four
-  to six hours on twelve cores with 32 GiB, and starting it here is the
-  owner's call, not a session's (AGENTS.md rule 11). Every clause is kept
-  where every other sentence owed to that machine is kept.
-  *exit:* `rx doctor` reports the compiler ok at the pinned commit and the
-  lock is written.
+- [x] **X0-B08** `L` The Rattle compiler exists on a machine of this project and is recorded: `bootstrap.sh` has run in the pinned checkout, `rx doctor` reports the compiler present at the pinned commit, and `rx doctor --record` has written `tools/toolchain/rattle.lock`.
+  **Owed, not dropped** — and then paid, on 2026-12-19, by the owner's choice
+  to run it here (AGENTS.md rule 11). The machine stayed below the stated
+  need the whole way: 4 cores against 12, 15.5 GiB against 32, a 32 GiB disk
+  swapfile armed and never touched. Ten hours, exit 0, and the fixed point
+  held: stages 4 and 5 are equal byte for byte. The debt rows in
+  `docs/TECHNICAL-DEBT.md` say what this does not buy — the claims runner
+  machines, and the second architecture.
+  *exit:* met. `bootstrap.sh` exited 0 in the pinned checkout;
+  "Stages 4 and 5 are equal. The compiler is build/rattle"; SHA-256
+  `f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0` at the
+  pinned commit, written to `tools/toolchain/rattle.lock` by
+  `rx doctor --record`; `rx doctor` reports every row ok and says this
+  machine can build what the tree holds today.
 - [ ] **X0-B09** `S` The toolchain's proof: `bazel test //tools/smoke:smoke` passes — Rattle's own three test crates, unchanged but for their names, built and proved by this tree's build.
   The first thing to build after the bootstrap and the last thing to blame: if
   it does not prove here, the fault is the toolchain's and not in a proof

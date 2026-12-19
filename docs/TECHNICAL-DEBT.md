@@ -41,6 +41,11 @@ rule 11 says so and this register is why.
 the compiler present at the pinned commit, then `rx doctor --record` so every
 number and proof afterwards names the compiler by the sum of its bytes.
 
+**Paid, 2026-12-19**, on this machine, by the owner's choice: `bootstrap.sh`
+exited 0 in ten hours; stages 4 and 5 are equal byte for byte; SHA-256
+`f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0` is in
+`tools/toolchain/rattle.lock`. The row stays as the record of what was owed.
+
 ### 2. This machine is below the bootstrap's own requirement
 
 Task: `X0-B08` (the same clause, on this machine's terms).
@@ -54,6 +59,11 @@ register already knew.
 
 **Who could pay it:** the owner, by starting it anyway and accepting the risk,
 or on another machine.
+
+**Paid, 2026-12-19**, the same run: the machine stayed below the stated need
+the whole way — 4 threads, 15.5 GiB, a 32 GiB disk swapfile armed and never
+touched — and the fixed point held anyway. The row's warning stays for the
+next machine.
 
 **What paying it is:** a completed bootstrap on this hardware, recorded in the
 lock with the same standing as any other.
