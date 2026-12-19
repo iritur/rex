@@ -59,7 +59,7 @@ status = "skeleton"
 f      = "interface"
 rex    = ["rx_interface"]
 route  = "dialect"
-status = "skeleton"
+status = "builds"
 
 [[crate]]
 f      = "scene"
@@ -77,7 +77,7 @@ status = "skeleton"
 f      = "text"
 rex    = ["rx_text"]
 route  = "dialect"
-status = "skeleton"
+status = "builds"
 
 [[crate]]
 f      = "input"

@@ -2,13 +2,23 @@
 
 """The twin of F's `interface` (`f-interface`): `//kernel/interface:rx_interface`."""
 
-load("//tools/bazel:crates.bzl", "rx_library")
+load("//tools/bazel:crates.bzl", "rx_library", "rx_test")
 
 # Its edges are F's own (`interface/Cargo.toml` names no crate of F), and
 # `rx_library` checks each at load time (tools/bazel/crates.bzl). The route is
 # `dialect` (port/map.toml): safe `no_std` Rust, come across as Rust in
 # Rattle's dialect, which proves memory safety and asks for no contract.
 rx_library(
+    # F computes this crate's tables, its format strings and its layout
+    # assertions at compile time; the dialect asks the rule to say so.
+    const_eval = True,
+    deps = ["@rattle//library/std"],
     name = "rx_interface",
     crate_edition = "2024",
+)
+
+# The crate's unit tests. Each is proved like any other function.
+rx_test(
+    name = "rx_interface_test",
+    crate = ":rx_interface",
 )
