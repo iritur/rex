@@ -437,8 +437,20 @@ func cmdPort(args []string, stdout, stderr io.Writer) int {
 		return usage
 	}
 	f := newFlags("port "+args[0], stderr)
-	write := f.fs.Bool("write", false, "write: import F's sources into a twin")
-	if code := f.parse(args[1:]); code >= 0 {
+
+	// `-write` is taken out of the arguments wherever it stands, because the
+	// documented form puts it after the crate's name and the flag package
+	// stops at the first positional argument.
+	write := false
+	rest := make([]string, 0, len(args))
+	for _, a := range args[1:] {
+		if a == "-write" || a == "--write" {
+			write = true
+			continue
+		}
+		rest = append(rest, a)
+	}
+	if code := f.parse(rest); code >= 0 {
 		return code
 	}
 	repo, err := f.repo()
@@ -549,7 +561,7 @@ func cmdPort(args []string, stdout, stderr io.Writer) int {
 		for _, file := range plan {
 			fmt.Fprintf(stdout, "%-8s %s\n", fileState(file), file.To)
 		}
-		if !*write {
+		if !write {
 			fmt.Fprintf(stdout, "\n%d files would be brought in. -write does it; nothing that differs is overwritten.\n", len(plan))
 			return pass
 		}

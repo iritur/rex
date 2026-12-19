@@ -17,7 +17,7 @@ note   = "one asm! in src/door.rs: the syscall instruction"
 f      = "env"
 rex    = ["rx_env"]
 route  = "dialect"
-status = "skeleton"
+status = "builds"
 
 [[crate]]
 f      = "ring"
