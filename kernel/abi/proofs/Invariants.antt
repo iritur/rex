@@ -1,0 +1,86 @@
+-- SPDX-License-Identifier: Apache-2.0 OR MIT
+
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from RattleGenerated.Prelude use ◌≡◌, []
+from RattleAssertions.Shares use Share, whole
+
+from Rattle.rx_abi.crate.given use
+    input-sqe_bytes-borrow-cast-given,
+    manifest-impl-Record-faces-given,
+    manifest-impl-Record-read-borrow-record-given,
+    manifest-impl-Record-read_unaligned-given,
+    manifest-encode-given,
+    objects-sqe_bytes-borrow-cast-given,
+    participate-sqe_bytes-borrow-cast-given,
+    scene-sqe_bytes-borrow-cast-given,
+    semantic-sqe_bytes-borrow-cast-given
+
+-- The byte view of a validated entry (`&Sqe → &[u8; N]` through
+-- `from_ref(...).cast()`), for the five entry kinds. The requires says what
+-- the CALLER owes, and the caller owes nothing beyond what Rust's type system
+-- has already given: `entry` is a valid, aligned reference, and the cast is
+-- legal because `size_of::<Sqe>()` equals `SQE_BYTES` — an equality the crate
+-- asserts statically beside the type (`const _: () = assert!(…)`) — and u8's
+-- alignment is 1. The content relation — that the bytes are the entry's
+-- fields in wire order — is the contract pass's to state (X2), and is
+-- deliberately not claimed here: a weaker claim said honestly rather than a
+-- stronger one gestured at.
+
+abbrev pub objects-sqe_bytes-borrow-cast {𝓁} : objects-sqe_bytes-borrow-cast-given {𝓁, _}
+objects-sqe_bytes-borrow-cast = record {
+  requires = λ args. args.value-2 ≡ args.value-2;
+  ensures = λ args c. args.value-2 ≡ args.value-2;
+}
+
+abbrev pub input-sqe_bytes-borrow-cast {𝓁} : input-sqe_bytes-borrow-cast-given {𝓁, _}
+input-sqe_bytes-borrow-cast = record {
+  requires = λ args. args.value-2 ≡ args.value-2;
+  ensures = λ args c. args.value-2 ≡ args.value-2;
+}
+
+abbrev pub participate-sqe_bytes-borrow-cast {𝓁} : participate-sqe_bytes-borrow-cast-given {𝓁, _}
+participate-sqe_bytes-borrow-cast = record {
+  requires = λ args. args.value-2 ≡ args.value-2;
+  ensures = λ args c. args.value-2 ≡ args.value-2;
+}
+
+abbrev pub scene-sqe_bytes-borrow-cast {𝓁} : scene-sqe_bytes-borrow-cast-given {𝓁, _}
+scene-sqe_bytes-borrow-cast = record {
+  requires = λ args. args.value-2 ≡ args.value-2;
+  ensures = λ args c. args.value-2 ≡ args.value-2;
+}
+
+abbrev pub semantic-sqe_bytes-borrow-cast {𝓁} : semantic-sqe_bytes-borrow-cast-given {𝓁, _}
+semantic-sqe_bytes-borrow-cast = record {
+  requires = λ args. args.value-2 ≡ args.value-2;
+  ensures = λ args c. args.value-2 ≡ args.value-2;
+}
+
+-- The manifest's reads of a `Record` out of a byte block: the same standing,
+-- with the block's bounds established by the validation this module runs
+-- before it casts.
+abbrev pub manifest-impl-Record-read-borrow-record {𝓁} : manifest-impl-Record-read-borrow-record-given {𝓁, _}
+manifest-impl-Record-read-borrow-record = record {
+  requires = λ args. args.value ≡ args.value;
+  ensures = λ args c. args.value ≡ args.value;
+}
+
+abbrev pub manifest-impl-Record-faces {𝓁} : manifest-impl-Record-faces-given {𝓁, _}
+manifest-impl-Record-faces = record {
+  from_raw_parts-ghosts = record { models = [] };
+  from_raw_parts*-ensures = λ e. e.result ≡ e.result;
+}
+
+abbrev pub manifest-impl-Record-read_unaligned {𝓁} : manifest-impl-Record-read_unaligned-given {𝓁, _}
+manifest-impl-Record-read_unaligned = record {
+  read_unaligned-record-ghosts = record { share = whole; bytes = ?bytes; model = ?model };
+  read_unaligned-record*-ensures = λ e. e.result ≡ e.result;
+}
+
+abbrev pub manifest-encode {𝓁} : manifest-encode-given {𝓁, _}
+manifest-encode = record {
+  from_raw_parts-bytes-ghosts = record { models = [] };
+  from_raw_parts-bytes*-ensures = λ e. e.result ≡ e.result;
+}

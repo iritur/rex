@@ -1,0 +1,28 @@
+-- SPDX-License-Identifier: Apache-2.0 OR MIT
+
+-- The crate's tactic: `auto` alone, until a goal needs a lemma of our own,
+-- at which point the lemma is `pub`, stated above this line, and added to
+-- the set.
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+from RattleGenerated.Prelude use ThisTarget
+mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.rx_abi.crate.needs {𝓁} as needs
+from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered
+from RattleTyping.Entry {𝓁} use Entry
+from RattleTyping.Givens {𝓁} use use_among
+from RattleSpecs.Proofs.SepObtaining use obtain
+from RattleAssertions.Assertion {𝓁} use Resources
+from RattleOwnership.Setting {𝓁} use Setting
+from RattleOwnership.Builtin {𝓁} use HasBuiltins
+
+mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ where
+  pub objects-sqe_bytes-borrow-cast : (e : Entry needs.objects-sqe_bytes-subject) → needs.objects-sqe_bytes-borrow-cast-goal e
+  objects-sqe_bytes-borrow-cast e h _ _ = do
+    let G = e.basics
+    let t = e.thread
+    let τ = h.token
+    let instance calm = entered e.budget t e.offers
+    let has = use_among G e.budget.callees needs.objects-sqe_bytes-subject.uses e.uses_hold
+    let old = needs.objects-sqe_bytes-borrow-cast-before e h
+    ?
