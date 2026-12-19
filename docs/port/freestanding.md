@@ -106,6 +106,11 @@ free of everything the Linux target provides.
 The link is stated and proved: what the entry layer does to the machine is in
 the logic, and the trusted base shrinks to what the logic still cannot say.
 
+The statement is made in `x86-model`, the model that runs unmodified Linux
+from reset on four processors with every state proved reachable
+(`x86-model/x86-examples/` in Rattle's tree) — which is what makes it a claim
+about the machine and not only about a formalism.
+
 Its exit is a verdict on an image. Until then the entry layer is trusted, and
 `docs/THREAT-MODEL.md` says so.
 
