@@ -11,10 +11,13 @@ property, every claim — and, where Rattle can, proved rather than checked.
 
 Read this before anything else on the page.
 
-**No Rattle compiler exists on any machine of this project, and no line of rex
-has been compiled.** The twenty-seven crates are slots: a BUILD file with F's
-own dependency edges and a placeholder `src/lib.rs`. What exists, and what is
-verified by `bazel test //...`, is everything around the code:
+**A Rattle compiler exists on the development machine — recorded by the sum
+of its bytes in `tools/toolchain/rattle.lock` — and the toolchain's proof is
+in: Rattle's own three test crates are built and proved by this tree's build.**
+The twenty-seven crates are slots: a BUILD file with F's own dependency edges
+and a placeholder `src/lib.rs`. No line of rex's operating system has been
+compiled yet. What exists, and what is verified by `bazel test //...`, is
+everything around the code:
 
 - the **build**: a Bazel module that resolves Rattle's own by path and pins it
   by commit (`MODULE.bazel`, `tools/toolchain/pin.toml`);
@@ -88,13 +91,13 @@ the kernel does not boot from Rattle code until the first bare-metal step, and
 ## What comes next
 
 `TODO.md` is the work, as a dependency graph. `rx todo` says what is available
-now. The first task is the one everything waits on and nobody can do for you:
+now. The toolchain is in place and proved — the next milestone is the first
+twin of F building in Rattle's dialect:
 
 ```
-cd ~/rattle/rattle && ./bootstrap.sh     # four to six hours; 12 cores, 32 GiB
-bazel run //tools/rx/cmd/rx -- doctor    # says whether this machine can
-bazel run //tools/rx/cmd/rx -- doctor --record
-bazel test //tools/smoke:smoke           # the toolchain's proof, before any port
+bazel run //tools/rx/cmd/rx -- port scan env     # what the port must carry
+bazel run //tools/rx/cmd/rx -- port import env -write
+bazel build //kernel/env:rx_env                  # the first rex crate to compile
 ```
 
 ## Reading order

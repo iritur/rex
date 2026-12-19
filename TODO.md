@@ -185,11 +185,16 @@ novel; all of it is load-bearing.*
   pinned commit, written to `tools/toolchain/rattle.lock` by
   `rx doctor --record`; `rx doctor` reports every row ok and says this
   machine can build what the tree holds today.
-- [ ] **X0-B09** `S` The toolchain's proof: `bazel test //tools/smoke:smoke` passes — Rattle's own three test crates, unchanged but for their names, built and proved by this tree's build.
+- [x] **X0-B09** `S` The toolchain's proof: `bazel test //tools/smoke:smoke` passes — Rattle's own three test crates, unchanged but for their names, built and proved by this tree's build.
   The first thing to build after the bootstrap and the last thing to blame: if
   it does not prove here, the fault is the toolchain's and not in a proof
   anybody wrote here.
-  *exit:* the smoke suite passes on the machine that ran the bootstrap.
+  *exit:* met. The smoke suite passes on the machine that ran the bootstrap:
+  22 minutes of Bazel proving `@rattle//library/{core,alloc,std}` through this
+  tree's rules, then the three crates built, proved and run — the program
+  ended with status 42, the verdict `result ≡ 42` observed as an exit code.
+  Nothing of rex is compiled yet; what is proved is the toolchain underneath
+  it.
   *needs:* X0-B08
 - [ ] **X0-B10** `M` The eval runner: the tasks in `records/evals/` run and grade their verdict tokens, and the gate on agent-configuration diffs runs the suite.
   The tasks exist and the runner does not; a suite nobody can run is a policy

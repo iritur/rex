@@ -14,15 +14,17 @@ backend. `rx` is rex's short form and the name of its tool.
 Read this paragraph before doing anything, because it is the state of the
 tree:
 
-**No Rattle compiler exists on any machine of this project, and no line of
-rex has been compiled.** The twenty-seven crates under `kernel/`, `user/` and
-`host/` are slots: a BUILD file with F's own dependency edges, and a
-`src/lib.rs` that is a doc comment marked `rex:skeleton`. What exists and is
-verified is everything *around* the code: the build, the rules that hold the
-code to its policy, the tool that reads the tree, and the tests that prove
-each of those can fail. The compiler is built by `bootstrap.sh` in Rattle's
-own folder and takes four to six hours on twelve cores with 32 GiB. Nothing
-in this tree says the kernel boots, because it does not (RFC 0007).
+**A Rattle compiler exists on the development machine, recorded by the sum of
+its bytes in `tools/toolchain/rattle.lock`, and the toolchain's proof is in:
+Rattle's own three test crates are built and proved by this tree's build
+(`bazel test //tools/smoke:smoke`, X0-B09).** The twenty-seven crates under
+`kernel/`, `user/` and `host/` are still slots: a BUILD file with F's own
+dependency edges, and a `src/lib.rs` that is a doc comment marked
+`rex:skeleton`. No line of rex's operating system has been compiled yet —
+what is verified is everything *around* the code: the build, the rules that
+hold the code to its policy, the tool that reads the tree, and the tests that
+prove each of those can fail. Nothing in this tree says the kernel boots,
+because it does not (RFC 0007).
 
 ## The layout
 

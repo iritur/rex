@@ -1,12 +1,13 @@
 # Testing status: what exists, and what does not, today
 
 This page is the state of the tree, so that the plan (`TODO.md`) is never
-mistaken for it. It was written on 2026-12-19, and every command named here
-was run on the development machine that day; when reality moves, this page
-moves with it (A-01).
+mistaken for it. It was written on 2026-12-19 and moved the same night, when
+the compiler landed; every command named here was run on the development
+machine that day; when reality moves, this page moves with it (A-01).
 
-Read this first: **no Rattle compiler exists on any machine of this project,
-and no line of rex has been compiled.** The twenty-seven crates under
+Read this first: **a Rattle compiler exists on the development machine,
+recorded by the sum of its bytes, and the toolchain's proof is in. No line of
+rex's operating system has been compiled.** The twenty-seven crates under
 `kernel/`, `user/` and `host/` are slots. What is tested is everything around
 the code, and this page says exactly how far that reaches.
 
@@ -20,8 +21,8 @@ the code, and this page says exactly how far that reaches.
 | The build graph | **Loads** | `bazel query //...` loads with no errors over the 27 slots |
 | The map from F | **Reads** | `rx port map` — 28 rows, no gap other than twins not yet built |
 | The entry layer's seed | **Boots** | `bazel test //kernel/entry:all` — `boot` passes uncached; QEMU runs an ELF32 image with a Multiboot 1 header, the serial log holds `rex entry: ok`, and the exit device ends the machine with 33. The harness was shown able to fail: a probe image ending with 35 against an expectation of 33 failed, with the serial log in the failure output |
-| The Rattle smoke test | **Owed, and out of the gate** | `bazel test //tools/smoke:smoke` — not run; it needs the compiler. Every target under `tools/smoke` carries `manual`, and `bazel test` builds only its tests' closures (`.bazelrc`, `--build_tests_only`), so the gate never reaches them. Two earlier sentences this page could have told wrongly: the tag alone did not keep the wildcard out — `bazel test //...` builds every target a pattern matches, and the wildcard reached the three smoke *libraries* and, past them, every crate slot; and scoping the build, not the tags, is what lets a named smoke test fail honestly on the missing compiler and nothing else |
-| The crates themselves | **Slots, and out of the gate for the same reason** | `bazel build //kernel/abi:rx_abi` — fails on the missing compiler, as every crate slot does; the gate cannot reach them, because `--build_tests_only` scopes it to the tests, and none of the tests is a crate |
+| The toolchain | **Proved** | `bootstrap.sh` exited 0 in ten hours on this machine, below the stated need throughout; stages 4 and 5 are equal byte for byte; the sum is in `tools/toolchain/rattle.lock` (X0-B08). `bazel test //tools/smoke:smoke` passes: 22 minutes proving `@rattle//library/{core,alloc,std}` through this tree's rules, then Rattle's three crates built, proved and run to exit 42 (X0-B09) |
+| The crates themselves | **Slots, and out of the gate for the same reason** | `bazel build //kernel/abi:rx_abi` — fails inside Rattle's own proving of the slots' sources: the slots hold no code yet, and what the build asks for first is the Rattle library, which now proves fine. The gate cannot reach the crates, because `--build_tests_only` scopes it to the tests, and none of the tests is a crate; the first crate to compile is the first task of X1 |
 
 ## What `bazel test //...` means here, and what it does not
 
@@ -54,13 +55,13 @@ over a workload that does not exist is green for the worst reason
 
 ## The machine
 
-`rx doctor` exits 3 on this machine, correctly. Its rows: Bazel and QEMU and
-the C compiler are present; the Rattle compiler is missing and blocks every
-crate; the Rust nightly is missing and blocks the bootstrap's stage 0; the
-machine has 4 cores where the bootstrap asks for 12 and 15.5 GiB where it asks
-for 32, which is a warning and not a refusal. The full table is one command
-away and is not reproduced here, because a copy of it would be two places for
-one truth.
+`rx doctor` exits 0 on this machine since the bootstrap: every row ok. The
+bootstrap ran below the stated need throughout — 4 threads against 12, 15.5
+GiB against 32, a 32 GiB disk swapfile armed and never touched — and the
+warning rows stay warnings, because the next machine that runs a bootstrap
+or a full claims re-run is a different arithmetic. The full table is one
+command away and is not reproduced here, because a copy of it would be two
+places for one truth.
 
 ## What holds this page to the registry
 
