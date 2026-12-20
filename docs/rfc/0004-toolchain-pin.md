@@ -1,6 +1,6 @@
 # RFC 0004: One file pins the toolchain, and `rx doctor` holds the machine to it
 
-- Status: draft
+- Status: accepted
 - Date: 2026-12-19
 - Affects: `tools/toolchain/pin.toml`, `tools/toolchain/rattle.lock`,
   `.bazelversion`, `MODULE.bazel`, `rx doctor`, `RELEASING.md`
@@ -62,3 +62,8 @@ sum, the bootstrap becomes optional, and the RAM and cores rows go.
 The day Bazel can fetch the compiler itself as a repository with a checksum,
 `pin.toml`'s Rattle section is a comment and the rule about bumps stays: the
 version is still part of every number.
+
+**Read 2026-12-20, after the first bootstrap on this project's own machine:**
+ten hours, below the stated need throughout, exit 0, stages 4 and 5 equal —
+and the lock is what made the result trustworthy rather than anecdotal: one
+sum, written by `rx doctor --record`, naming every proof since.
