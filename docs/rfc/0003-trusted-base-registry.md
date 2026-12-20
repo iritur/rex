@@ -1,6 +1,6 @@
 # RFC 0003: The trusted base is a registry, and every rule reads it
 
-- Status: draft
+- Status: accepted
 - Date: 2026-12-19
 - Affects: `tools/policy/trusted.bzl`, `tools/bazel/crates.bzl`,
   `kernel/entry/`, `rx lint frame`, `docs/THREAT-MODEL.md`
@@ -19,6 +19,12 @@ To widen the base is an RFC. It is never a diff to the file alone.
 
 Today the base is one package, `//kernel/entry`, and it lists no axiom and no
 foreign crate.
+
+**Read 2026-12-20, after abi came across:** the registry worked as designed —
+`abi`'s theorem refuses its raw-pointer statements, and the escape hatches
+(`proved = False`, `unproved`) stayed closed outside the base, exactly as
+this record's rules say. The first owed proofs are the base's own boundary
+arriving early.
 
 ## Context
 
