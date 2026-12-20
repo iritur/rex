@@ -2,7 +2,7 @@
 
 """The twin of F's `index` (`f-index`): `//kernel/index:rx_index`."""
 
-load("//tools/bazel:crates.bzl", "rx_library")
+load("//tools/bazel:crates.bzl", "rx_library", "rx_test")
 
 # Its edges are F's own (`index/Cargo.toml` names `f-abi` and `f-blob`), and
 # `rx_library` checks each at load time (tools/bazel/crates.bzl). The route is
@@ -20,4 +20,12 @@ rx_library(
         "//kernel/blob:rx_blob",
         "@rattle//library/std",
     ],
+)
+
+# The crate's unit tests. Each is proved like any other function — and this row
+# is also what puts the crate's theorem in `bazel test //...`, as every crate
+# across before this one's was.
+rx_test(
+    name = "rx_index_test",
+    crate = ":rx_index",
 )
