@@ -22,15 +22,16 @@ from std.Option use none
 from RattleSep.Statements.Effects {𝓁} use addressing_part
 from RattleSep.Statements.Copies {𝓁} use converting, past_copies
 from RattleSep.Statements.Steps {𝓁} use assigning, deciding, returning, typing
+from RattleSep.Statements.Rules {𝓁} use frame_of
 from RattleContracts.Steps {𝓁, 𝓁} use leaving
 from RattleSep.Statements.Scalars use as_non_null, as_raw
-from RattleSep.Places.Typing use is_non_null
+from RattleSep.Places.Typing use is_non_null, non_null_typed
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSep.Obtaining use learn
 from RattleAssertions.Assertion {𝓁} use Resources
 from RattleOwnership.Setting {𝓁} use Setting, the_declarations, the_machine, the_notes
 from RattleOwnership.Builtin {𝓁} use HasBuiltins
-from RattleOwnership.Values use first_value, pointer_of, raw_pointer_type
+from RattleOwnership.Values use HasType, first_value, non_null_type, pointer_of, raw_pointer_type
 from RattleTypes.Builtin.Shared {𝓁} use ref_out
 from RattleTyping.Givens {𝓁} use use_among
 from RattleLanguage.Value use ptr
@@ -41,7 +42,7 @@ from RattleTypes.Observing use observed_possible
 from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
 from native.Bool use eqb
 from RattleGenerated.Prelude use false
-from std.Path use ap, subst, sym, ◌≡◌, refl
+from std.Path use ap, subst, subst⁻¹, sym, ◌≡◌, refl
 
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃the-string-String-read : string-String-read-Hidden {𝓁}⦄ where
   -- The whole proof the theorem cites (`<fn>-by_hand`, the
@@ -52,6 +53,7 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃the-string-
   -- function owes no goals beside it — the Entry-style scripts and goal
   -- answers the first attempt grew are gone with it.
   pub objects-sqe_bytes-by_hand : goals.objects-sqe_bytes
+  unfolding frame_of
   objects-sqe_bytes-by_hand G B g uses met _ =
     implementing_plain src.objects-sqe_bytes [] contracts.objects-sqe_bytes-contract none B g
       (known_by G B.callees goals.objects-sqe_bytes-uses uses) refl refl
@@ -65,25 +67,22 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃the-string-
         let has = use_among G B.callees goals.objects-sqe_bytes-uses uses
         have [ "pre" ] [ "arguments", "_", "clause" ] itself
         have [ "arguments" ] [ "reference", "_" ] itself
-        -- The deref's non-null obligation: local 0's frame type after the
-        -- naming is `non_null`, and a value of that type is a pointer whose
-        -- address is above zero.
-        typing 0 refl (λ typed0. do
-          naming_pointer 0 refl as_raw
-          -- The cast to the byte view: the copy between the two pointer types.
-          converting {x = 2} {y = 3} {c = raw_pointer_type} {d = raw_pointer_type}
-            {v = ptr (pointer_of (first_value a.values))} refl (λ t. t) refl
-          addressing_part {x = 1} {place = deref (copy 2) (generic 3)} refl refl
-            (as_non_null {v = ptr (pointer_of (first_value a.values))}
-              (subst (λ w. 0 < (pointer_of w).address)
-                (is_non_null {v = ptr (pointer_of (first_value a.values))} typed0).1
-                (is_non_null {v = ptr (pointer_of (first_value a.values))} typed0).2)
-              (as_raw typed0))
-          returning refl
-          -- The post is the clauses' own there-and-back: the bytes_at star the
-          -- entry carried in is the one the view carries out, because nothing
-          -- in the body writes through the pointer.
-          leaving [ "clause" ] refl (choosing _ (ptr (pointer_of (first_value a.values))) itself))
+        naming_pointer {c = non_null_type} {v = first_value a.values} 0 refl as_raw
+        -- The deref's non-null obligation: the latest-touched local is local
+        -- 0 itself, whose frame entry the naming left at `non_null` — a value
+        -- of that type is a pointer whose address is above zero.
+        typed0 ← typing_latest refl
+        let found = is_non_null typed0
+        -- The cast to the byte view: the copy between the two pointer types.
+        converting {x = 2} {y = 3} {c = raw_pointer_type} {d = raw_pointer_type}
+          {v = first_value a.values} refl (λ t. t) refl
+        addressing_part {x = 1} {p = found.0} refl refl
+          (non_null_typed found.0 found.2 found.3)
+        returning refl
+        -- The post is the clauses' own there-and-back: the bytes_at star the
+        -- entry carried in is the one the view carries out, because nothing
+        -- in the body writes through the pointer.
+        leaving [ "clause" ] refl (choosing _ (ptr (pointer_of (first_value a.values))) itself)
 
 -- The route the next session continues from, so the work is not guessed at
 -- again: the five casts move to .rt files with a requires* clause stating
