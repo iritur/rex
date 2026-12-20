@@ -351,11 +351,14 @@ One verdict replaces both checkers; the proof is the build.*
   through a contract: a `requires*` the caller supplies, or an `impl Owns`
   on the type. (3) In the image nothing inside a component can supply it,
   since the frame maps the region before the component's first instruction,
-  so the honest source is the frame's own theorem (`X4`). The decision is
-  which of those each of the four types takes, and what rex then claims about
-  a driver's device accesses.
+  so the honest source is the frame's own theorem (`X4`). The same question
+  holds `abi`'s `state_words.rs` — the reader and writer over the state
+  tree's words — out of that crate's build, so the answer covers two crates.
+  The decision is which of those each of the four types takes, and what rex
+  then claims about a driver's device accesses.
   *exit:* an RFC under `docs/rfc/` accepted, saying for each of the four types
-  what it owns in the logic and where its caller gets that; whether a device
+  and for the state tree's words what it owns in the logic and where its
+  caller gets that; whether a device
   window is modelled as bytes and, if it is, in what words the claim is
   limited; and `X2-B03` re-sized from it, its seventeen blocks and thirty goal
   sets counted per route before another proof is written.
