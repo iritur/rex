@@ -70,19 +70,24 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃the-string-
         have [ "arguments" ] [ "reference", "_" ] itself
         -- Local 0, before any naming, is typed at the reference's concrete —
         -- which is the non_null scalar. is_non_null on it gives the pointer,
-        -- the address bound, and the in-space bound in one term.
-        typed0 ← typing_latest
-          {A = as_parameters ((goal_contract contracts.objects-sqe_bytes-contract none B g).arguments g)
-            (λ i. i) (goal_contract contracts.objects-sqe_bytes-contract none B g).parameters}
-          refl
+        -- the equation, the address bound, and the in-space bound; the tuple
+        -- binder takes the four apart so no projection ever stands in a term.
+        typed0 ← typing_latest refl
         let found = is_non_null {v = first_value a.values} typed0
         naming_pointer 0 refl as_raw
         -- The cast to the byte view: the copy between the two pointer types.
         converting {x = 2} {y = 3} {c = raw_pointer_type} {d = raw_pointer_type}
           {v = first_value a.values} refl (λ t. t) refl
-        addressing_part {x = 1} {p = found.0} refl refl
-          (as_non_null {v = ptr found.0} found.2
-            (subst⁻¹ (λ w. HasType raw_pointer_type w) found.1 (as_raw typed0)))
+        typed2 ← typing_latest refl
+        addressing_part {x = 1} {p = pointer_of (first_value a.values)} refl refl
+          (as_non_null {v = first_value a.values}
+            (subst⁻¹ (λ w. 0 < (pointer_of w).address) (sym found.1) found.2)
+            typed2)
+        returning refl
+        -- The post is the clauses' own there-and-back: the bytes_at star the
+        -- entry carried in is the one the view carries out, because nothing
+        -- in the body writes through the pointer.
+        leaving [ "clause" ] refl (choosing _ (ptr (pointer_of (first_value a.values))) itself)
 
 -- The route the next session continues from, so the work is not guessed at
 -- again: the five casts move to .rt files with a requires* clause stating
