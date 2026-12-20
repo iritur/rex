@@ -29,6 +29,7 @@ import (
 
 	"example.invalid/rex/tools/rx/internal/base"
 	"example.invalid/rex/tools/rx/internal/doctor"
+	"example.invalid/rex/tools/rx/internal/evals"
 	"example.invalid/rex/tools/rx/internal/hooks"
 	"example.invalid/rex/tools/rx/internal/policy"
 	"example.invalid/rex/tools/rx/internal/port"
@@ -89,6 +90,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		"port":             cmdPort,
 		"doctor":           cmdDoctor,
 		"version":          cmdVersion,
+		"eval":             cmdEval,
 		"guard":            cmdGuard,
 		"licence-reminder": cmdLicenceReminder,
 	}[name]
@@ -755,4 +757,73 @@ func cmdLicenceReminder(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, line)
 	}
 	return 0
+}
+
+// ---- cmdEval: the agent-evaluation suite (X0-B10) ---------------------------
+
+func cmdEval(args []string, stdout, stderr io.Writer) int {
+	repo, err := base.Locate("")
+	if err != nil {
+		fmt.Fprintln(stderr, "rx eval:", err)
+		return blocked
+	}
+	suiteSrc, err := repo.Read("records/evals/suite.toml")
+	if err != nil {
+		fmt.Fprintln(stderr, "rx eval:", err)
+		return failed
+	}
+	suite, err := evals.LoadSuite(suiteSrc)
+	if err != nil {
+		fmt.Fprintln(stderr, "rx eval:", err)
+		return failed
+	}
+	driverSrc, driverErr := repo.Read("records/evals/driver.toml")
+	driver := evals.LoadDriver(driverSrc, driverErr)
+
+	taskFiles, err := repo.Files("records/evals/"+evals.TasksDir, ".toml")
+	if err != nil {
+		fmt.Fprintln(stderr, "rx eval:", err)
+		return failed
+	}
+	if len(taskFiles) == 0 {
+		fmt.Fprintln(stderr, "rx eval: no tasks under records/evals/tasks/")
+		return failed
+	}
+
+	// One driver process per task would re-pay its start-up; the suite's
+	// prompts go to one driver run each, in the tasks' order.
+	passed, ran := 0, 0
+	for _, file := range taskFiles {
+		name := strings.TrimSuffix(filepath.Base(file), ".toml")
+		src, err := repo.Read(file)
+		if err != nil {
+			fmt.Fprintln(stderr, "rx eval:", err)
+			return failed
+		}
+		task, err := evals.LoadTask(name, src)
+		if err != nil {
+			fmt.Fprintln(stderr, "rx eval:", err)
+			return failed
+		}
+		ran++
+		answer, err := evals.RunDriver(driver, task.Prompt)
+		if err != nil {
+			fmt.Fprintln(stderr, "rx eval:", err)
+			return blocked
+		}
+		verdict := "fail"
+		if evals.Grade(task, answer) {
+			verdict = "pass"
+			passed++
+		}
+		fmt.Fprintf(stdout, "%-46s %s\n", task.Name, verdict)
+	}
+
+	rate := float64(passed) / float64(ran)
+	fmt.Fprintf(stdout, "\neval: %d of %d passed (%.0f%%); the floor is %.0f%%\n", passed, ran, rate*100, suite.MinPassRate*100)
+	if rate < suite.MinPassRate {
+		fmt.Fprintln(stdout, "the suite is below its floor; the agent configuration changed something the tasks defend")
+		return failed
+	}
+	return pass
 }

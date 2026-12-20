@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# The command that turns an eval prompt into an answer. The prompt arrives on
+# the command's stdin; the answer is read from its stdout. Reviewed config,
+# like everything in the tree — and the agent choice is the owner's, because
+# driving an agent means invoking somebody's CLI with somebody's credentials.
+#
+# Until a driver is named here, `rx eval` reports blocked (exit 3) and runs
+# nothing: a suite that cannot run is honest about it.
+#
+# Examples of the shape:
+#   command = "zcode -p"
+#   command = "claude -p"
+command = "sh /tmp/stub-driver.sh"

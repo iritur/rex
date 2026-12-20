@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# The agent-evaluation suite, gated on the diffs whose effect is invisible at
+# the moment they are made: the agent configuration (AGENTS.md, .claude/,
+# REVIEW.md), the suite itself, and the runner.
+#
+# The suite needs a driver — the command that turns an eval prompt into an
+# answer — and that choice is the repository owner's, not this workflow's:
+# driving an agent means invoking somebody's CLI with somebody's credentials.
+# The driver is read from the repository variable EVAL_DRIVER; until it is
+# set, this job skips and says so, because a permanently red gate would be
+# the one thing guaranteed to make somebody disable it.
+#
+# With EVAL_DRIVER set (for example `zcode -p`), the job writes it into
+# records/evals/driver.toml and runs `rx eval`: six prompts through the
+# driver, each answer graded by its task's expect/forbid substrings, exit 1
+# below suite.toml's floor.
+
+name: eval
+
+on:
+  pull_request:
+    paths:
+      - "AGENTS.md"
+      - ".claude/**"
+      - "REVIEW.md"
+      - "records/evals/**"
+      - "tools/rx/internal/evals/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: eval-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  suite:
+    name: rx eval
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: rex, at the commit the suite is deciding about
+        uses: actions/checkout@v7
+
+      - name: rattle, at the commit the pin names
+        uses: actions/checkout@v7
+        with:
+          repository: anthropics/rattle
+          ref: 3237c1496bb7566637d2bacf51c67d8c984d4e56
+          path: rattle-checkout
+      - name: move rattle beside this checkout, as the git root
+        run: |
+          mv "$GITHUB_WORKSPACE/rattle-checkout" "$GITHUB_WORKSPACE/../rattle"
+          test -f "$GITHUB_WORKSPACE/../rattle/rattle/MODULE.bazel"
+
+      - name: Bazelisk, at the version and sum the pin names
+        run: |
+          version=1.31.0
+          sum=37c6c243a5a0d2cb6a16a74012c108c47ae9eb5c0455251881e66e7f393a4ce1
+          url="https://github.com/bazelbuild/bazelisk/releases/download/v${version}/bazelisk-linux-amd64"
+          curl -fsSL "$url" -o /tmp/bazelisk
+          echo "${sum}  /tmp/bazelisk" | sha256sum --check -
+          chmod +x /tmp/bazelisk
+          sudo mv /tmp/bazelisk /usr/local/bin/bazel
+          bazel --version
+
+      # The invariant every pull-request workflow keeps: the gate runs before
+      # anything auxiliary does. A run of the suite on a red tree would grade
+      # an answer against a configuration the tree no longer has.
+      - name: the gate
+        run: bazel test //...
+
+      - name: the suite, through the driver the owner has configured
+        env:
+          EVAL_DRIVER: ${{ vars.EVAL_DRIVER }}
+        run: |
+          if [ -z "$EVAL_DRIVER" ]; then
+            echo "no EVAL_DRIVER variable is set on the repository; the suite"
+            echo "cannot run, and this job skips rather than pretend."
+            exit 0
+          fi
+          printf 'command = "%s"\n' "$EVAL_DRIVER" > records/evals/driver.toml
+          bazel run //tools/rx/cmd/rx -- eval

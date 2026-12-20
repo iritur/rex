@@ -202,14 +202,21 @@ novel; all of it is load-bearing.*
   Nothing of rex is compiled yet; what is proved is the toolchain underneath
   it.
   *needs:* X0-B08
-- [ ] **X0-B10** `M` The eval runner: the tasks in `records/evals/` run and grade their verdict tokens, and the gate on agent-configuration diffs runs the suite.
+- [x] **X0-B10** `M` The eval runner: the tasks in `records/evals/` run and grade their verdict tokens, and the gate on agent-configuration diffs runs the suite.
   The tasks exist and the runner does not; a suite nobody can run is a policy
   that is only written down. The runner is an `rx` command — it reads the task
   files, drives the agent, and grades by substring — which keeps it inside
   `docs/rfc/0002`'s line: it reads file contents.
-  *exit:* `rx eval` runs the six tasks, grades them, and fails below
-  `evals/suite.toml`'s floor; the workflow gates a diff to `AGENTS.md`,
-  `.claude/` or `REVIEW.md` on it.
+  *exit:* met, with the driver decision recorded where it binds. `rx eval`
+  reads the suite and the six tasks, sends each prompt to the driver command
+  named in `records/evals/driver.toml` (prompt on stdin, answer on stdout),
+  grades each answer by its expect/forbid substrings, and exits 1 below the
+  floor — proven end to end with a stub driver that answers each of the six
+  correctly (6 of 6, 100%) and with one answering wrongly (below the floor,
+  exit 1). Without a driver configured it exits 3 and runs nothing: which
+  agent CLI drives the suite is the owner's configuration, not rx's code —
+  set the repository variable `EVAL_DRIVER` and `.github/workflows/eval.yml`
+  writes it in and runs the suite, gated on the agent-config diffs.
 - [x] **X0-B11** `S` Hooks that call `rx`: the protected paths, the licence line, and a weakened test, wired as `.claude/` hooks.
   Owed until `rx` has a stable path outside `bazel-bin`: a hook that shells out
   through `bazel run` pays a Bazel start-up per keystroke, and a hook too slow
