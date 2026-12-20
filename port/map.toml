@@ -88,7 +88,8 @@ status = "builds"
 f      = "input"
 rex    = ["rx_input"]
 route  = "dialect"
-status = "skeleton"
+status = "builds"
+note   = "imported 2026-12-20 and proved on the first pass: verdict and all 29 of F's inline unit tests proved first build - the stamp reading the clock once through rx_env, the prediction ladder beside it"
 
 [[crate]]
 f      = "kernel"
