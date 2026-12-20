@@ -9,8 +9,8 @@ that build is asked to carry, item by item, each naming its rex crate.
 
 F proved with Kani, over bounded models, in three crates: `kernel/proofs` (the
 capability properties, over `kernel/src/cap.rs` recompiled against stand-ins —
-its RFC 0053), `ring/proofs` (the shared-region sentence, over `f-ring` linked
-directly — its RFC 0057), and `abi/proofs` (the grant table). The harness
+F's RFC 0053), `ring/proofs` (the shared-region sentence, over `f-ring` linked
+directly — F's RFC 0057), and `abi/proofs` (the grant table). The harness
 names below are F's; the sentences are theirs stated once. Every item becomes
 a task or a contract before X2 closes; the disposition says which.
 
@@ -105,7 +105,7 @@ translation; any use a safe redesign removes shrinks the task, as abi's did.
 |---|---|---|
 | rx_text | The line-break, grapheme and bidi properties hold on the specification's own conformance files | F's `tests/*_conformance.rs`, referenced in the twin's docs; a task when the corpus reader crosses (`corpus.rs` carries the fixture format) |
 | rx_scene | A commit is atomic or it is nothing | the contract X1-B01's BUILD comment names as the first thing worth one, in `specs/` once the dialect builds — now it builds |
-| rx_semantic | The vocabulary is closed and stays closed: the projection's match carries no wildcard, and no two roles are said alike | carried by the self-reading tests today (RFC 0104's device); a contract on `emit::kind_of` where the fold needs it |
+| rx_semantic | The vocabulary is closed and stays closed: the projection's match carries no wildcard, and no two roles are said alike | carried by the self-reading tests today (F's RFC 0104's device); a contract on `emit::kind_of` where the fold needs it |
 | rx_input | The input path reads a clock exactly once, through `env` | `X2-B02`'s `lint-stamp`, owed until then |
 | rx_interface | No interface registers a callback (`R05`) | `X2-B02`'s `lint-callbacks`, owed |
 | all of X1 | Every public field states its unit, epoch and zero (`R03`) | `X2-B01`, `lint-units` |
