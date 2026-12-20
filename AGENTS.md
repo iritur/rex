@@ -17,14 +17,15 @@ tree:
 **A Rattle compiler exists on the development machine, recorded by the sum of
 its bytes in `tools/toolchain/rattle.lock`, and the toolchain's proof is in:
 Rattle's own three test crates are built and proved by this tree's build
-(`bazel test //tools/smoke:smoke`, X0-B09).** The twenty-seven crates under
-`kernel/`, `user/` and `host/` are still slots: a BUILD file with F's own
-dependency edges, and a `src/lib.rs` that is a doc comment marked
-`rex:skeleton`. No line of rex's operating system has been compiled yet —
-what is verified is everything *around* the code: the build, the rules that
-hold the code to its policy, the tool that reads the tree, and the tests that
-prove each of those can fail. Nothing in this tree says the kernel boots,
-because it does not (RFC 0007).
+(`bazel test //tools/smoke:smoke`, X0-B09).** Six of the twenty-seven crates
+under `kernel/`, `user/` and `host/` are across — `abi`, `env`, `hash`,
+`interface`, `text` and `blob` compile in Rattle's dialect, prove with the
+build, and run their unit tests in the gate; the other twenty-one are still
+slots: a BUILD file with F's own dependency edges, and a `src/` that is a doc
+comment marked `rex:skeleton`, or F's files already carried and not yet
+attempted (`zone`, `index`, `generation`). What is verified is everything
+*around* the code, and now those six crates themselves. Nothing in this tree
+says the kernel boots, because it does not (RFC 0007).
 
 ## The layout
 

@@ -2,7 +2,7 @@
 
 """The twin of F's `blob` (`f-blob`): `//kernel/blob:rx_blob`."""
 
-load("//tools/bazel:crates.bzl", "rx_library")
+load("//tools/bazel:crates.bzl", "rx_library", "rx_test")
 
 # Its edges are F's own (`blob/Cargo.toml` names `f-abi`, `f-hash` and
 # `f-env`), and `rx_library` checks each at load time (tools/bazel/crates.bzl).
@@ -22,4 +22,11 @@ rx_library(
         "//kernel/hash:rx_hash",
         "@rattle//library/std",
     ],
+)
+
+# The crate's unit tests. Each is proved like any other function — and this row
+# is also what puts the crate's theorem in `bazel test //...`, as abi's was.
+rx_test(
+    name = "rx_blob_test",
+    crate = ":rx_blob",
 )

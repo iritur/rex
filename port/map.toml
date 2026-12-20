@@ -11,7 +11,7 @@ f      = "abi"
 rex    = ["rx_abi"]
 route  = "entry"     # dialect | rattle | entry | host | replaced | deferred
 status = "builds"    # skeleton | imported | builds | proved | contracted; a replaced row says replaced
-note   = "type-clean, const-evaluated, the syscall moved to kernel/entry; its verdict passes, and no raw pointer is left in the crate: the five byte-view casts compare entries through the PartialEq Sqe derives, and the manifest reads and writes its records field by field through Image, so Record::read hands back a value and faces an array. blob, index, zone and generation wait on it"
+note   = "type-clean, const-evaluated, the syscall moved to kernel/entry; its verdict passes, and no raw pointer is left in the crate: the five byte-view casts compare entries through the PartialEq Sqe derives, and the manifest reads and writes its records field by field through Image, so Record::read hands back a value and faces an array"
 
 [[crate]]
 f      = "env"
@@ -35,7 +35,8 @@ status = "builds"
 f      = "blob"
 rex    = ["rx_blob"]
 route  = "dialect"
-status = "skeleton"
+status = "builds"
+note   = "crossed with no judgement of its own: the import's renames (std for alloc's Vec and BTreeMap, rx_ for F's crate names) were the whole of the dialect's ask, and the verdict and all 31 of F's inline unit tests proved on the first pass"
 
 [[crate]]
 f      = "zone"
