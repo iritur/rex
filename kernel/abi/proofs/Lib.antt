@@ -47,5 +47,5 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃the-string-
     let has = use_among G e.budget.callees needs.objects-sqe_bytes-subject.uses e.uses_hold
     naming_pointer 3 refl λ is_raw. is_raw
     asked ← learn [ "requires" ] (observed_possible _)
-    addressing_part refl refl (as_non_null {v = ptr (pointer_of (h.values 3))} (omega (asked.1.lower)) (typing_latest refl))
+    addressing_part refl refl (as_non_null {v = ptr (pointer_of (h.values 3))} (grind (asked.1.lower)) (typing_latest refl))
     ?
