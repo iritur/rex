@@ -1143,7 +1143,13 @@ fn sqe_bytes(entry: &Sqe) -> &[u8; SQE_BYTES]
     // because a reference's address never is: the deref's non-null obligation
     // is met by the argument's own place, which the proof reads, so no
     // assertion here needs to state what the type already carries.
-    let ptr = core::ptr::from_ref(entry).cast::<[u8; SQE_BYTES]>();
+    //
+    // The dialect asks for the two casts as `as` expressions rather than the
+    // `from_ref(...).cast(...)` method chain F wrote: a method call is a call
+    // statement the proof would have to invoke by contract, where an `as`
+    // cast is a copy between pointer types the proof converts in place. The
+    // bytes that reach the machine are the same either way.
+    let ptr = entry as *const Sqe as *const [u8; SQE_BYTES];
     unsafe { &*ptr }
 }
 

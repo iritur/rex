@@ -13,8 +13,6 @@ from Rattle.rx_abi.crate.given use
     manifest-impl-Record-faces-given,
     manifest-impl-Record-read-borrow-record-given,
     manifest-encode-given,
-    objects-sqe_bytes-borrow-ptr-given,
-    objects-sqe_bytes-given,
     participate-sqe_bytes-borrow-ptr-given,
     scene-sqe_bytes-borrow-ptr-given,
     semantic-sqe_bytes-borrow-ptr-given
@@ -27,9 +25,11 @@ from RattleLanguage.Value use ptr
 -- what the block needs and what it gives:
 --
 -- **requires**: the pointer is not null. Not provable from `from_ref`'s own
--- contract, which carries nothing — so the Rust asserts it (`assert!(!ptr
--- .is_null())`), true by the reference's construction, and the assert's
--- branch is the fact this requires is proved by at the call site.
+-- contract, which carries nothing — the argument's own place gives it, read
+-- by the whole proof (`objects.rt`'s `objects-sqe_bytes-by_hand`), which is
+-- why objects' own block contract is gone: a function with a whole proof is
+-- skipped by the generator, and the script's `addressing_part` takes the
+-- non-null fact directly.
 --
 -- **ensures**: deliberately the weaker claim — the returned view relates to
 -- the entry it was taken from is the contract pass's to state (X2), and
@@ -39,20 +39,6 @@ from RattleLanguage.Value use ptr
 -- The layout facts that make the cast legal at all — `size_of::<Sqe>()` is
 -- `SQE_BYTES`, no padding, alignment 64 over 1 — are asserted statically
 -- beside the type in each file.
-
-abbrev pub objects-sqe_bytes-borrow-ptr {𝓁} : objects-sqe_bytes-borrow-ptr-given {𝓁, _}
-objects-sqe_bytes-borrow-ptr = record {
-  requires = λ r. 0 < (pointer_of (ptr r.ptr)).address;
-  ensures = λ r c. r.ptr ≡ r.ptr;
-}
-
--- What the body owes at its return beyond the clauses' own there-and-back,
--- which the by-hand script carries (`objects-sqe_bytes-returns*`): nothing
--- extra, so `Unit` — the same `λ _. Unit {0}` the `keep` example of Rattle's
--- by-hand clauses test gives a function whose starred clauses say all there
--- is to say.
-abbrev pub objects-sqe_bytes {𝓁} : objects-sqe_bytes-given {𝓁, _}
-objects-sqe_bytes = record { returns*-requires = λ _. Unit {0} }
 
 abbrev pub input-sqe_bytes-borrow-ptr {𝓁} : input-sqe_bytes-borrow-ptr-given {𝓁, _}
 input-sqe_bytes-borrow-ptr = record {
