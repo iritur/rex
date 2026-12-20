@@ -20,10 +20,11 @@ from RattleSep.Statements.Scalars use as_non_null, as_raw
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSep.Obtaining use learn
 from RattleAssertions.Assertion {𝓁} use Resources, emp
-from RattleOwnership.Setting {𝓁} use Setting, the_declarations, the_machine
+from RattleOwnership.Setting {𝓁} use Setting, the_declarations, the_machine, the_notes
 from RattleOwnership.Builtin {𝓁} use HasBuiltins
 from RattleOwnership.Values use pointer_of
 from RattleOwnership.Proofs.Lifetime use ⊑_static
+from RattleTypes.Observing use observed_possible
 from RattleTyping.Entry {𝓁} use Entry
 from RattleTyping.Givens {𝓁} use use_among
 from RattleLanguage.Value use ptr
@@ -42,9 +43,9 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃the-string-
     let instance declarations = the_declarations
     let instance machine = the_machine
     let instance logic = the_logic
+    let instance notes = the_notes
     let has = use_among G e.budget.callees needs.objects-sqe_bytes-subject.uses e.uses_hold
-    let old = needs.objects-sqe_bytes-borrow-ptr-before e h
-    naming_pointer 2 refl λ is_raw. is_raw
-    is_typed ← typing_latest refl
-    addressing_part refl refl (as_non_null {v = ptr ?p} ?nonnull is_typed)
+    naming_pointer 3 refl λ is_raw. is_raw
+    asked ← learn [ "requires" ] (observed_possible _)
+    addressing_part refl refl (as_non_null {v = ptr (pointer_of (h.values 3))} (omega (asked.1.lower)) (typing_latest refl))
     ?
