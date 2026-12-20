@@ -2,6 +2,8 @@
 //! The objects ring entry format: five opcodes, one fixed-width record, and
 //! the field an application byte is counted at.
 //!
+
+#![dialect(Rust)]
 //! # What this is, and what it deliberately is not
 //!
 //! `user/objects` is the component `E2-B08` builds, and this module is the
@@ -113,7 +115,6 @@ use crate::{Sqe, error, flags};
 /// not because a board and an opcode space are the same kind of thing: what
 /// they share is that two peers in this tree have to agree on them byte for
 /// byte, which is what this crate is for.
-#[path = "objects/board.rs"]
 pub mod board;
 
 /// Bytes of inline arena one objects entry's payload occupies, whatever its
@@ -1126,7 +1127,10 @@ const fn envelope_rules(
 /// because sharing it is an edit to four landed wire formats and belongs in a
 /// diff of its own; the count is written here so that the diff which pays it
 /// can find all five.
-fn sqe_bytes(entry: &Sqe) -> &[u8; SQE_BYTES] {
+fn sqe_bytes(entry: &Sqe) -> &[u8; SQE_BYTES]
+    requires* { specs.bytes_at entry 64 }
+    ensures* { specs.bytes_at entry 64 }
+{
     // SAFETY: `Sqe` is `#[repr(C, align(64))]`, so its fields are laid out in
     // declaration order at fixed offsets; `size_of::<Sqe>()` is `SQE_BYTES`
     // and `SQE_FIELD_BYTES` below adds up the width of each of its fields as
