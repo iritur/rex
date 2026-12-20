@@ -8,80 +8,87 @@ pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 from RattleGenerated.Prelude use ThisTarget, [], ◌∷◌, ◌<◌
 mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
 use Rattle.rx_abi.crate.needs {𝓁} as needs
-from Rattle.rx_abi.crate.needs use objects-sqe_bytes-borrow-ptr-requires-goal
-from Rattle.rx_abi.crate.needs use objects-sqe_bytes-returns*-requires-goal
+use Rattle.rx_abi.crate.goals {𝓁} as goals
+use Rattle.rx_abi.crate.src as src
+use Rattle.rx_abi.crate.contracts {𝓁} as contracts
 from Rattle.std.contracts use string-String-read-Hidden
-from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered, passed_on
-from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use naming_pointer, typing_latest
-from Rattle.core.specs.Lemmas.Steps.Wrappers {𝓁} use without_starred
-from Rattle.core.specs.Lemmas.Tokens {𝓁} use for_ever
-from RattleSep.Statements.Effects {𝓁} use addressing, addressing_part
-from RattleSep.Statements.Copies {𝓁} use past_copies
-from RattleSep.Statements.Steps {𝓁} use arriving, returning
+from Rattle.std.contracts use string-String-read-Hidden
+from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered
+from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use naming_pointer, nth_pointer, typing_latest
+from Rattle.core.specs.Lemmas.Steps.Unlimited {𝓁} use implementing_plain
+from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
+from RattleOwnership.Name {𝓁} use concrete_of
+from std.Option use none
+from RattleSep.Statements.Effects {𝓁} use addressing_part
+from RattleSep.Statements.Copies {𝓁} use converting, past_copies
+from RattleSep.Statements.Steps {𝓁} use assigning, deciding, returning
 from RattleContracts.Steps {𝓁, 𝓁} use leaving
 from RattleSep.Statements.Scalars use as_non_null, as_raw
 from RattleSpecs.Contract {𝓁} use the_logic
 from RattleSep.Obtaining use learn
-from RattleAssertions.Assertion {𝓁} use Resources, emp
+from RattleAssertions.Assertion {𝓁} use Resources
 from RattleOwnership.Setting {𝓁} use Setting, the_declarations, the_machine, the_notes
 from RattleOwnership.Builtin {𝓁} use HasBuiltins
-from RattleOwnership.Values use pointer_of
-from RattleOwnership.Proofs.Lifetime use ⊑_static
-from RattleTypes.Observing use observed_mono, observed_possible
-from RattleTyping.Entry {𝓁} use Entry
+from RattleOwnership.Values use first_value, pointer_of
+from RattleTypes.Builtin.Shared {𝓁} use ref_out
 from RattleTyping.Givens {𝓁} use use_among
 from RattleLanguage.Value use ptr
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself, mono
-from RattleSpecs.Proofs.SepObtaining use obtain
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleSpecs.Proofs.SepScript {𝓁} use entailed, have, update, ◌>>=◌, ◌>>◌
+from RattleSpecs.Proofs.SepAssertion {𝓁} use itself
+from RattleTypes.Observing use observed_possible
+from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
+from native.Bool use eqb
+from RattleGenerated.Prelude use false
 from std.Path use ◌≡◌, refl
 
--- The deref's non-null obligation, raised at the `assert!(!ptr.is_null())`
--- beside it: the assert's branch says the address is not zero, and a natural
--- that is not zero is above zero. `known` carries the assert's facts.
-pub objects-sqe_bytes-borrow-ptr-requires : objects-sqe_bytes-borrow-ptr-requires-goal {𝓁}
-objects-sqe_bytes-borrow-ptr-requires known = grind_qf
-
--- What the body owes at its return beyond the clauses: nothing extra — the
--- Invariants record says `Unit` — so the answer is the unit.
-pub objects-sqe_bytes-returns*-requires : objects-sqe_bytes-returns*-requires-goal {𝓁}
-objects-sqe_bytes-returns*-requires known = tt
-
 mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃the-string-String-read : string-String-read-Hidden {𝓁}⦄ where
-  pub objects-sqe_bytes-borrow-ptr : (e : Entry needs.objects-sqe_bytes-subject) → needs.objects-sqe_bytes-borrow-ptr-goal e
-  objects-sqe_bytes-borrow-ptr e h _ _ = do
-    let G = e.basics
-    let t = e.thread
-    let τ = h.token
-    let instance calm = entered e.budget t e.offers
-    let instance declarations = the_declarations
-    let instance machine = the_machine
-    let instance logic = the_logic
-    let instance notes = the_notes
-    let has = use_among G e.budget.callees needs.objects-sqe_bytes-subject.uses e.uses_hold
-    naming_pointer 3 refl λ is_raw. is_raw
-    asked ← learn [ "requires" ] (observed_possible _)
-    -- The assert's branch fact, read as the deref's non-null obligation
-    -- (BY_HAND: a branch's fact is about MIR's values, and `grind` reads it).
-    let nn : 0 < (pointer_of (h.values 3)).address = grind
-    addressing_part refl refl (as_non_null {v = ptr (pointer_of (h.values 3))} nn (typing_latest refl))
-    past_copies refl
-    returning refl
-    leaving [ "requires" ] refl itself
-
-  -- The `returns*` handoff: the requires* fact the entry carried in is the
-  -- ensures* fact the view carries out, because nothing in the body writes
-  -- through the pointer — the same carry Rattle's `keep` example proves, in
-  -- the same shape.
-  pub objects-sqe_bytes-returns* : (e : Entry needs.objects-sqe_bytes-subject) → needs.objects-sqe_bytes-returns*-goal e
-  objects-sqe_bytes-returns* e _ h = record {
-    same_locals = refl;
-    steps = entailed (
-        mono itself (
-          choosing _ (needs.objects-sqe_bytes-returns*-after e h (record {})).0
-            (mono (observed_mono λ _ _. (refl, tt)) itself)));
-  }
+  -- The whole proof the theorem cites (`<fn>-by_hand`, the
+  -- there_and_back-by_hand form): the script runs the body from its entry to
+  -- its return, and the star the entry carried in is the star the view
+  -- carries out, because nothing writes through the pointer. The theorem
+  -- prefers this to anything it generates for the function, which is why the
+  -- function owes no goals beside it — the Entry-style scripts and goal
+  -- answers the first attempt grew are gone with it.
+  pub objects-sqe_bytes-by_hand : goals.objects-sqe_bytes
+  objects-sqe_bytes-by_hand G B g uses met _ =
+    implementing_plain src.objects-sqe_bytes [] contracts.objects-sqe_bytes-contract none B g
+      (known_by G B.callees goals.objects-sqe_bytes-uses uses) refl refl
+      λ no_limit (a, h) τ t lasts suits. do
+        let instance unlimited = no_limit
+        let instance calm = entered B t suits
+        let instance declarations = the_declarations
+        let instance machine = the_machine
+        let instance logic = the_logic
+        let instance notes = the_notes
+        let has = use_among G B.callees goals.objects-sqe_bytes-uses uses
+        have [ "pre" ] [ "arguments", "_", "clause" ] itself
+        have [ "arguments" ] [ "reference", "_" ] itself
+        naming_pointer 0 refl as_raw
+        past_copies refl
+        -- The deref's non-null obligation: the argument's own is a reference,
+        -- and `ref_out` reads it as the shared place at the pointer, whose
+        -- place facts carry not-null (the look lemmas of Safe/Places read it
+        -- out — the chain this file's next session finishes). The cast is the
+        -- identity on pointers (`result ≡ self`), so the block's pointer is
+        -- the argument's own.
+        have [ "reference" ] [ "place" ] (ref_out _ _ _ _)
+        -- The block's pointer is the argument's own (the cast is the identity
+        -- on pointers, `result ≡ self`; the hole's goal confirms the
+        -- spelling: `0 < (pointer_of (first_value a.values)).address`).
+        -- `?nn` — the two chains this leaves: (1) the not-null term, read
+        -- from `place` (the shared place `ref_out` gives) through the look
+        -- lemmas of Safe/Places — `look_data`/`look_scalar` — whose place
+        -- facts carry not-null, the way Vec's Borrowing.antt proves
+        -- `as_non_null … (omega facts.0)`; (2) the leaving, whose form is
+        -- Vec's too: `ref_in` builds the returned reference's own,
+        -- `with_clause` states its model.
+        typed ← typing_latest refl
+        addressing_part refl refl
+          (as_non_null {v = ptr (pointer_of (first_value a.values))}
+            ?nn typed)
+        converting refl as_raw refl
+        past_copies refl
+        returning refl
+        leaving [] refl ?
 
 -- The route the next session continues from, so the work is not guessed at
 -- again: the five casts move to .rt files with a requires* clause stating

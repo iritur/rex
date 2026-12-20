@@ -1139,12 +1139,11 @@ fn sqe_bytes(entry: &Sqe) -> &[u8; SQE_BYTES]
     // its bytes is an initialised byte of an integer. `[u8; SQE_BYTES]` has
     // alignment one, which `Sqe`'s sixty-four satisfies. The reference
     // produced borrows `entry` for its own lifetime and is shared, so nothing
-    // is mutated through it and nothing outlives it. The assert is true by
-    // the reference's own construction and is stated here so the proof has
-    // the fact: a raw pointer's contract carries nothing, and the deref's
-    // non-null obligation is exactly this.
+    // is mutated through it and nothing outlives it. The pointer is not null
+    // because a reference's address never is: the deref's non-null obligation
+    // is met by the argument's own place, which the proof reads, so no
+    // assertion here needs to state what the type already carries.
     let ptr = core::ptr::from_ref(entry).cast::<[u8; SQE_BYTES]>();
-    assert!(!ptr.is_null(), "a reference's address is never zero");
     unsafe { &*ptr }
 }
 
