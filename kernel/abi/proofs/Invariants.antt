@@ -3,51 +3,9 @@
 from RattleGenerated.Prelude use ThisTarget, [], ◌∷◌
 mod invariants ⦃this_target : ThisTarget⦄ where
 
-from RattleGenerated.Prelude use ◌≡◌, ◌<◌
-from RattleOwnership.Values use pointer_of
-from RattleLanguage.Value use ptr
-from RattleAssertions.Shares use Share, whole
-
-from Rattle.rx_abi.crate.given use
-    manifest-impl-Record-faces-given,
-    manifest-impl-Record-read-borrow-record-given,
-    manifest-encode-given
-
-from RattleOwnership.Values use pointer_of
-from RattleLanguage.Value use ptr
-
--- The byte view of an entry is gone from the crate, and with it the four block
--- contracts that stood under it. A `&Sqe` is no longer cast to `&[u8; 64]`:
--- the five comparisons that wanted the bytes compare the entries themselves,
--- through the `PartialEq` that `Sqe` derives, which covers every field there
--- is. The layout facts that made the cast legal — `size_of::<Sqe>()` is
--- `SQE_BYTES`, no padding — stay asserted beside the type in each file: they
--- are what says the entry's memory image is its wire image.
-
--- The manifest's reads of a `Record` out of a byte block: the same standing,
--- with the block's bounds established by the validation this module runs
--- before it casts.
-abbrev pub manifest-impl-Record-read-borrow-record {𝓁} : manifest-impl-Record-read-borrow-record-given {𝓁, _}
-manifest-impl-Record-read-borrow-record = record {
-  requires = λ args. args.value ≡ args.value;
-  ensures = λ args c. args.value ≡ args.value;
-}
-
-abbrev pub manifest-impl-Record-faces {𝓁} : manifest-impl-Record-faces-given {𝓁, _}
-manifest-impl-Record-faces = record {
-  from_raw_parts-ghosts = record { models = [] };
-  from_raw_parts*-ensures = λ e. e.result ≡ e.result;
-}
-
--- `Record::read_unaligned` carries its own ghost clauses in `manifest.rt`
--- (`share`, `bytes`, `model`, the shape Rattle's own `ptr::read_unaligned`
--- and `transmute_copy` have): the bytes a record is read out of are the
--- caller's to name, because they are the caller's bytes. A fixed triple in
--- this file could not say that — the compiler refuses a pick that reads the
--- plain parameters, and no fixed triple is true of arbitrary input.
-
-abbrev pub manifest-encode {𝓁} : manifest-encode-given {𝓁, _}
-manifest-encode = record {
-  from_raw_parts-bytes-ghosts = record { models = [] };
-  from_raw_parts-bytes*-ensures = λ e. e.result ≡ e.result;
-}
+-- Nothing in the crate owes a record. The five entry formats no longer cast
+-- an entry to its bytes — they compare entries through the `PartialEq` that
+-- `Sqe` derives — and the manifest reads and writes its records field by
+-- field through `Image`, so no block, no loop and no call has a contract left
+-- for this file to give. A loop that needs one names it here; until then an
+-- empty file is the true statement.

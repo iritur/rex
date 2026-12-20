@@ -1227,17 +1227,18 @@ impl Record {
 
     /// Read a component file where the loader left it.
     ///
-    /// The reference points into `module`, so nothing is copied and the record
-    /// can be validated as many times as it is spawned from. Every field is
-    /// judged before the reference is handed back; a caller that got one may
-    /// read any field without checking it again, which is the only reading of
+    /// The record is read field by field into a value of its own, through
+    /// [`Image`]: in the dialect a module's bytes cast to a `&Record` is a
+    /// proof by hand, so the image is written out once instead. Every field is
+    /// judged before the value is handed back; a caller that got one may read
+    /// any field without checking it again, which is the only reading of
     /// "validated" worth having.
     ///
     /// # Errors
     ///
     /// A [`Refusal`] naming which disbelief. Fail closed, R04: a field this
     /// build does not know is refused and never skipped.
-    pub fn read(module: &[u8]) -> Result<&Self, Refusal> {
+    pub fn read(module: &[u8]) -> Result<Self, Refusal> {
         let size = core::mem::size_of::<Self>();
         if module.len() < size {
             return Err(Refusal::Truncated);
@@ -1245,13 +1246,9 @@ impl Record {
         if !module.as_ptr().cast::<Self>().is_aligned() {
             return Err(Refusal::Unaligned);
         }
-        // SAFETY: `module` is at least `size_of::<Record>()` bytes long,
-        // checked above, and correctly aligned for a `Record`, checked above.
-        // `Record` is `#[repr(C)]` and every one of its fields is an integer or
-        // an array of integers, so every bit pattern is a valid value — there
-        // is no niche here for arbitrary bytes to violate. The reference
-        // borrows `module`, so it cannot outlive the bytes it names.
-        let record = unsafe { &*module.as_ptr().cast::<Self>() };
+        let Some(record) = Self::take(module) else {
+            return Err(Refusal::Truncated);
+        };
         record.judge(module)?;
         Ok(record)
     }
@@ -1271,8 +1268,9 @@ impl Record {
     /// offsets the *format* chose, and no format that packs variable-length
     /// files end to end can promise every one of them an eight-byte boundary
     /// without padding the reader would then have to judge. So the caller that
-    /// holds bytes it did not place gets a way in that copies, and the record it
-    /// gets back is owned rather than borrowed.
+    /// holds bytes it did not place gets a way in that asks no alignment of
+    /// them. Both entry points read through [`Image`] and hand back a record
+    /// that is owned; the refusal above is all that separates them.
     ///
     /// **Every judgement is the same one**, not a second set: both entry points
     /// call one private function, so a field that becomes refusable becomes
@@ -1286,28 +1284,14 @@ impl Record {
     ///
     /// Every [`Refusal`] [`Record::read`] produces except [`Refusal::Unaligned`],
     /// which cannot arise here.
-    pub fn read_unaligned<level l>(module: &[u8]) -> Result<Self, Refusal>
-        logic l
-        ghost share: { specs.Share }
-        ghost bytes: { specs.Bytes }
-        ghost model: { specs.Model }
-        requires* { specs.shared_bytes (specs.pointer_of module-mir) share (specs.size_of (specs.Record-name {l})) bytes }
-        requires* { specs.read_as (specs.Record-name {l}) bytes model }
-        ensures* { specs.fact (result-model ≡ model) }
-        ensures* { specs.shared_bytes (specs.pointer_of module-mir) share (specs.size_of (specs.Record-name {l})) bytes }
-    {
+    pub fn read_unaligned(module: &[u8]) -> Result<Self, Refusal> {
         let size = core::mem::size_of::<Self>();
         if module.len() < size {
             return Err(Refusal::Truncated);
         }
-        // SAFETY: `module` is at least `size_of::<Record>()` bytes long, checked
-        // above. `read_unaligned` requires the pointer to be valid for a read of
-        // that many bytes and imposes no alignment requirement, which is the
-        // whole reason it is the call here. `Record` is `#[repr(C)]` and every
-        // one of its fields is an integer or an array of integers, so every bit
-        // pattern is a valid value and there is no niche for arbitrary bytes to
-        // violate; the result is an owned copy that borrows nothing.
-        let record = unsafe { module.as_ptr().cast::<Self>().read_unaligned() };
+        let Some(record) = Self::take(module) else {
+            return Err(Refusal::Truncated);
+        };
         record.judge(module)?;
         Ok(record)
     }
@@ -1412,7 +1396,8 @@ impl Record {
     /// asserting something about bytes that are not in the file.
     fn check_faces(&self, module: &[u8]) -> Result<(), Refusal> {
         let mut previous: Option<[u8; NAME_MAX]> = None;
-        for face in self.faces(module)? {
+        let table = self.faces(module)?;
+        for face in &table[..self.faces as usize] {
             if !is_name(&face.name) {
                 return Err(Refusal::Name);
             }
@@ -1448,10 +1433,12 @@ impl Record {
 
     /// The typefaces this component declares it will load, in canonical order.
     ///
-    /// The slice points into `module`, so a face table costs a reader nothing
-    /// to look at, exactly as [`Record::image`] costs nothing — which is the
-    /// property that makes it affordable to check a component's declaration on
-    /// every spawn rather than once at build time.
+    /// The first `faces` of the array are the table and the rest is
+    /// [`Face::EMPTY`]. The table is read through [`Image`] — in the dialect a
+    /// byte slice cast to a face slice is a proof by hand — so it costs a
+    /// reader at most [`FACES_MAX`] faces read, which is still what makes it
+    /// affordable to check a component's declaration on every spawn rather than
+    /// once at build time.
     ///
     /// Empty is the common answer and is a statement: this component loads no
     /// typeface, and a store asked for one on its behalf is a store answering a
@@ -1459,24 +1446,24 @@ impl Record {
     ///
     /// # Errors
     ///
-    /// [`Refusal::Truncated`] if the module is not the length the record says.
-    /// A caller that has been through [`Record::read`] cannot see it; the check
-    /// is here anyway, for [`Record::image`]'s reason — this is also reachable
-    /// from a caller that built the record itself.
-    pub fn faces<'a>(&self, module: &'a [u8]) -> Result<&'a [Face], Refusal> {
+    /// [`Refusal::Count`] if the record names more faces than a table holds,
+    /// and [`Refusal::Truncated`] if the module is not the length the record
+    /// says. A caller that has been through [`Record::read`] cannot see the
+    /// second; the check is here anyway, for [`Record::image`]'s reason — this
+    /// is also reachable from a caller that built the record itself.
+    pub fn faces(&self, module: &[u8]) -> Result<[Face; FACES_MAX], Refusal> {
         let at = core::mem::size_of::<Self>() + self.image_bytes as usize;
         let count = self.faces as usize;
+        if count > FACES_MAX {
+            return Err(Refusal::Count);
+        }
         let bytes = module.get(at..at + self.face_bytes()).ok_or(Refusal::Truncated)?;
-        // SAFETY: `bytes` is exactly `count * size_of::<Face>()` bytes long,
-        // sliced out of `module` above, so the region covers `count` whole
-        // entries and nothing past them. `Face` has alignment one — asserted at
-        // its definition, and that assertion is the reason this cast is sound
-        // for a table a loader packed at whatever offset the image ended on —
-        // so no alignment obligation arises. `Face` is `#[repr(C)]` and both of
-        // its fields are byte arrays, so every bit pattern is a valid value and
-        // there is no niche for arbitrary bytes to violate. The slice borrows
-        // `module`, so it cannot outlive the bytes it names.
-        Ok(unsafe { core::slice::from_raw_parts(bytes.as_ptr().cast::<Face>(), count) })
+        let mut table = [Face::EMPTY; FACES_MAX];
+        for index in 0..count {
+            table[index] = Face::take(&bytes[index * core::mem::size_of::<Face>()..])
+                .ok_or(Refusal::Truncated)?;
+        }
+        Ok(table)
     }
 
     /// The component's name, without the padding.
@@ -2220,6 +2207,317 @@ pub fn protocol_bytes(name: &str) -> Result<[u8; NAME_MAX], Refusal> {
     if is_protocol(&out) { Ok(out) } else { Err(Refusal::Name) }
 }
 
+/// A value that is its image: so many bytes, little-endian, its fields in the
+/// order it declares them, and zero where it has padding.
+///
+/// F read and wrote these records through their address — a module's bytes as
+/// a `&Record`, a record as `&[u8]` — and in the dialect that is a proof by
+/// hand for every type, because the logic has no general bridge from a
+/// struct's fields to its bytes. So the image is written out instead, once per
+/// type, here. A type that drifts from its image does not build (the
+/// assertions under `image_is_the_layout`), and the `offset_of!` assertions
+/// above pin where each field of [`Record`] begins.
+trait Image: Copy {
+    /// The width of the image, padding included.
+    const SIZE: usize;
+
+    /// Writes the image at the front of `out`. Nothing is written if `out` is
+    /// shorter than the image.
+    fn put(&self, out: &mut [u8]);
+
+    /// The value whose image is at the front of `from`, or `None` if `from` is
+    /// shorter than the image.
+    fn take(from: &[u8]) -> Option<Self>;
+}
+
+macro_rules! scalar_image {
+    ($($scalar:ty),* $(,)?) => {$(
+        impl Image for $scalar {
+            const SIZE: usize = core::mem::size_of::<$scalar>();
+
+            fn put(&self, out: &mut [u8]) {
+                if let Some(head) = out.get_mut(..Self::SIZE) {
+                    head.copy_from_slice(&self.to_le_bytes());
+                }
+            }
+
+            fn take(from: &[u8]) -> Option<Self> {
+                let head = from.get(..Self::SIZE)?;
+                let mut bytes = [0u8; core::mem::size_of::<$scalar>()];
+                bytes.copy_from_slice(head);
+                Some(Self::from_le_bytes(bytes))
+            }
+        }
+    )*};
+}
+
+scalar_image!(u8, u16, u32, u64);
+
+/// An array's image is its elements' images, one after another. Two functions
+/// and not an impl: a trait's constant may not be computed from the array's
+/// length.
+fn put_all<T: Image, const N: usize>(items: &[T; N], out: &mut [u8]) {
+    let Some(out) = out.get_mut(..N * T::SIZE) else { return };
+    for index in 0..N {
+        items[index].put(&mut out[index * T::SIZE..]);
+    }
+}
+
+/// The array whose elements' images are at the front of `from`, or `None` if
+/// `from` is too short.
+fn take_all<T: Image, const N: usize>(from: &[u8]) -> Option<[T; N]> {
+    let from = from.get(..N * T::SIZE)?;
+    let mut items = [T::take(from)?; N];
+    for index in 0..N {
+        items[index] = T::take(&from[index * T::SIZE..])?;
+    }
+    Some(items)
+}
+
+impl Image for Declaration {
+    const SIZE: usize = 3 * u32::SIZE + u8::SIZE + 3;
+
+    fn put(&self, out: &mut [u8]) {
+        let Some(out) = out.get_mut(..Self::SIZE) else { return };
+        self.schema.put(&mut out[0..]);
+        self.record_bytes.put(&mut out[4..]);
+        self.records_max.put(&mut out[8..]);
+        self.mode.put(&mut out[12..]);
+        put_all(&self._reserved, &mut out[13..]);
+    }
+
+    fn take(from: &[u8]) -> Option<Self> {
+        let from = from.get(..Self::SIZE)?;
+        Some(Self {
+            schema: u32::take(from)?,
+            record_bytes: u32::take(&from[4..])?,
+            records_max: u32::take(&from[8..])?,
+            mode: u8::take(&from[12..])?,
+            _reserved: take_all(&from[13..])?,
+        })
+    }
+}
+
+impl Image for Binding {
+    const SIZE: usize = 2 * u16::SIZE;
+
+    fn put(&self, out: &mut [u8]) {
+        let Some(out) = out.get_mut(..Self::SIZE) else { return };
+        self.vendor.put(&mut out[0..]);
+        self.device.put(&mut out[2..]);
+    }
+
+    fn take(from: &[u8]) -> Option<Self> {
+        let from = from.get(..Self::SIZE)?;
+        Some(Self {
+            vendor: u16::take(from)?,
+            device: u16::take(&from[2..])?,
+        })
+    }
+}
+
+impl Image for Need {
+    const SIZE: usize = 2 * NAME_MAX + u64::SIZE + u32::SIZE + 4 * u8::SIZE;
+
+    fn put(&self, out: &mut [u8]) {
+        let Some(out) = out.get_mut(..Self::SIZE) else { return };
+        put_all(&self.name, &mut out[0..]);
+        self.bytes.put(&mut out[32..]);
+        self.frames.put(&mut out[40..]);
+        self.kind.put(&mut out[44..]);
+        self.rights.put(&mut out[45..]);
+        self.route.put(&mut out[46..]);
+        self.optional.put(&mut out[47..]);
+        put_all(&self.sibling, &mut out[48..]);
+    }
+
+    fn take(from: &[u8]) -> Option<Self> {
+        let from = from.get(..Self::SIZE)?;
+        Some(Self {
+            name: take_all(from)?,
+            bytes: u64::take(&from[32..])?,
+            frames: u32::take(&from[40..])?,
+            kind: u8::take(&from[44..])?,
+            rights: u8::take(&from[45..])?,
+            route: u8::take(&from[46..])?,
+            optional: u8::take(&from[47..])?,
+            sibling: take_all(&from[48..])?,
+        })
+    }
+}
+
+impl Image for Ring {
+    const SIZE: usize =
+        2 * NAME_MAX + 2 * u64::SIZE + 5 * u32::SIZE + 4 * u8::SIZE;
+
+    fn put(&self, out: &mut [u8]) {
+        let Some(out) = out.get_mut(..Self::SIZE) else { return };
+        put_all(&self.name, &mut out[0..]);
+        put_all(&self.protocol, &mut out[32..]);
+        self.features.put(&mut out[64..]);
+        self.features_required.put(&mut out[72..]);
+        self.version_min.put(&mut out[80..]);
+        self.version.put(&mut out[84..]);
+        self.entries.put(&mut out[88..]);
+        self.clients.put(&mut out[92..]);
+        self.role.put(&mut out[96..]);
+        self.payload.put(&mut out[97..]);
+        self.connects_through.put(&mut out[98..]);
+        self._reserved.put(&mut out[99..]);
+        self.deltas_per_frame_max.put(&mut out[100..]);
+    }
+
+    fn take(from: &[u8]) -> Option<Self> {
+        let from = from.get(..Self::SIZE)?;
+        Some(Self {
+            name: take_all(from)?,
+            protocol: take_all(&from[32..])?,
+            features: u64::take(&from[64..])?,
+            features_required: u64::take(&from[72..])?,
+            version_min: u32::take(&from[80..])?,
+            version: u32::take(&from[84..])?,
+            entries: u32::take(&from[88..])?,
+            clients: u32::take(&from[92..])?,
+            role: u8::take(&from[96..])?,
+            payload: u8::take(&from[97..])?,
+            connects_through: u8::take(&from[98..])?,
+            _reserved: u8::take(&from[99..])?,
+            deltas_per_frame_max: u32::take(&from[100..])?,
+        })
+    }
+}
+
+impl Image for Face {
+    const SIZE: usize = NAME_MAX + FACE_HASH_BYTES;
+
+    fn put(&self, out: &mut [u8]) {
+        let Some(out) = out.get_mut(..Self::SIZE) else { return };
+        put_all(&self.name, &mut out[0..]);
+        put_all(&self.hash, &mut out[NAME_MAX..]);
+    }
+
+    fn take(from: &[u8]) -> Option<Self> {
+        let from = from.get(..Self::SIZE)?;
+        Some(Self {
+            name: take_all(from)?,
+            hash: take_all(&from[NAME_MAX..])?,
+        })
+    }
+}
+
+impl Image for Node {
+    const SIZE: usize = 2 * u32::SIZE + 4 * u8::SIZE + 16;
+
+    fn put(&self, out: &mut [u8]) {
+        let Some(out) = out.get_mut(..Self::SIZE) else { return };
+        self.id.put(&mut out[0..]);
+        self.parent.put(&mut out[4..]);
+        self.kind.put(&mut out[8..]);
+        self.unit.put(&mut out[9..]);
+        self.name_len.put(&mut out[10..]);
+        self._reserved.put(&mut out[11..]);
+        put_all(&self.name, &mut out[12..]);
+    }
+
+    fn take(from: &[u8]) -> Option<Self> {
+        let from = from.get(..Self::SIZE)?;
+        Some(Self {
+            id: u32::take(from)?,
+            parent: u32::take(&from[4..])?,
+            kind: u8::take(&from[8..])?,
+            unit: u8::take(&from[9..])?,
+            name_len: u8::take(&from[10..])?,
+            _reserved: u8::take(&from[11..])?,
+            name: take_all(&from[12..])?,
+        })
+    }
+}
+
+impl Image for Record {
+    const SIZE: usize = 4 * u64::SIZE
+        + 8 * u32::SIZE
+        + NAME_MAX
+        + 8 * u8::SIZE
+        + Declaration::SIZE
+        + DEVICES_MAX * Binding::SIZE
+        + CAPABILITIES_MAX * Need::SIZE
+        + RINGS_MAX * Ring::SIZE
+        + STATE_NODES_MAX * Node::SIZE;
+
+    fn put(&self, out: &mut [u8]) {
+        let Some(out) = out.get_mut(..Self::SIZE) else { return };
+        self.magic.put(&mut out[0..]);
+        self.memory_bytes.put(&mut out[8..]);
+        self.cpu_period_ns.put(&mut out[16..]);
+        self.cpu_budget_ns.put(&mut out[24..]);
+        self.schema.put(&mut out[32..]);
+        self.record_bytes.put(&mut out[36..]);
+        self.image_bytes.put(&mut out[40..]);
+        self.backoff_first_ticks.put(&mut out[44..]);
+        self.backoff_max_ticks.put(&mut out[48..]);
+        self.max_restarts.put(&mut out[52..]);
+        self.budget_window_ticks.put(&mut out[56..]);
+        self.cores.put(&mut out[60..]);
+        put_all(&self.name, &mut out[64..]);
+        self.domain.put(&mut out[96..]);
+        self.restart.put(&mut out[97..]);
+        self.class.put(&mut out[98..]);
+        self.capabilities.put(&mut out[99..]);
+        self.rings.put(&mut out[100..]);
+        self.devices.put(&mut out[101..]);
+        self.state_nodes.put(&mut out[102..]);
+        self.faces.put(&mut out[103..]);
+        self.transfer.put(&mut out[104..]);
+        put_all(&self.binding, &mut out[120..]);
+        put_all(&self.capability, &mut out[136..]);
+        put_all(&self.ring, &mut out[1416..]);
+        put_all(&self.state, &mut out[2248..]);
+    }
+
+    fn take(from: &[u8]) -> Option<Self> {
+        let from = from.get(..Self::SIZE)?;
+        Some(Self {
+            magic: u64::take(from)?,
+            memory_bytes: u64::take(&from[8..])?,
+            cpu_period_ns: u64::take(&from[16..])?,
+            cpu_budget_ns: u64::take(&from[24..])?,
+            schema: u32::take(&from[32..])?,
+            record_bytes: u32::take(&from[36..])?,
+            image_bytes: u32::take(&from[40..])?,
+            backoff_first_ticks: u32::take(&from[44..])?,
+            backoff_max_ticks: u32::take(&from[48..])?,
+            max_restarts: u32::take(&from[52..])?,
+            budget_window_ticks: u32::take(&from[56..])?,
+            cores: u32::take(&from[60..])?,
+            name: take_all(&from[64..])?,
+            domain: u8::take(&from[96..])?,
+            restart: u8::take(&from[97..])?,
+            class: u8::take(&from[98..])?,
+            capabilities: u8::take(&from[99..])?,
+            rings: u8::take(&from[100..])?,
+            devices: u8::take(&from[101..])?,
+            state_nodes: u8::take(&from[102..])?,
+            faces: u8::take(&from[103..])?,
+            transfer: Declaration::take(&from[104..])?,
+            binding: take_all(&from[120..])?,
+            capability: take_all(&from[136..])?,
+            ring: take_all(&from[1416..])?,
+            state: take_all(&from[2248..])?,
+        })
+    }
+}
+
+// image_is_the_layout: each type is as wide as its image says. With the
+// `offset_of!` assertions above, a field that moves or grows against its
+// image fails here rather than writing a wrong byte.
+const _: () = assert!(core::mem::size_of::<Declaration>() == Declaration::SIZE);
+const _: () = assert!(core::mem::size_of::<Binding>() == Binding::SIZE);
+const _: () = assert!(core::mem::size_of::<Need>() == Need::SIZE);
+const _: () = assert!(core::mem::size_of::<Ring>() == Ring::SIZE);
+const _: () = assert!(core::mem::size_of::<Face>() == Face::SIZE);
+const _: () = assert!(core::mem::size_of::<Node>() == Node::SIZE);
+const _: () = assert!(core::mem::size_of::<Record>() == Record::SIZE);
+
 /// Write a record into the first bytes of a component file.
 ///
 /// The counterpart of [`Record::read`], and it is here rather than in `xtask`
@@ -2235,15 +2533,7 @@ pub fn protocol_bytes(name: &str) -> Result<[u8; NAME_MAX], Refusal> {
 pub fn encode(record: &Record, out: &mut [u8]) -> Result<(), Refusal> {
     let size = core::mem::size_of::<Record>();
     let Some(head) = out.get_mut(..size) else { return Err(Refusal::Truncated) };
-    // SAFETY: `Record` is `#[repr(C)]` with no padding — the assertion above
-    // this function's module says so and would fail the build otherwise — and
-    // every field is an integer or an array of integers, so every byte of it is
-    // initialised and there is no provenance to lose. `size` bytes are read
-    // from a live `&Record` and written to a slice of exactly that length,
-    // which cannot overlap it: `out` is a `&mut` and `record` a `&`.
-    let bytes =
-        unsafe { core::slice::from_raw_parts(core::ptr::from_ref(record).cast::<u8>(), size) };
-    head.copy_from_slice(bytes);
+    record.put(head);
     Ok(())
 }
 
@@ -2344,7 +2634,7 @@ mod tests {
         bytes
     }
 
-    fn read(bytes: &[u8]) -> Result<&Record, Refusal> {
+    fn read(bytes: &[u8]) -> Result<Record, Refusal> {
         Record::read(bytes)
     }
 
@@ -2536,7 +2826,8 @@ mod tests {
         let (record, faces) = two_faces();
         let bytes = faced(&record, &faces);
         let back = read(&bytes.0).expect("a record declaring two faces was refused");
-        let table = back.faces(&bytes.0).expect("the table is where the record says");
+        let table = &back.faces(&bytes.0).expect("the table is where the record says")
+            [..back.faces as usize];
         assert_eq!(table.len(), 2);
         assert_eq!(table[0].label(), b"bold");
         assert_eq!(table[1].label(), b"regular");
@@ -2557,7 +2848,7 @@ mod tests {
         assert_eq!(record.faces, 0);
         let bytes = module(&record);
         let back = read(&bytes.0).expect("a record declaring no face");
-        assert!(back.faces(&bytes.0).unwrap().is_empty());
+        assert!(back.faces(&bytes.0).unwrap()[..back.faces as usize].is_empty());
         assert_eq!(bytes.0.len(), core::mem::size_of::<Record>() + IMAGE);
     }
 
