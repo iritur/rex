@@ -1,6 +1,6 @@
 # RFC 0011: A second architecture is owed, not forbidden
 
-- Status: draft
+- Status: accepted
 - Date: 2026-12-19
 - Affects: `docs/TECHNICAL-DEBT.md`, the registry row `lint-arch-tests`
   (superseded), `tools/toolchain/pin.toml` (`[machine]`)
@@ -44,3 +44,8 @@ is the one that comes back with the second architecture.
 The day Rattle's logic gains a second target table and its compiler emits for
 it, `lint-arch-tests` is written, the debt row is paid, and this record is
 superseded by whichever one decides what the second architecture is.
+
+**Read 2026-12-20:** unchanged — text's Unicode tables crossed under one
+architecture without a single arch-specific branch, which is either the
+debt being cheap or the proof it is real; the row stays until a second
+target says which.

@@ -1,6 +1,6 @@
 # RFC 0008: Determinism is kept, with F's list and one door
 
-- Status: draft
+- Status: accepted
 - Date: 2026-12-19
 - Affects: `kernel/env/`, `tools/policy/determinism.toml`,
   `tools/rx/internal/policy/checks.go` (`lint-determinism`), `host/`
@@ -63,3 +63,8 @@ evidence and never on hope.
 The day the project decides that a run is not repeated exactly — that a trace
 is compared within a tolerance — this record is reversed, and every inherited
 claim is re-read before any of them is trusted.
+
+**Read 2026-12-20, after env came across:** the substrate needed no
+allowance for itself — it defines the capabilities and leaves the reading of
+the clock to the frame — which is the door-design holding, and the reason
+the rest of the tree had zero determinism findings on import.

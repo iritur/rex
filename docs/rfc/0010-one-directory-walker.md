@@ -1,6 +1,6 @@
 # RFC 0010: One directory walker, and it says where to look
 
-- Status: draft
+- Status: accepted
 - Date: 2026-12-19
 - Affects: `tools/rx/internal/base/repo.go`, every check in
   `tools/rx/internal/policy/`, `tools/bazel/lint.bzl`, `tools/rx/lint/`
@@ -56,3 +56,7 @@ in a BUILD file, where the graph is (RFC 0002).
 The day Bazel can declare a whole tree as one test's inputs across package
 boundaries, the checks declare their inputs, the tests stop being `local`, and
 this record's third paragraph is obsolete. The first two do not reverse.
+
+**Read 2026-12-20:** one walker, every whole-tree check reading the checkout
+through it, exit 3 when nothing is found — exercised by seventeen lint tests
+and the runfiles discovery in every Bazel-run gate.

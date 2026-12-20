@@ -1,6 +1,6 @@
 # RFC 0007: Bare metal in three steps, and the kernel does not boot before the first
 
-- Status: draft
+- Status: accepted
 - Date: 2026-12-19
 - Affects: `kernel/frame/`, `kernel/entry/`, `docs/port/freestanding.md`,
   `TODO.md` (epochs X3 and X4), every claim of the form "it boots"
@@ -72,3 +72,8 @@ the entry layer's statement.
 The day a second bootloader or firmware path is needed (F's E5, real hardware),
 the bare target has to state two machines, and `docs/port/freestanding.md`
 gains a section per machine.
+
+**Read 2026-12-20:** unchanged, and the anchors it lists are the ones the
+first week confirmed — one target string in the compiler, the bare table
+already in the logic's linking statements, and no sentence in this tree
+saying the kernel boots.

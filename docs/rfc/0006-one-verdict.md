@@ -1,6 +1,6 @@
 # RFC 0006: One verdict replaces Kani and Verus
 
-- Status: draft
+- Status: accepted
 - Date: 2026-12-19
 - Affects: `kernel/ring/`, `kernel/abi/`, `kernel/frame/` (what `proofs/` holds),
   the registry row `lint-proofs` (superseded)
@@ -59,3 +59,9 @@ That is a debt, not a reversal: nothing brings a second compiler back.
 The day Rattle's verdict is shown wrong about a program — a proof accepted of a
 false claim — the language is the fault, the tree stops at the last compiler it
 trusted (`tools/toolchain/rattle.lock`), and this record is not what changes.
+
+**Read 2026-12-20, on abi's first theorem:** the verdict refused the crate's
+raw-pointer statements instead of waving them through — the refusal that
+F's checker crates, each with a toolchain of its own, could never have made
+about code this size. The night's evidence is a refusal, which is what this
+record promised the verdict would be.

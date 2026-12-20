@@ -1,6 +1,6 @@
 # RFC 0009: A registry number belongs to the tree that reached main first
 
-- Status: draft
+- Status: accepted
 - Date: 2026-12-19
 - Affects: `docs/rfc/`, `records/claims/`, `records/intent/`, `TODO.md`,
   `rx lint registries`, `rx lint exits`, `docs/sdlc.md`
@@ -53,3 +53,7 @@ The day the registries are generated rather than hand-numbered — a tool that
 assigns the next number as part of a commit — this record's second paragraph
 is a tool's behaviour and no longer a rule for authors. The first paragraph,
 that a number is never reused, does not reverse.
+
+**Read 2026-12-20:** the check held the tree all night — nine RFCs accepted
+without a number collision, the claims inherited under F's numbering, and
+every F's-RFC citation distinguished from rex's own.
