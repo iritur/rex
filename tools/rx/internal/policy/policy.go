@@ -292,8 +292,8 @@ func Registry() []Check {
 		// The public contracts of the three layers, read for the shapes Rattle's compiler takes with no word (internal/audit). An allowance in tools/policy/contracts.toml, with its reason, is the one way one stays out.
 		{"lint-contract-result", "A function that returns a value has an `ensures` that says what the value is", "", Ported, "", "", contractCheck("result")},
 		{"lint-contract-mut", "A function that takes a `&mut` has an `ensures` that says what it becomes", "", Ported, "", "", contractCheck("mut")},
-		{"lint-contract-new", "No precondition speaks of a `&mut`'s last value, which it cannot know", "", Ported, "", "", contractCheck("new")},
-		{"lint-contract-starred", "No starred clause names a `&mut`'s `.new`, which it reads as an unknown constant", "", Ported, "", "", contractCheck("starred")},
+		{"lint-contract-new", "No clause that speaks of the call names a `&mut`'s last value, which it cannot know", "", Ported, "", "", contractCheck("new")},
+		{"lint-contract-starred", "No starred clause names a `&mut`'s `.new`, which is not known there", "", Ported, "", "", contractCheck("starred")},
 		{"lint-contract-trivial", "No clause holds of everything, and no precondition of nothing", "", Ported, "", "", contractCheck("trivial")},
 		{"lint-contract-pattern", "A pattern's argument compares with a constant or a literal; it binds no variable of that name", "", Ported, "", "", contractCheck("pattern")},
 		{"lint-contract-shadow", "No binder in a clause takes a parameter's name", "", Ported, "", "", contractCheck("shadow")},

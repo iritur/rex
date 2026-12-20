@@ -51,8 +51,8 @@ var Rules = []Rule{
 	{Name: "result", Severity: Warning, Holds: "A function that returns a value has an `ensures` that says what the value is"},
 	{Name: "mut", Severity: Warning, Holds: "A function that takes a `&mut` has an `ensures` that says what it becomes"},
 	{Name: "old", Severity: Note, Holds: "An `ensures` that says what a `&mut` becomes and never what it was: read whether anything of the earlier contents was meant to survive"},
-	{Name: "new", Severity: Warning, From: threat, Holds: "No precondition or invariant speaks of a `&mut`'s last value: it cannot know it, and the contract can say nothing"},
-	{Name: "starred", Severity: Warning, From: threat, Holds: "No starred clause names a `&mut`'s `.new`: a starred clause reads it as an unknown constant"},
+	{Name: "new", Severity: Warning, From: threat, Holds: "No clause that speaks of the call names a `&mut`'s last value: a precondition, a `total_if` or a `panics_only_if` cannot know it, and the contract can say nothing"},
+	{Name: "starred", Severity: Warning, From: threat, Holds: "No starred clause names a `&mut`'s `.new`: it is not known there"},
 	{Name: "trivial", Severity: Warning, Holds: "No clause holds of everything, and no precondition of nothing"},
 	{Name: "pattern", Severity: Warning, From: threat, Holds: "A pattern compares with a constant or a literal; it binds no variable of that name"},
 	{Name: "shadow", Severity: Warning, From: threat, Holds: "No binder in a clause takes a parameter's name, since the name is then not the parameter"},
@@ -178,6 +178,7 @@ type contract struct {
 	always  []rattle.Tok // `always io`: what holds after each call it makes
 	spec    []rattle.Tok // a `spec`: the whole contract, written out
 	ends    []rattle.Tok // `total_if`: under what it returns
+	panics  []rattle.Tok // `panics_only_if`: under what it may panic
 	pre     []rattle.Tok // `requires`, named or not
 }
 
@@ -199,6 +200,8 @@ func clauses(fn *rattle.Fn) contract {
 			k.spec = append(k.spec, t)
 		case t.Word == "total_if":
 			k.ends = append(k.ends, t)
+		case t.Word == "panics_only_if":
+			k.panics = append(k.panics, t)
 		}
 	}
 	return k
@@ -219,24 +222,44 @@ func post(k contract) []rattle.Tok {
 }
 
 // starred is every clause that owns what the function takes and gives back
-// as memory — `requires*`, `ensures*`, `requires io` and an `always` that is
-// not `io` — where a `&mut`'s last value is not known. In `ensures io`,
-// `always io`, a plain clause, a `total_if` and a `panics_only_if` it is. A
-// `spec` is written whole, and its post-condition may name it.
+// — `requires*`, `ensures*`, `requires io` and `always io` — where a `&mut`'s
+// last value is not known. Of the clauses of IO, only `ensures io` may name
+// it; in a plain clause and in `canceled` it is the last value. A `spec` is
+// written whole, and its post-condition may name it. `total_if` and
+// `panics_only_if` may not name it either, and are read under `new` with a
+// precondition, since they speak of the call.
 func starred(k contract) []rattle.Tok {
-	out := append([]rattle.Tok{}, k.starred...)
+	out := append(append([]rattle.Tok{}, k.starred...), k.always...)
 	for _, t := range k.io {
 		if t.Word == "requires" {
 			out = append(out, t)
 		}
 	}
-	for _, t := range k.always {
-		if t.Name != "io" {
-			out = append(out, t)
-		}
-	}
 	return out
 }
+
+// The compiler refuses a parameter's `new` wherever it is not known — in a
+// `requires`, `requires io`, `always io`, `total_if`, `panics_only_if`,
+// `requires*` and `ensures*` — by a check of the text (Rattle's
+// `compiler/proving/descriptions/src/clauses/misread.rt`) or, for a starred
+// clause, when it is stated. Rattle's contract reference says of that check
+// that it misses a `&pin mut` and the rest of a line after any `--`, even
+// one in a string. Both were put to the compiler at the pinned commit on
+// 2026-12-20. Through each it accepted a precondition that reads the last
+// value, and gave its verdict to a function with an empty body and this
+// contract:
+//
+//	requires { x.new ≡ 5 }
+//	ensures { x.new ≡ 5 }
+//
+// on a `&pin mut`, and on a `&mut` with `((λ (s : String). s ≡ s) "a--b") ×`
+// written before `x.new` on the line. No caller can meet such a
+// precondition: a caller is refused, shown the value it would have to know.
+// So the function is dead with a contract that reads as a promise. A starred
+// clause is refused when it is stated, since the parameter has no field
+// `new` there. The two rules are made on the clause as it is lexed, where a
+// string is kept whole and `pin` is seen, and so see what the compiler's
+// check of the text misses.
 
 // read reads one contract for the shapes in Rules. A method of an impl is
 // read by the clauses it writes itself: the contract it inherits from its
@@ -278,9 +301,11 @@ func (c *Crate) read(fn *rattle.Fn, names known, crateTotal bool) {
 	}
 	for _, p := range muts {
 		// A starred clause cannot name `x.new`, a function that gives back a
-		// reference has not finished with the borrow, and of a type a clause
-		// sees nothing inside of there is nothing to say.
-		if fn.Contracted() && !inherited && !strings.HasPrefix(fn.Result, "&") && opaqueType.MatchString(p.Type) == false && !speaks(post(k), p.Name+".new") {
+		// reference has not finished with the borrow, of a type a clause sees
+		// nothing inside of there is nothing to say, and an `ensures` that
+		// hands the reference to a bound's post-condition says by the
+		// closure's own.
+		if fn.Contracted() && !inherited && !strings.HasPrefix(fn.Result, "&") && opaqueType.MatchString(p.Type) == false && !speaks(post(k), p.Name+".new") && !hands(post(k), p.Name) {
 			c.found("mut", fn, file, line, "can change what `%s` points to, and no `ensures` says what it becomes", p.Name)
 		}
 		if speaks(k.ensures, p.Name+".new") && !speaks(k.ensures, p.Name+".old") && !givesWhole(k.ensures, p.Name) {
@@ -293,18 +318,25 @@ func (c *Crate) read(fn *rattle.Fn, names known, crateTotal bool) {
 				say("new", file, t.Line, "has a precondition that speaks of `%s.new`, which can make the whole contract say nothing", p.Name)
 			case throughBrackets.MatchString(squeezed):
 				say("new", file, t.Line, "has a precondition that reads a reference's last value through brackets, as `( x ).new`, which can make the whole contract say nothing")
-			case wholeReference(t.Text, p.Name):
+			case wholeReference(t.Text, p.Name) && !handed(t.Text, p.Name):
 				say("new", file, t.Line, "has a precondition that compares the whole reference `%s`, whose last value it cannot know", p.Name)
 			}
 		}
 		for _, t := range starred(k) {
 			if speaks([]rattle.Tok{t}, p.Name+".new") {
-				say("starred", file, t.Line, "names `%s.new` in a starred clause, which cannot know a `&mut`'s last value and reads it as an unknown constant", p.Name)
+				say("starred", file, t.Line, "names `%s.new` in a starred clause, which cannot know a `&mut`'s last value", p.Name)
+			}
+		}
+		for _, group := range [][]rattle.Tok{k.ends, k.panics} {
+			for _, t := range group {
+				if speaks([]rattle.Tok{t}, p.Name+".new") {
+					say("new", file, t.Line, "names `%s.new` in a `%s` clause, which speaks of the call and cannot know a `&mut`'s last value", p.Name, t.Word)
+				}
 			}
 		}
 	}
-	// `( x ).new` reaches the same value with no `x.new` for a check of the
-	// text to see.
+	// `( x ).new` reaches the same value. `speaks` reads no path through
+	// brackets; the compiler's check of the text does, and refuses it.
 	if len(muts) > 0 {
 		for _, t := range k.pre {
 			if throughBrackets.MatchString(rattle.Squeeze(rattle.Blank([]byte(t.Text)))) {
@@ -313,7 +345,7 @@ func (c *Crate) read(fn *rattle.Fn, names known, crateTotal bool) {
 		}
 		for _, t := range starred(k) {
 			if throughBrackets.MatchString(rattle.Squeeze(rattle.Blank([]byte(t.Text)))) {
-				say("starred", file, t.Line, "reads a reference's last value through brackets, as `( x ).new`, in a starred clause, which reads it as an unknown constant")
+				say("starred", file, t.Line, "reads a reference's last value through brackets, as `( x ).new`, in a starred clause, which cannot know it")
 			}
 		}
 	}
@@ -369,13 +401,43 @@ var throughBrackets = regexp.MustCompile(`[)\]]\s*\.\s*new\b`)
 // wholeReference says whether clause text names a reference and nothing it
 // says of the reference's value: the name alone, or a path into it that is
 // not `.old` or `.now`. A precondition that compares the whole reference
-// speaks of its last value, which it cannot know.
+// speaks of its last value, which it cannot know: a precondition reads a
+// reference as both its values, as the compiler prints a caller's goal.
 func wholeReference(text, name string) bool {
 	for _, w := range rattle.Words(rattle.Blank([]byte(text))) {
 		if w != name && !strings.HasPrefix(w, name+".") {
 			continue
 		}
 		if w == name || !strings.HasPrefix(w, name+".old") && !strings.HasPrefix(w, name+".now") {
+			return true
+		}
+	}
+	return false
+}
+
+// handed says whether clause text hands a reference to a bound's own
+// precondition or post-condition, as `F-Fn.pre change.now flag` and
+// `F-Fn.post change.now flag tt`. That is how a generic function honours a
+// closure's `requires` and promises by its `ensures`, and what those say of
+// the reference is the closure's to answer, where the closure is written.
+func handed(text, name string) bool {
+	words := rattle.Words(rattle.Blank([]byte(text)))
+	bound := false
+	for _, w := range words {
+		if strings.HasSuffix(w, ".pre") || strings.HasSuffix(w, ".post") {
+			bound = true
+		} else if bound && w == name {
+			return true
+		}
+	}
+	return false
+}
+
+// hands says whether one of the clauses hands the reference to a bound's
+// post-condition.
+func hands(clauses []rattle.Tok, name string) bool {
+	for _, t := range clauses {
+		if handed(t.Text, name) {
 			return true
 		}
 	}

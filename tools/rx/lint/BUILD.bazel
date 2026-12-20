@@ -117,13 +117,13 @@ rx_lint(
     command = "lint contract-mut",
 )
 
-# No precondition speaks of a `&mut`'s last value, which it cannot know
+# No clause that speaks of the call names a `&mut`'s last value, which it cannot know
 rx_lint(
     name = "contract-new",
     command = "lint contract-new",
 )
 
-# No starred clause names a `&mut`'s `.new`, which it reads as an unknown constant
+# No starred clause names a `&mut`'s `.new`, which is not known there
 rx_lint(
     name = "contract-starred",
     command = "lint contract-starred",
