@@ -2392,7 +2392,28 @@ mod tests {
     /// decision written in two directories, and a rebuild is the cheapest
     /// possible way for that to be a fact the toolchain knows rather than a
     /// sentence in a comment.
-    const CANVAS: &str = include_str!("testdata/canvas.rs");
+    ///
+    /// In three pieces, because the proof generator reads no static of more
+    /// than 65,536 bytes and the file is half again that. The cuts fall on
+    /// blank lines, so no declaration stands in two pieces, and each piece
+    /// begins with the licence line as every file in this tree does. Read one
+    /// after another they are the file, byte for byte.
+    const CANVAS: [&str; 3] = [
+        include_str!("testdata/canvas.1.rs"),
+        include_str!("testdata/canvas.2.rs"),
+        include_str!("testdata/canvas.3.rs"),
+    ];
+
+    /// Whether `CANVAS` says `needle` anywhere. A needle is less than a line,
+    /// and no line stands in two pieces.
+    fn canvas_says(needle: &str) -> bool {
+        for piece in CANVAS {
+            if piece.contains(needle) {
+                return true;
+            }
+        }
+        false
+    }
 
     /// The RFC this module implements, read when this file is compiled.
     ///
@@ -3008,7 +3029,7 @@ mod tests {
 
         assert_eq!(PLACED_MAX, declared_usize("PLACED_MAX"), "two capacities, one decision");
         assert!(
-            CANVAS.contains("705_600_000"),
+            canvas_says("705_600_000"),
             "the base this module names is no longer the base `interface` declares"
         );
     }
@@ -3534,27 +3555,29 @@ mod tests {
         let mut names = [""; ESCAPE_LIMIT];
         let mut found = 0;
         let mut inside = false;
-        for line in CANVAS.lines() {
-            if !inside {
-                inside = line == "pub enum Escape {";
-                continue;
+        for piece in CANVAS {
+            for line in piece.lines() {
+                if !inside {
+                    inside = line == "pub enum Escape {";
+                    continue;
+                }
+                if line == "}" {
+                    return (names, found);
+                }
+                let text = line.trim();
+                if text.is_empty() || text.starts_with("//") {
+                    continue;
+                }
+                let name = text.split(['(', ',', '{', ' ']).next().unwrap_or("");
+                assert!(
+                    name.starts_with(|c: char| c.is_ascii_uppercase()),
+                    "a line of `interface`'s `Escape` is neither a doc comment nor a variant: \
+                     `{text}`"
+                );
+                assert!(found < ESCAPE_LIMIT, "`interface`'s `Escape` has outgrown this parser");
+                names[found] = name;
+                found += 1;
             }
-            if line == "}" {
-                return (names, found);
-            }
-            let text = line.trim();
-            if text.is_empty() || text.starts_with("//") {
-                continue;
-            }
-            let name = text.split(['(', ',', '{', ' ']).next().unwrap_or("");
-            assert!(
-                name.starts_with(|c: char| c.is_ascii_uppercase()),
-                "a line of `interface`'s `Escape` is neither a doc comment nor a variant: \
-                 `{text}`"
-            );
-            assert!(found < ESCAPE_LIMIT, "`interface`'s `Escape` has outgrown this parser");
-            names[found] = name;
-            found += 1;
         }
         panic!("`pub enum Escape {{` never closes in interface/src/canvas.rs")
     }
@@ -3562,18 +3585,20 @@ mod tests {
     /// A `usize` constant `interface/src/canvas.rs` declares, read out of it.
     fn declared_usize(name: &str) -> usize {
         let needle = "pub const ";
-        let mut from = 0;
-        while let Some(at) = CANVAS[from..].find(needle) {
-            let start = from + at + needle.len();
-            let rest = &CANVAS[start..];
-            from = start;
-            let Some(eq) = rest.find('=') else { continue };
-            if !rest[..eq].starts_with(name) {
-                continue;
+        for piece in CANVAS {
+            let mut from = 0;
+            while let Some(at) = piece[from..].find(needle) {
+                let start = from + at + needle.len();
+                let rest = &piece[start..];
+                from = start;
+                let Some(eq) = rest.find('=') else { continue };
+                if !rest[..eq].starts_with(name) {
+                    continue;
+                }
+                let Some(end) = rest[eq..].find(';') else { continue };
+                let value = rest[eq + 1..eq + end].trim();
+                return value.parse().unwrap_or_else(|_| panic!("`{name}` is not a number: `{value}`"));
             }
-            let Some(end) = rest[eq..].find(';') else { continue };
-            let value = rest[eq + 1..eq + end].trim();
-            return value.parse().unwrap_or_else(|_| panic!("`{name}` is not a number: `{value}`"));
         }
         panic!("interface/src/canvas.rs declares no `{name}`")
     }

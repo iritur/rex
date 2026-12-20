@@ -2297,6 +2297,13 @@ mod tests {
         }
     }
 
+    // Where the three fields an attestation reads sit. Constants, because in
+    // the dialect `offset_of!` is a cast from a number to a pointer, which
+    // only constant evaluation makes.
+    const CLASS_AT: usize = core::mem::offset_of!(Sqe, class);
+    const WORD_AT: usize = core::mem::offset_of!(Sqe, user_data);
+    const COUNT_AT: usize = core::mem::offset_of!(Sqe, ext);
+
     #[test]
     fn an_attestation_that_is_not_exactly_one_is_not_read_as_one() {
         // Every byte of the envelope, one at a time, except the three the
@@ -2305,9 +2312,9 @@ mod tests {
         // this build does not read, and R04 says refuse rather than believe the
         // half of it that parses.
         let entry = crossed().attestation(0);
-        let read_at = [core::mem::offset_of!(Sqe, class), core::mem::offset_of!(Sqe, class) + 1];
-        let word_at = core::mem::offset_of!(Sqe, user_data);
-        let count_at = core::mem::offset_of!(Sqe, ext);
+        let read_at = [CLASS_AT, CLASS_AT + 1];
+        let word_at = WORD_AT;
+        let count_at = COUNT_AT;
         let said = Crossing::attested(&entry).expect("an attestation");
         for at in 0..SQE_BYTES {
             let carried = read_at.contains(&at)

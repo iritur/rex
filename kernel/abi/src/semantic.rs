@@ -2399,7 +2399,28 @@ mod tests {
     /// decision written in two directories, and a rebuild is the cheapest
     /// possible way for that to be a fact the toolchain knows rather than a
     /// sentence in a comment.
-    const VOCABULARY: &str = include_str!("testdata/node.rs");
+    ///
+    /// In three pieces, because the proof generator reads no static of more
+    /// than 65,536 bytes and the file is half again that. The cuts fall on
+    /// blank lines, so no declaration stands in two pieces, and each piece
+    /// begins with the licence line as every file in this tree does. Read one
+    /// after another they are the file, byte for byte.
+    const VOCABULARY: [&str; 3] = [
+        include_str!("testdata/node.1.rs"),
+        include_str!("testdata/node.2.rs"),
+        include_str!("testdata/node.3.rs"),
+    ];
+
+    /// Whether `VOCABULARY` says `needle` anywhere. A needle is less than a
+    /// line, and no line stands in two pieces.
+    fn vocabulary_says(needle: &str) -> bool {
+        for piece in VOCABULARY {
+            if piece.contains(needle) {
+                return true;
+            }
+        }
+        false
+    }
 
     /// The RFC that closed the vocabulary, read when this file is compiled.
     ///
@@ -2570,31 +2591,33 @@ mod tests {
         let mut names = [""; ROLE_LIMIT];
         let mut found = 0;
         let mut inside = false;
-        for line in VOCABULARY.lines() {
-            let text = line.trim();
-            if !inside {
-                // The `macro_rules! vocabulary {` that *defines* the macro
-                // trims to a different string, so this reaches the invocation
-                // and not the definition.
-                inside = text == "vocabulary! {";
-                continue;
+        for piece in VOCABULARY {
+            for line in piece.lines() {
+                let text = line.trim();
+                if !inside {
+                    // The `macro_rules! vocabulary {` that *defines* the macro
+                    // trims to a different string, so this reaches the invocation
+                    // and not the definition.
+                    inside = text == "vocabulary! {";
+                    continue;
+                }
+                if text == "}" {
+                    return (names, found);
+                }
+                if text.is_empty() || text.starts_with("///") {
+                    continue;
+                }
+                let Some(open) = text.find('"') else {
+                    panic!("a `vocabulary!` line carries no spelling: `{text}`")
+                };
+                let rest = &text[open + 1..];
+                let Some(close) = rest.find('"') else {
+                    panic!("a `vocabulary!` line's spelling does not close: `{text}`")
+                };
+                assert!(found < ROLE_LIMIT, "the vocabulary has outgrown this parser's array");
+                names[found] = &rest[..close];
+                found += 1;
             }
-            if text == "}" {
-                return (names, found);
-            }
-            if text.is_empty() || text.starts_with("///") {
-                continue;
-            }
-            let Some(open) = text.find('"') else {
-                panic!("a `vocabulary!` line carries no spelling: `{text}`")
-            };
-            let rest = &text[open + 1..];
-            let Some(close) = rest.find('"') else {
-                panic!("a `vocabulary!` line's spelling does not close: `{text}`")
-            };
-            assert!(found < ROLE_LIMIT, "the vocabulary has outgrown this parser's array");
-            names[found] = &rest[..close];
-            found += 1;
         }
         panic!("`vocabulary! {{` never closes in interface/src/node.rs")
     }
@@ -2602,18 +2625,20 @@ mod tests {
     /// A `usize` constant `interface/src/node.rs` declares, read out of it.
     fn declared_usize(name: &str) -> usize {
         let needle = "pub const ";
-        let mut from = 0;
-        while let Some(at) = VOCABULARY[from..].find(needle) {
-            let start = from + at + needle.len();
-            let rest = &VOCABULARY[start..];
-            from = start;
-            let Some(eq) = rest.find('=') else { continue };
-            if !rest[..eq].starts_with(name) {
-                continue;
+        for piece in VOCABULARY {
+            let mut from = 0;
+            while let Some(at) = piece[from..].find(needle) {
+                let start = from + at + needle.len();
+                let rest = &piece[start..];
+                from = start;
+                let Some(eq) = rest.find('=') else { continue };
+                if !rest[..eq].starts_with(name) {
+                    continue;
+                }
+                let Some(end) = rest[eq..].find(';') else { continue };
+                let value = rest[eq + 1..eq + end].trim();
+                return value.parse().unwrap_or_else(|_| panic!("`{name}` is not a number: `{value}`"));
             }
-            let Some(end) = rest[eq..].find(';') else { continue };
-            let value = rest[eq + 1..eq + end].trim();
-            return value.parse().unwrap_or_else(|_| panic!("`{name}` is not a number: `{value}`"));
         }
         panic!("interface/src/node.rs declares no `{name}`")
     }
@@ -2765,7 +2790,7 @@ mod tests {
 
         const ALL: &str = "const ALL: [Self; Self::COUNT] = [$(Self::$variant),*];";
         assert!(
-            VOCABULARY.contains(ALL),
+            vocabulary_says(ALL),
             "`Role::ALL` is no longer the declaration order of `vocabulary!`"
         );
         // The whole body, and not a substring of it. `contains` admits
@@ -2773,12 +2798,18 @@ mod tests {
         // is the edit this comparison exists to refuse; the `ALL` check above
         // is already an exact comparison, and this is that shape copied.
         const INDEX: &str = "pub const fn index(self) -> usize";
-        let Some(at) = VOCABULARY.find(INDEX) else {
-            panic!("`Role::index` is gone; the wire's ordinal has no definition to be")
-        };
-        let after = &VOCABULARY[at + INDEX.len()..];
-        let Some((body, _)) = after.split_once('}') else {
-            panic!("`Role::index`'s body never closes, so there is nothing to compare")
+        let mut body: Option<&str> = None;
+        for piece in VOCABULARY {
+            if let Some(at) = piece.find(INDEX) {
+                let after = &piece[at + INDEX.len()..];
+                if let Some((found, _)) = after.split_once('}') {
+                    body = Some(found);
+                }
+                break;
+            }
+        }
+        let Some(body) = body else {
+            panic!("`Role::index` is gone, or its body never closes; nothing to compare")
         };
         assert_eq!(
             body.trim().trim_start_matches('{').trim(),
@@ -3665,23 +3696,25 @@ mod tests {
         // `from_index`; deleting the `since` column the admission's other half
         // filters by.
         assert!(
-            VOCABULARY.contains("pub fn from_index(index: usize) -> Option<Self>"),
+            vocabulary_says("pub fn from_index(index: usize) -> Option<Self>"),
             "`Role::from_index` is gone, so an admitted ordinal has nowhere to become a role"
         );
         assert!(
-            VOCABULARY.contains("pub const fn since(self) -> u16"),
+            vocabulary_says("pub const fn since(self) -> u16"),
             "`Role::since` is gone, so the agreed version is a number nothing can filter by"
         );
         // Not a `contains` of the negation but a scan for the declaration,
         // because `pub(crate) const ALL` contains no `pub const ALL` and a
         // reader should not have to work that out. The array may be emitted; it
         // may not be emitted to the rest of the workspace.
-        for line in VOCABULARY.lines() {
-            let text = line.trim();
-            assert!(
-                !text.starts_with("pub const ALL"),
-                "`Role::ALL` is public again, and a public array is a decoder: `{text}`"
-            );
+        for piece in VOCABULARY {
+            for line in piece.lines() {
+                let text = line.trim();
+                assert!(
+                    !text.starts_with("pub const ALL"),
+                    "`Role::ALL` is public again, and a public array is a decoder: `{text}`"
+                );
+            }
         }
     }
 
