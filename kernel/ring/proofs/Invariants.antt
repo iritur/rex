@@ -1,0 +1,10 @@
+-- SPDX-License-Identifier: Apache-2.0 OR MIT
+
+from RattleGenerated.Prelude use ThisTarget, [], ◌∷◌
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+-- Nothing in the crate owes a record yet. A loop, or a block whose statement
+-- has no rule, names its contract here when its proof is written; until then an
+-- empty file is the true statement. A cast from a number to a pointer is not
+-- such a statement: Rattle lists it as unsupported for a generated proof, and
+-- the whole function that contains one is proved in `Lib.antt` instead.

@@ -1,0 +1,46 @@
+-- SPDX-License-Identifier: Apache-2.0 OR MIT
+
+-- The crate's tactic: `auto` alone, until a goal needs a lemma of our own,
+-- at which point the lemma is `pub`, stated above this line, and added to the
+-- set.
+pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
+
+from RattleGenerated.Prelude use ThisTarget, [], ◌∷◌, ◌<◌
+mod proofs {𝓁} ⦃this_target : ThisTarget⦄ where
+use Rattle.rx_ring.crate.needs {𝓁} as needs
+use Rattle.rx_ring.crate.goals {𝓁} as goals
+use Rattle.rx_ring.crate.src as src
+use Rattle.rx_ring.crate.contracts {𝓁} as contracts
+
+-- The statements the compiler will not generate a proof for are proved here,
+-- whole, in the order the MIR runs. Rattle's rule (`compiler/proving/
+-- derivation/README.md`, "When you prove by hand") is that a function with a
+-- cast from a number to a pointer has its whole proof written by hand, and
+-- that a label around the cast does not shorten it. `rattle/docs/BY_HAND.md`
+-- is the protocol; `library/heap`'s `proofs/Alloc/Functions.antt` is the
+-- worked example, and its `Heaps::allocate` the model for a cast from a
+-- number: the logic's pointer is an address and a provenance, and a number
+-- has none (`record { address = …; provenance = no_provenance }`).
+--
+-- The imports below are the ones a script needs, as the two examples use them;
+-- none is used until the first proof stands.
+use Rattle.core.specs.Lemmas.Written
+from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered, passed_on
+from Rattle.core.specs.Lemmas.Steps.Unlimited {𝓁} use implementing_plain
+from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use
+    asking_nothing, naming_size, nth_number, plain_part, typing_latest, with_plain
+from RattleAssertions.Assertion {𝓁} use Resources
+from RattleContracts.Steps {𝓁, 𝓁} use leaving
+from RattleLanguage.Value use Pointer, no_provenance, ptr
+from RattleOwnership.Model use nil
+from RattleOwnership.Setting {𝓁} use
+    Setting, the_base, the_declarations, the_lifetimes, the_machine, the_notes
+from RattleSep.Obtaining use learn
+from RattleSep.Statements.Copies {𝓁} use past_copies
+from RattleSep.Statements.Steps {𝓁} use assigning, branching, returning
+from RattleSpecs.Contract {𝓁} use the_logic
+from RattleSpecs.Proofs.SepScript {𝓁} use ◌>>=◌, ◌>>◌
+from RattleSpecs.Proofs.SepQuantifiers use choosing
+from RattleStatements.Proofs.Calls {𝓁} use known_by
+from std.Option use none
+from std.Path use refl

@@ -296,15 +296,16 @@ impl<const SLOTS: usize> Default for Table<SLOTS> {
 
 impl<const SLOTS: usize> Table<SLOTS> {
     /// An empty table.
+    ///
+    /// F checked `SLOTS` in an inline `const` block, which Rattle refuses: a
+    /// constant may not depend on a generic parameter. The same two refusals
+    /// stand in the body, and the verdict holds every call site to them — a
+    /// slot count that is not a power of two, or over 65 536, is a call the
+    /// proof cannot make panic-free, so it is refused by the build as F's was.
     #[must_use]
     pub const fn new() -> Self {
-        const {
-            assert!(
-                SLOTS.is_power_of_two(),
-                "a slot count that is not a power of two cannot be masked"
-            );
-            assert!(SLOTS <= 1 << 16, "a SetId names a slot in sixteen bits");
-        }
+        assert!(SLOTS.is_power_of_two(), "a slot count that is not a power of two cannot be masked");
+        assert!(SLOTS <= 1 << 16, "a SetId names a slot in sixteen bits");
         Self { slots: [Slot::EMPTY; SLOTS] }
     }
 

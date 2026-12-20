@@ -454,6 +454,12 @@ fn addressable(base: u64, len: u32) -> Result<*mut u8, i32> {
     if usize::try_from(base).is_err() {
         return Err(bad);
     }
+    // The one statement of this function the compiler proves no other way: a
+    // number has no provenance, and the logic's pointer is an address and a
+    // provenance. Rattle lists the cast as unsupported for a generated proof,
+    // which makes the whole function by hand (`adopt-addressable-by_hand`,
+    // `proofs/Lib.antt`), and a labeled block around the cast does not shorten
+    // that — tried, 2026-12-20.
     Ok(base as *mut u8)
 }
 
@@ -554,11 +560,11 @@ mod tests {
         assert!(Adopted::at(base, 4096, 0, 0).is_ok());
 
         // The peer rewrites the first word of the header, which is what
-        // `component::demonstrate` does to provoke a fault at boot.
-        let header = core::ptr::from_mut::<Page>(&mut page).cast::<ChannelHeader>();
-        // SAFETY: `page` is 4096 aligned bytes this test owns, which is stronger
-        // than `ChannelHeader`'s 64, and no reference into it is live here.
-        unsafe { (header.cast::<u64>()).write_volatile(!rx_abi::CHANNEL_MAGIC) };
+        // `component::demonstrate` does to provoke a fault at boot. F reached
+        // for a raw pointer and a volatile store; the page is this test's own
+        // and nothing else borrows it, so the safe spelling says the same
+        // thing and no proof is asked for.
+        page.0[..8].copy_from_slice(&(!rx_abi::CHANNEL_MAGIC).to_le_bytes());
 
         let refused = Adopted::at(base, 4096, 0, 0).expect_err("a scribbled header must refuse");
         assert_eq!(

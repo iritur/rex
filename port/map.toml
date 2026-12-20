@@ -24,7 +24,7 @@ f      = "ring"
 rex    = ["rx_ring"]
 route  = "rattle"
 status = "imported"
-note   = "F's eight files held and renamed 2026-12-20; the build waits on the by-hand proofs its route asks for, pulled ahead of X1-B02 by the owner's choice - ten components take this crate's API, and the volatile windows (device/mapping/heap, most of the 68 unsafe uses) prove in separation logic as X2-B03's work, with the translation abi's state_words.rs prepared"
+note   = "F's eight files held, renamed and translated to the dialect's own spellings (volatile to atomics, GlobalAlloc to Allocator): the crate type-checks end to end, its interface is built, and its theorem is open. What the compiler asks for, counted from its own output: 16 casts from a number to a pointer and 4 raw-pointer statements, each of which makes its whole function a proof by hand, and 17 functions whose goals proofs/ must answer. heap.rt is held out of the build pending the owner's decision: its allocator is the bare-metal image's alone, and Rattle's own library/heap is the proved allocator for that job"
 
 [[crate]]
 f      = "hash"

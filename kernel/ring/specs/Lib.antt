@@ -1,0 +1,8 @@
+-- SPDX-License-Identifier: Apache-2.0 OR MIT
+
+use Rattle.rx_ring.types as types
+
+-- What the crate's types own, stated once the proofs that need it are written:
+-- a region reached through an integer address is memory the logic can see only
+-- if some value owns it (`rattle/docs/BY_HAND.md`, "A type that owns raw
+-- memory"), and saying which value owns which bytes is this file's work.

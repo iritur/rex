@@ -122,9 +122,11 @@ impl Mapping {
 
         // SAFETY: `addressable` established that `base` is line-aligned, which
         // is `ChannelHeader`'s 64-byte alignment, and that a whole header is
-        // inside the region. Volatile because the peer reads these bytes: this
-        // store may not be sunk past the point the channel is handed over.
-        unsafe { base.cast::<ChannelHeader>().write_volatile(header) };
+        // inside the region. Rattle has no `write_volatile`: this is the
+        // dialect's store of a whole `T` through a raw pointer, stated over the
+        // bytes it owns (`bytes_at`), which is what the peer-reads-these-bytes
+        // obligation becomes in separation logic.
+        unsafe { base.cast::<ChannelHeader>().write_unaligned(header) };
 
         // SAFETY: the caller's obligations are this function's obligations, and
         // the header just written is inside the region checked above.
@@ -157,9 +159,12 @@ impl Mapping {
         Self::addressable(base, len)?;
 
         // SAFETY: `addressable` established alignment and that a whole header
-        // is inside the region. See the module docs for why this is a copy and
-        // why it is volatile — both are load-bearing rather than stylistic.
-        let header = unsafe { base.cast::<ChannelHeader>().read_volatile() };
+        // is inside the region. See the module docs for why this is a copy —
+        // load-bearing rather than stylistic. Rattle has no `read_volatile`;
+        // this is the dialect's load of a whole `T` from a *share* of the bytes,
+        // and it hands the share back unchanged, which is what a header a peer
+        // may rewrite needs: a read that consumes nothing.
+        let header = unsafe { base.cast::<ChannelHeader>().read_unaligned() };
 
         let agreed = header.negotiate(offers, requires)?;
 

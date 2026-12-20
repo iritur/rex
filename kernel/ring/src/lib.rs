@@ -29,7 +29,7 @@
 use std::fmt::Debug;
 
 use core::cell::UnsafeCell;
-use core::sync::atomic::{AtomicU32, Ordering};
+use core::sync::atomic::{AtomicU8, AtomicU32, Ordering};
 
 use rx_abi::{Cqe, Sqe, chan, error, flags, op};
 
@@ -37,12 +37,14 @@ pub mod adopt;
 pub mod buffers;
 pub mod device;
 mod doorbell;
-/// The allocator a component gets when it wants `alloc`, over a region the frame
-/// granted it. A heap is a window with a policy — RFC 0033's shape one level up,
-/// and the reason it is in this crate rather than in the component is that a
-/// `#[global_allocator]` is an `unsafe impl` and RFC 0001 forbids `unsafe` above
-/// the frame.
-pub mod heap;
+// The allocator a component gets when it wants `alloc`, over a region the frame
+// granted it — a window with a policy, RFC 0033's shape one level up — lives in
+// `src/heap.rt`, which this crate does not name yet. Its `impl Allocator` rests
+// on a model of the region's free list that the proof owes, and the module is
+// the image's alone (`#[cfg(all(target_os = "none", feature = "image"))]` in
+// every component that installs it): nothing built before the bare-metal epoch
+// reaches it. PROVISIONAL, 2026-12-20: held out so the rest of the crate's
+// goals can be read; its disposition is the owner's, and is asked with them.
 mod mapping;
 pub mod registry;
 
@@ -751,12 +753,15 @@ impl<'m> Arena<'m> {
             return false;
         }
         for (i, byte) in out.iter_mut().enumerate() {
-            // SAFETY: `offset + i` is inside the slice, checked above. Volatile
-            // because a peer may be writing this byte concurrently: the read is
-            // not elided, not merged with another, and not repeated. The value
-            // is whatever the peer had written by then, which is exactly the
-            // guarantee the module docs claim and no more.
-            *byte = unsafe { self.0[offset + i].get().read_volatile() };
+            // SAFETY: `offset + i` is inside the slice, checked above. Atomic
+            // and not plain, because a peer may be writing this byte
+            // concurrently: the read is not elided, not merged with another,
+            // and not repeated. The value is whatever the peer had written by
+            // then, which is exactly the guarantee the module docs claim and
+            // no more. `Relaxed`, as F's `read_volatile` meant.
+            *byte = unsafe {
+                (*(self.0[offset + i].get() as *const AtomicU8)).load(Ordering::Relaxed)
+            };
         }
         true
     }
@@ -781,13 +786,15 @@ impl<'m> Arena<'m> {
             return false;
         }
         for (i, byte) in from.iter().enumerate() {
-            // SAFETY: `offset + i` is inside the slice, checked above. Volatile
-            // for `copy_out`'s reason inverted: the peer reads these bytes, so
-            // the store may not be elided, merged or sunk past the point the
-            // entry naming them is published. What orders it against that
-            // publication is the ring's own `Release`, which every submission
-            // goes through after this returns.
-            unsafe { self.0[offset + i].get().write_volatile(*byte) };
+            // SAFETY: `offset + i` is inside the slice, checked above. Atomic
+            // and not plain, for `copy_out`'s reason inverted: the peer reads
+            // these bytes, so the store may not be elided, merged or sunk past
+            // the point the entry naming them is published. What orders it
+            // against that publication is the ring's own `Release`, which
+            // every submission goes through after this returns.
+            unsafe {
+                (*(self.0[offset + i].get() as *mut AtomicU8)).store(*byte, Ordering::Relaxed)
+            };
         }
         true
     }

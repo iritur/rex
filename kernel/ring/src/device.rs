@@ -80,7 +80,7 @@
 
 use std::fmt::Debug;
 
-use core::sync::atomic::{AtomicU8, AtomicU16, AtomicU32, Ordering, fence};
+use core::sync::atomic::{AtomicU8, AtomicU16, AtomicU32, AtomicU64, Ordering, fence};
 
 use rx_abi::error;
 
@@ -448,9 +448,10 @@ impl Region {
         bounded(offset, 1, self.len)?;
         // SAFETY: the type's contract — `base` names `len` bytes the frame
         // granted this component — and `bounded` has established this byte is
-        // inside them. Volatile because a device writes here: this load may not
-        // be hoisted above the acquire fence a driver takes after a completion.
-        Ok(unsafe { (self.base.wrapping_add(offset as u64) as *const u8).read_volatile() })
+        // inside them. Atomic and not plain, because a device writes here: this
+        // load may not be hoisted above the acquire fence a driver takes after
+        // a completion. `Relaxed`, as F's `read_volatile` meant.
+        Ok(unsafe { (*((self.base.wrapping_add(offset as u64)) as *const AtomicU8)).load(Ordering::Relaxed) })
     }
 
     /// Read two bytes the device may have written.
@@ -461,7 +462,7 @@ impl Region {
     pub fn get16(&self, offset: u32) -> Result<u16, i32> {
         bounded(offset, 2, self.len)?;
         // SAFETY: as `get8`, at two bytes, aligned by `bounded`.
-        Ok(unsafe { (self.base.wrapping_add(offset as u64) as *const u16).read_volatile() })
+        Ok(unsafe { (*((self.base.wrapping_add(offset as u64)) as *const AtomicU16)).load(Ordering::Relaxed) })
     }
 
     /// Read four bytes the device may have written.
@@ -472,7 +473,7 @@ impl Region {
     pub fn get32(&self, offset: u32) -> Result<u32, i32> {
         bounded(offset, 4, self.len)?;
         // SAFETY: as `get16`, at four bytes.
-        Ok(unsafe { (self.base.wrapping_add(offset as u64) as *const u32).read_volatile() })
+        Ok(unsafe { (*((self.base.wrapping_add(offset as u64)) as *const AtomicU32)).load(Ordering::Relaxed) })
     }
 
     /// Write one byte the device will read.
@@ -484,10 +485,10 @@ impl Region {
     /// As [`Region::get8`].
     pub fn put8(&self, offset: u32, value: u8) -> Result<(), i32> {
         bounded(offset, 1, self.len)?;
-        // SAFETY: the type's contract and the bound just checked. Volatile
-        // because a device reads here and this store may not be sunk past the
-        // release fence that publishes it.
-        unsafe { (self.base.wrapping_add(offset as u64) as *mut u8).write_volatile(value) };
+        // SAFETY: the type's contract and the bound just checked. Atomic and
+        // not plain, because a device reads here and this store may not be sunk
+        // past the release fence that publishes it.
+        unsafe { (*((self.base.wrapping_add(offset as u64)) as *mut AtomicU8)).store(value, Ordering::Relaxed) };
         Ok(())
     }
 
@@ -499,7 +500,7 @@ impl Region {
     pub fn put16(&self, offset: u32, value: u16) -> Result<(), i32> {
         bounded(offset, 2, self.len)?;
         // SAFETY: as `put8`, at two bytes, aligned by `bounded`.
-        unsafe { (self.base.wrapping_add(offset as u64) as *mut u16).write_volatile(value) };
+        unsafe { (*((self.base.wrapping_add(offset as u64)) as *mut AtomicU16)).store(value, Ordering::Relaxed) };
         Ok(())
     }
 
@@ -511,7 +512,7 @@ impl Region {
     pub fn put32(&self, offset: u32, value: u32) -> Result<(), i32> {
         bounded(offset, 4, self.len)?;
         // SAFETY: as `put16`, at four bytes.
-        unsafe { (self.base.wrapping_add(offset as u64) as *mut u32).write_volatile(value) };
+        unsafe { (*((self.base.wrapping_add(offset as u64)) as *mut AtomicU32)).store(value, Ordering::Relaxed) };
         Ok(())
     }
 
@@ -528,7 +529,7 @@ impl Region {
     pub fn put64(&self, offset: u32, value: u64) -> Result<(), i32> {
         bounded(offset, 8, self.len)?;
         // SAFETY: as `put32`, at eight bytes, aligned by `bounded`.
-        unsafe { (self.base.wrapping_add(offset as u64) as *mut u64).write_volatile(value) };
+        unsafe { (*((self.base.wrapping_add(offset as u64)) as *mut AtomicU64)).store(value, Ordering::Relaxed) };
         Ok(())
     }
 
