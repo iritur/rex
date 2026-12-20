@@ -49,3 +49,11 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃the-string-
     asked ← learn [ "requires" ] (observed_possible _)
     addressing_part refl refl (as_non_null {v = ptr (pointer_of (h.values 3))} (grind (asked.1.lower)) (typing_latest refl))
     ?
+
+-- The route the next session continues from, so the work is not guessed at
+-- again: the five casts move to .rt files with a requires* clause stating
+-- the bytes at the pointer are valid — BY_HAND's there_and_back pattern —
+-- and this script then holds raw_bytes from the hand's "requires" instead of
+-- trying to conjure it from the scalar own. addressing_part's remaining
+-- obligations (the place_in facts, IsPlace) follow from raw_bytes via
+-- Places/Laws (raw_room) and the type's layout (the no-padding asserts).
