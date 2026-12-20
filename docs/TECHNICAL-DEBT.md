@@ -115,6 +115,15 @@ because no proof has been written, and the first one will price the whole
 route: if a single use costs more than the port of a crate, the route is
 re-read before twenty more are written.
 
+Priced once, 2026-12-20, and the price is not the one feared. The sixteen
+casts from a number to a pointer cost nothing by hand: each is a call to
+`core`'s own `without_provenance_mut`, and three functions proved with no
+text. What is left — seventeen blocks and thirty goal sets — cannot be bought
+with effort at all until something is decided: Rattle models neither volatile
+accesses nor device memory, and a block that follows a raw pointer is handed
+no byte to read. That is `X2-D02`, and until it closes this row is owed on a
+decision rather than on work.
+
 **Who could pay it:** this project, at X2, on a machine with the compiler
 (rows 1 and 2).
 

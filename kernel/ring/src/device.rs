@@ -115,6 +115,22 @@ const fn addressable(base: u64, len: u32, align: u64) -> Result<(), i32> {
     Ok(())
 }
 
+/// Where an access lands: `base` moved by `offset`, as a pointer to `T`.
+///
+/// A number has no provenance, and the logic's pointer is an address and a
+/// provenance, so the pointer is asked for by name: `core`'s
+/// `without_provenance_mut` is that statement with its contract on it
+/// (`ensures { result.address ≡ address }`), proved once inside `core`
+/// (`library/core/proofs/Unsafe/Memory/Addresses.antt`). The cast
+/// `base.wrapping_add(offset) as *mut T` reads the same and is not the same to
+/// Rattle: a cast from a number to a pointer is a statement it lists as
+/// unsupported for a generated proof, which made every accessor below a proof
+/// by hand for its whole body, and a label around the cast does not shorten
+/// that (tried, 2026-12-20). Calling the operation does.
+const fn reach<T>(base: u64, offset: u32) -> *mut T {
+    core::ptr::without_provenance_mut(base.wrapping_add(offset as u64) as usize)
+}
+
 /// A device's memory-mapped registers, as a component may touch them.
 ///
 /// Copy, and deliberately: it is three words describing a window the frame
@@ -204,7 +220,7 @@ impl Window {
         // differ, and `Relaxed` is what F's `read_volatile` meant, said
         // honestly — abi's `state_words` is the precedent and the by-hand
         // proof is X2-B03's.
-        Ok(unsafe { (*(self.base.wrapping_add(offset as u64) as *const AtomicU8)).load(Ordering::Relaxed) })
+        Ok(unsafe { (*reach::<AtomicU8>(self.base, offset)).load(Ordering::Relaxed) })
     }
 
     /// Read two bytes.
@@ -216,7 +232,7 @@ impl Window {
         bounded(offset, 2, self.len)?;
         // SAFETY: as `read8`, at two bytes, and `bounded` checked the
         // alignment this load needs as well as the extent.
-        Ok(unsafe { (*(self.base.wrapping_add(offset as u64) as *const AtomicU16)).load(Ordering::Relaxed) })
+        Ok(unsafe { (*reach::<AtomicU16>(self.base, offset)).load(Ordering::Relaxed) })
     }
 
     /// Read four bytes.
@@ -227,7 +243,7 @@ impl Window {
     pub fn read32(&self, offset: u32) -> Result<u32, i32> {
         bounded(offset, 4, self.len)?;
         // SAFETY: as `read16`, at four bytes.
-        Ok(unsafe { (*(self.base.wrapping_add(offset as u64) as *const AtomicU32)).load(Ordering::Relaxed) })
+        Ok(unsafe { (*reach::<AtomicU32>(self.base, offset)).load(Ordering::Relaxed) })
     }
 
     /// Read eight bytes as two four-byte halves, low first.
@@ -277,7 +293,7 @@ impl Window {
         // not plain, because the reader is a device: this store may not be
         // elided, reordered with its neighbours or merged with them, and
         // `Relaxed` is the volatile promise said honestly (X2-B03 proves it).
-        unsafe { (*(self.base.wrapping_add(offset as u64) as *mut AtomicU8)).store(value, Ordering::Relaxed) };
+        unsafe { (*reach::<AtomicU8>(self.base, offset)).store(value, Ordering::Relaxed) };
         Ok(())
     }
 
@@ -289,7 +305,7 @@ impl Window {
     pub fn write16(&self, offset: u32, value: u16) -> Result<(), i32> {
         bounded(offset, 2, self.len)?;
         // SAFETY: as `write8`, at two bytes, aligned by `bounded`.
-        unsafe { (*(self.base.wrapping_add(offset as u64) as *mut AtomicU16)).store(value, Ordering::Relaxed) };
+        unsafe { (*reach::<AtomicU16>(self.base, offset)).store(value, Ordering::Relaxed) };
         Ok(())
     }
 
@@ -301,7 +317,7 @@ impl Window {
     pub fn write32(&self, offset: u32, value: u32) -> Result<(), i32> {
         bounded(offset, 4, self.len)?;
         // SAFETY: as `write16`, at four bytes.
-        unsafe { (*(self.base.wrapping_add(offset as u64) as *mut AtomicU32)).store(value, Ordering::Relaxed) };
+        unsafe { (*reach::<AtomicU32>(self.base, offset)).store(value, Ordering::Relaxed) };
         Ok(())
     }
 
@@ -451,7 +467,7 @@ impl Region {
         // inside them. Atomic and not plain, because a device writes here: this
         // load may not be hoisted above the acquire fence a driver takes after
         // a completion. `Relaxed`, as F's `read_volatile` meant.
-        Ok(unsafe { (*((self.base.wrapping_add(offset as u64)) as *const AtomicU8)).load(Ordering::Relaxed) })
+        Ok(unsafe { (*reach::<AtomicU8>(self.base, offset)).load(Ordering::Relaxed) })
     }
 
     /// Read two bytes the device may have written.
@@ -462,7 +478,7 @@ impl Region {
     pub fn get16(&self, offset: u32) -> Result<u16, i32> {
         bounded(offset, 2, self.len)?;
         // SAFETY: as `get8`, at two bytes, aligned by `bounded`.
-        Ok(unsafe { (*((self.base.wrapping_add(offset as u64)) as *const AtomicU16)).load(Ordering::Relaxed) })
+        Ok(unsafe { (*reach::<AtomicU16>(self.base, offset)).load(Ordering::Relaxed) })
     }
 
     /// Read four bytes the device may have written.
@@ -473,7 +489,7 @@ impl Region {
     pub fn get32(&self, offset: u32) -> Result<u32, i32> {
         bounded(offset, 4, self.len)?;
         // SAFETY: as `get16`, at four bytes.
-        Ok(unsafe { (*((self.base.wrapping_add(offset as u64)) as *const AtomicU32)).load(Ordering::Relaxed) })
+        Ok(unsafe { (*reach::<AtomicU32>(self.base, offset)).load(Ordering::Relaxed) })
     }
 
     /// Write one byte the device will read.
@@ -488,7 +504,7 @@ impl Region {
         // SAFETY: the type's contract and the bound just checked. Atomic and
         // not plain, because a device reads here and this store may not be sunk
         // past the release fence that publishes it.
-        unsafe { (*((self.base.wrapping_add(offset as u64)) as *mut AtomicU8)).store(value, Ordering::Relaxed) };
+        unsafe { (*reach::<AtomicU8>(self.base, offset)).store(value, Ordering::Relaxed) };
         Ok(())
     }
 
@@ -500,7 +516,7 @@ impl Region {
     pub fn put16(&self, offset: u32, value: u16) -> Result<(), i32> {
         bounded(offset, 2, self.len)?;
         // SAFETY: as `put8`, at two bytes, aligned by `bounded`.
-        unsafe { (*((self.base.wrapping_add(offset as u64)) as *mut AtomicU16)).store(value, Ordering::Relaxed) };
+        unsafe { (*reach::<AtomicU16>(self.base, offset)).store(value, Ordering::Relaxed) };
         Ok(())
     }
 
@@ -512,7 +528,7 @@ impl Region {
     pub fn put32(&self, offset: u32, value: u32) -> Result<(), i32> {
         bounded(offset, 4, self.len)?;
         // SAFETY: as `put16`, at four bytes.
-        unsafe { (*((self.base.wrapping_add(offset as u64)) as *mut AtomicU32)).store(value, Ordering::Relaxed) };
+        unsafe { (*reach::<AtomicU32>(self.base, offset)).store(value, Ordering::Relaxed) };
         Ok(())
     }
 
@@ -529,7 +545,7 @@ impl Region {
     pub fn put64(&self, offset: u32, value: u64) -> Result<(), i32> {
         bounded(offset, 8, self.len)?;
         // SAFETY: as `put32`, at eight bytes, aligned by `bounded`.
-        unsafe { (*((self.base.wrapping_add(offset as u64)) as *mut AtomicU64)).store(value, Ordering::Relaxed) };
+        unsafe { (*reach::<AtomicU64>(self.base, offset)).store(value, Ordering::Relaxed) };
         Ok(())
     }
 
@@ -639,7 +655,9 @@ impl Granted {
         if base == 0 || len == 0 || usize::try_from(base).is_err() {
             return Err(error::pack(error::ARGUMENT, error::argument::BAD_ADDRESS));
         }
-        Ok(Self { base: base as *mut u8, len })
+        // A number has no provenance, and the pointer is `core`'s own
+        // `without_provenance_mut` for the reason `reach` gives, above.
+        Ok(Self { base: core::ptr::without_provenance_mut(base as usize), len })
     }
 
     /// Bytes in the region. Unit: bytes.

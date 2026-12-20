@@ -276,9 +276,17 @@ contracts yet (`docs/rfc/0005`).*
   as `src/tests/` — its map row says why.
   *needs:* X0-B09
 - [ ] **X1-B02** `L` The class-A components across: `init`, `panel`, `store`, `assembler`, `supervisor`, `objects`, `compositor`, and the four virtio drivers.
+  Taken so far (2026-12-20): `assembler` is across, and the other ten are
+  imported with the std edge and `const_eval` — six have no error of their
+  own, and all ten wait on `rx_ring`'s theorem, which Bazel wires into every
+  dependent's contract. Three findings are the components' own: tests read a
+  component's manifest from above the crate root, which `include_str!`
+  refuses (one decision for every component); `compositor` names
+  `ring::heap`, which is held out of that crate's build; and `init`'s
+  `component.rs` is the bare-metal image's half (`X3`).
   *exit:* each imports and builds, and `rx port status` reports every
   class-A twin at `builds`.
-  *needs:* X1-B01
+  *needs:* X1-B01, X2-B03
 - [x] **X1-B03** `M` `lint-boundary`: the licence boundary read from the build's own dependency graph, not from strings in files.
   The check exists in F as a walk; here the dependency graph is Bazel's, so the
   check reads what the build already computed instead of re-deriving it
@@ -328,6 +336,30 @@ One verdict replaces both checkers; the proof is the build.*
   `X2-B03` carries. The page also records what the inventory deliberately
   does not carry: F's runtime per-boot checks and its benchmark exits, which
   are observations and claims, not contracts.
+- [ ] **X2-D02** `M` What a frame-granted region is in the separation logic, and who owns it there.
+  Found at `X2-B03`, and it goes before that work because every proof still
+  owed there is one answer away: `Window`, `Region`, `Granted` and `Mapping`
+  are a number and a length, and the logic's load needs a place that somebody
+  owns. Three facts bound the answer, each put to the compiler or read from
+  Rattle's own text on 2026-12-20. (1) Rattle models neither volatile
+  accesses nor device memory (`rattle/logic/semantics/README.md`, "Not
+  modeled"), so a register window has no statement to prove short of a model
+  this project states itself. (2) A block that follows a raw pointer is handed
+  six things and no more — the pointer, its own `requires`, the lifetime
+  token, the thread, the function's other locals and the frame — and none is
+  a byte (`kernel/ring/proofs/Invariants.antt`), so the memory comes in
+  through a contract: a `requires*` the caller supplies, or an `impl Owns`
+  on the type. (3) In the image nothing inside a component can supply it,
+  since the frame maps the region before the component's first instruction,
+  so the honest source is the frame's own theorem (`X4`). The decision is
+  which of those each of the four types takes, and what rex then claims about
+  a driver's device accesses.
+  *exit:* an RFC under `docs/rfc/` accepted, saying for each of the four types
+  what it owns in the logic and where its caller gets that; whether a device
+  window is modelled as bytes and, if it is, in what words the claim is
+  limited; and `X2-B03` re-sized from it, its seventeen blocks and thirty goal
+  sets counted per route before another proof is written.
+  *needs:* X2-D01
 
 ### Build
 
@@ -352,9 +384,19 @@ One verdict replaces both checkers; the proof is the build.*
   not: F could only confine its ring's `unsafe`; Rattle verifies it. The hand
   proofs are the work, and nobody has written one yet — the debt register
   carries the row.
+  Taken so far (2026-12-20): the crate type-checks end to end, and the route's
+  first price is in. Its sixteen casts from a number to a pointer, each of
+  which made its whole function a proof by hand, are calls to `core`'s own
+  `without_provenance_mut` instead, which is that statement with its contract
+  on it; three functions then proved with no text (`adopt::addressable`,
+  `Adopted::bind`, `Granted::at`), and the compiler asks for no whole function
+  by hand any more. What it asks for is seventeen blocks of one statement each
+  and thirty goal sets, and every one of them is the same question: the memory
+  is not in the logic. None can be written until `X2-D02` answers it, so no
+  proof has been written and the debt row stands.
   *exit:* `rx_ring` builds proved with every `unsafe` use discharged, and the
   proofs live beside the crate they are about.
-  *needs:* X1-B01, X2-D01
+  *needs:* X1-B01, X2-D01, X2-D02
 - [x] **X2-B04** `M` `rx audit`: the contracts read as a person has to, and the checks that hold the tree to them.
   REVIEW.md asks a person to read each contract, and Rattle's own threat model
   lists the shapes its compiler takes with no word. `rx audit` lists the public

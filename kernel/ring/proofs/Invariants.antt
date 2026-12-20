@@ -5,6 +5,16 @@ mod invariants ⦃this_target : ThisTarget⦄ where
 
 -- Nothing in the crate owes a record yet. A loop, or a block whose statement
 -- has no rule, names its contract here when its proof is written; until then an
--- empty file is the true statement. A cast from a number to a pointer is not
--- such a statement: Rattle lists it as unsupported for a generated proof, and
--- the whole function that contains one is proved in `Lib.antt` instead.
+-- empty file is the true statement.
+--
+-- What the crate does owe is seventeen blocks, each one statement that makes or
+-- follows a raw pointer (thirteen device accesses, the arena's two byte copies,
+-- and the mapping's two borrows), and none can be written yet. The compiler
+-- hands such a block six things and no more: the raw pointer, the block's own
+-- `requires`, the lifetime token, the thread, the function's other locals, and
+-- the frame (`--only device-impl-Window-read8`, a `?` as the block's whole body,
+-- 2026-12-20). Its first statement needs a place at that address, and a value
+-- of `Window`, `Region`, `Granted` or `Mapping` is numbers and a pointer: it
+-- owns no byte and lends none. So every one of those blocks waits on one
+-- decision, which is the owner's and is put in TODO.md under X2-B03: what a
+-- frame-granted region is in the separation logic, and who owns it there.

@@ -231,7 +231,7 @@ impl Adopted {
         // this type cannot check. Nothing else holds a reference into the range:
         // the only `Mapping` that ever exists over it is this one, and it dies
         // with the call that made it.
-        unsafe { Mapping::bound(self.base as *mut u8, self.layout, self.agreed, self.epoch) }
+        unsafe { Mapping::bound(reach(self.base), self.layout, self.agreed, self.epoch) }
     }
 }
 
@@ -454,13 +454,23 @@ fn addressable(base: u64, len: u32) -> Result<*mut u8, i32> {
     if usize::try_from(base).is_err() {
         return Err(bad);
     }
-    // The one statement of this function the compiler proves no other way: a
-    // number has no provenance, and the logic's pointer is an address and a
-    // provenance. Rattle lists the cast as unsupported for a generated proof,
-    // which makes the whole function by hand (`adopt-addressable-by_hand`,
-    // `proofs/Lib.antt`), and a labeled block around the cast does not shorten
-    // that — tried, 2026-12-20.
-    Ok(base as *mut u8)
+    // A number has no provenance, and the logic's pointer is an address and a
+    // provenance, so the pointer is asked for by name. `core`'s
+    // `without_provenance_mut` is that statement with its contract on it
+    // (`ensures { result.address ≡ address }`), proved once inside `core`
+    // (`library/core/proofs/Unsafe/Memory/Addresses.antt`). The cast
+    // `base as *mut u8` reads the same and is not the same to Rattle: it is a
+    // statement the compiler lists as unsupported for a generated proof, which
+    // made the whole function by hand, and a labeled block around the cast
+    // does not shorten that (tried, 2026-12-20). Calling the operation does.
+    Ok(reach(base))
+}
+
+/// A channel's base, as the pointer its mapping is stated against.
+///
+/// `addressable`, above, says why this is a call to `core` and not a cast.
+fn reach(base: u64) -> *mut u8 {
+    core::ptr::without_provenance_mut(base as usize)
 }
 
 #[cfg(test)]
@@ -494,7 +504,7 @@ mod tests {
         // SAFETY: `page` is 4096 zeroed bytes at a 4096-byte alignment, which is
         // stronger than the cache line `describe` needs, and nothing else holds
         // a pointer into it for the length of this call.
-        let mapping = unsafe { Mapping::describe(base as *mut u8, 4096, entries, 0, 0, 0) };
+        let mapping = unsafe { Mapping::describe(reach(base), 4096, entries, 0, 0, 0) };
         assert!(mapping.is_ok(), "the frame could not describe a channel it owns");
         base
     }
@@ -597,7 +607,7 @@ mod tests {
         // needs, with no other pointer into them live.
         let described = unsafe {
             Mapping::describe(
-                base as *mut u8,
+                reach(base),
                 4096,
                 8,
                 0,
