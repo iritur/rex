@@ -11,8 +11,10 @@ load("//tools/bazel:crates.bzl", "rx_library")
 # which proves memory safety and asks for no contract.
 rx_library(
     name = "rx_objects",
+    const_eval = True,
     crate_edition = "2024",
     deps = [
+        "@rattle//library/std",
         "//kernel/abi:rx_abi",
         "//kernel/blob:rx_blob",
         "//kernel/hash:rx_hash",

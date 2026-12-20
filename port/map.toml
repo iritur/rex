@@ -111,61 +111,71 @@ note   = "proved on the first pass; the first component across. No rx_test row -
 f      = "user/compositor"
 rex    = ["rx_compositor"]
 route  = "dialect"
-status = "skeleton"
+status = "imported"
+note   = "imported 2026-12-20 (9 files, 9,241 lines - the largest component); with the std edge and const_eval its own findings are two: it names rx_ring::heap, which is held out of that crate's build provisionally (the allocator install under cfg(target_os = none), and two sizing constants), and two of its tests read from above the crate root (its manifest, and claims/0033's scene), which Rattle's include_str! refuses - the home of a component's manifest is one decision for every component. Then rx_ring's theorem"
 
 [[crate]]
 f      = "user/init"
 rex    = ["rx_init"]
 route  = "dialect"
-status = "skeleton"
+status = "imported"
+note   = "imported 2026-12-20; its library half - nop and one test - is clean with the std edge and const_eval. Its component.rs is the flat image's half: a panic_handler, the door's call and the state reader, which are the two halves abi held out, and #[panic_handler] is no attribute Rattle has. That half is the bare-metal epoch's (X3)"
 
 [[crate]]
 f      = "user/panel"
 rex    = ["rx_panel"]
 route  = "dialect"
-status = "skeleton"
+status = "imported"
+note   = "imported 2026-12-20; with the std edge and const_eval it has no error of its own and waits on rx_ring's theorem alone"
 
 [[crate]]
 f      = "user/objects"
 rex    = ["rx_objects"]
 route  = "dialect"
-status = "skeleton"
+status = "imported"
+note   = "imported 2026-12-20; with the std edge and const_eval its one finding of its own is a test that reads this component's manifest from above the crate root, which Rattle's include_str! refuses - the home of a component's manifest is one decision for every component. Then rx_ring's theorem"
 
 [[crate]]
 f      = "user/store"
 rex    = ["rx_store"]
 route  = "dialect"
-status = "skeleton"
+status = "imported"
+note   = "imported 2026-12-20; with the std edge and const_eval it has no error of its own and waits on rx_ring's theorem alone"
 
 [[crate]]
 f      = "user/supervisor"
 rex    = ["rx_supervisor"]
 route  = "dialect"
-status = "skeleton"
+status = "imported"
+note   = "imported 2026-12-20; with the std edge and const_eval it has no error of its own and waits on rx_ring's theorem alone"
 
 [[crate]]
 f      = "user/virtio-blk"
 rex    = ["rx_virtio_blk"]
 route  = "dialect"
-status = "skeleton"
+status = "imported"
+note   = "imported 2026-12-20; with the std edge and const_eval its one finding of its own is a test that reads this component's manifest from above the crate root, which Rattle's include_str! refuses - the home of a component's manifest is one decision for every component. Then rx_ring's theorem"
 
 [[crate]]
 f      = "user/virtio-net"
 rex    = ["rx_virtio_net"]
 route  = "dialect"
-status = "skeleton"
+status = "imported"
+note   = "imported 2026-12-20; with the std edge and const_eval it has no error of its own and waits on rx_ring's theorem alone"
 
 [[crate]]
 f      = "user/virtio-gpu"
 rex    = ["rx_virtio_gpu"]
 route  = "dialect"
-status = "skeleton"
+status = "imported"
+note   = "imported 2026-12-20; with the std edge and const_eval it has no error of its own and waits on rx_ring's theorem alone"
 
 [[crate]]
 f      = "user/virtio-input"
 rex    = ["rx_virtio_input"]
 route  = "dialect"
-status = "skeleton"
+status = "imported"
+note   = "imported 2026-12-20; with the std edge and const_eval it has no error of its own and waits on rx_ring's theorem alone"
 
 [[crate]]
 f      = "bench"

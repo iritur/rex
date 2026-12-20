@@ -12,8 +12,10 @@ load("//tools/bazel:crates.bzl", "rx_library")
 # `virtio-input`: a crate of Rattle has no hyphen in its name (RFC 0001).
 rx_library(
     name = "rx_virtio_input",
+    const_eval = True,
     crate_edition = "2024",
     deps = [
+        "@rattle//library/std",
         "//kernel/abi:rx_abi",
         "//kernel/env:rx_env",
         "//kernel/input:rx_input",
