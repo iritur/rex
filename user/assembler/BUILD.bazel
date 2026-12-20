@@ -8,13 +8,22 @@ load("//tools/bazel:crates.bzl", "rx_library")
 # `f-generation` and `f-hash`), and `rx_library` checks each at load time
 # (tools/bazel/crates.bzl). The route is `dialect` (port/map.toml): safe
 # `no_std` Rust, come across as Rust in Rattle's dialect, which proves memory
-# safety and asks for no contract.
+# safety and asks for no contract. Rattle's std is an edge for `Debug` and
+# what F took from `alloc`, as in every crate across so far.
+#
+# There is no `rx_test` row: F holds no unit tests for this crate — its one
+# test file is the RFC 0046 exit binary that prints `claims/0027`'s rows, and
+# that stays in F the way blob's million-blob harness did. The theorem still
+# proves with the build; what the gate cannot see, `rx port status` and the
+# commit that moved it say.
 rx_library(
     name = "rx_assembler",
+    const_eval = True,
     crate_edition = "2024",
     deps = [
         "//kernel/abi:rx_abi",
         "//kernel/generation:rx_generation",
         "//kernel/hash:rx_hash",
+        "@rattle//library/std",
     ],
 )

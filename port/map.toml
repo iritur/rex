@@ -104,7 +104,8 @@ note   = "arch/x86_64 is the trusted entry layer"
 f      = "user/assembler"
 rex    = ["rx_assembler"]
 route  = "dialect"
-status = "skeleton"
+status = "builds"
+note   = "proved on the first pass; the first component across. No rx_test row - F holds no unit tests for this crate, its one test file being the RFC 0046 exit binary that prints claims/0027's rows, which stays in F like blob's million-blob harness; the theorem proves with the build, and what the gate cannot see the map and the commit say"
 
 [[crate]]
 f      = "user/compositor"
