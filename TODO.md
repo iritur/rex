@@ -108,13 +108,19 @@ novel; all of it is load-bearing.*
 
 ### Decide
 
-- [ ] **X0-D01** `S` Read the nine draft RFCs and accept, amend or send each back.
+- [x] **X0-D01** `S` Read the nine draft RFCs and accept, amend or send each back.
   `docs/rfc/0003` through `docs/rfc/0011` were written with the infrastructure
   that puts them into practice and are drafts until they are read. Each says
   what it costs and what would reverse it, which is what a reader needs to
   accept it or to send it back. Accepting or reversing a draft is its own
   commit; a draft that is silently ignored is a decision made by omission.
-  *exit:* each of the nine is accepted, amended or withdrawn, in its own commit.
+  *exit:* met. Each of the nine read against the tree the night built to it
+  and accepted in its own commit (RFC 0003 through 0011, c5f0c17 through
+  4a56f7d), each body gaining the evidence the night produced — the registry
+  refusing abi's raw pointers (0003), the pin held through the first
+  bootstrap (0004), the dialect-first prediction holding on seven crates
+  (0005), the verdict's refusal (0006), and the rest unchanged with their
+  anchors confirmed. The README's table reads accepted throughout.
 
 ### Build
 
