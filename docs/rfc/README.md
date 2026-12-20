@@ -10,7 +10,7 @@ it and fails on a file whose name and title disagree. Copy `0000-template.md`.
 A decision of F's, the system rex is a rewrite of, is cited as `F's RFC NNNN`
 and lives in F's tree.
 
-## The first eleven
+## The first twelve
 
 | no.   | decides                                                       | status   |
 |-------|---------------------------------------------------------------|----------|
@@ -25,12 +25,15 @@ and lives in F's tree.
 | 0009  | A registry number belongs to the tree that reached main first | accepted |
 | 0010  | One directory walker, told where to look rather than where not to | accepted |
 | 0011  | A second architecture is owed, not forbidden                 | accepted |
+| 0012  | A granted region is bytes the caller owns                     | accepted |
 
-All eleven accepted on 2026-12-20, each with the night's evidence recorded
-in its body — nine of them read against a tree that had already built to
-them, two decided by the owner on 2026-12-19. A record says what it costs
-and what would reverse it, which is what a reader needs to accept it or to
-send it back.
+The first eleven were accepted on 2026-12-20, each with the night's evidence
+recorded in its body — nine of them read against a tree that had already built
+to them, two decided by the owner on 2026-12-19. The twelfth was decided by
+the owner the same day, on evidence put to the compiler: the first by-hand
+price of `ring` showed that what it waited on was not effort but a model. A
+record says what it costs and what would reverse it, which is what a reader
+needs to accept it or to send it back.
 
 ## What a draft owes
 

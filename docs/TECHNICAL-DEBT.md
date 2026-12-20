@@ -121,8 +121,12 @@ casts from a number to a pointer cost nothing by hand: each is a call to
 text. What is left — seventeen blocks and thirty goal sets — cannot be bought
 with effort at all until something is decided: Rattle models neither volatile
 accesses nor device memory, and a block that follows a raw pointer is handed
-no byte to read. That is `X2-D02`, and until it closes this row is owed on a
-decision rather than on work.
+no byte to read. `X2-D02` closed the same day on the owner's decision
+(`docs/rfc/0012`): a granted region is bytes the caller owns, and each access
+is a small by-hand function that lends one atom for one call. So this row is
+owed on work again — about twenty-five small proofs where forty whole
+functions were priced, in two phases — and its condition stands: if the first
+access costs more than a crate's port, the route is re-read before the rest.
 
 **Who could pay it:** this project, at X2, on a machine with the compiler
 (rows 1 and 2).

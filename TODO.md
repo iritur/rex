@@ -336,7 +336,7 @@ One verdict replaces both checkers; the proof is the build.*
   `X2-B03` carries. The page also records what the inventory deliberately
   does not carry: F's runtime per-boot checks and its benchmark exits, which
   are observations and claims, not contracts.
-- [ ] **X2-D02** `M` What a frame-granted region is in the separation logic, and who owns it there.
+- [x] **X2-D02** `M` What a frame-granted region is in the separation logic, and who owns it there.
   Found at `X2-B03`, and it goes before that work because every proof still
   owed there is one answer away: `Window`, `Region`, `Granted` and `Mapping`
   are a number and a length, and the logic's load needs a place that somebody
@@ -356,12 +356,22 @@ One verdict replaces both checkers; the proof is the build.*
   tree's words — out of that crate's build, so the answer covers two crates.
   The decision is which of those each of the four types takes, and what rex
   then claims about a driver's device accesses.
-  *exit:* an RFC under `docs/rfc/` accepted, saying for each of the four types
-  and for the state tree's words what it owns in the logic and where its
-  caller gets that; whether a device
-  window is modelled as bytes and, if it is, in what words the claim is
-  limited; and `X2-B03` re-sized from it, its seventeen blocks and thirty goal
-  sets counted per route before another proof is written.
+  *exit:* met. `docs/rfc/0012` is the RFC, accepted by the owner on
+  2026-12-20: memory the frame grants enters a proof as bytes the caller owns
+  and never as a number; a device window is an owning handle — a reader
+  `&self`, a writer `&mut self`, no `Copy` — modelled as bytes with what that
+  does not claim written beside it; a channel's region is bytes the handle
+  owns, reached only through small by-hand functions on the template of
+  Rattle's own one-slot ring; and the work is phased, memory safety and bounds
+  before F's seven sentences. Its body holds each fact with where it was put
+  to the compiler. It re-sizes `X2-B03` from forty whole functions to about
+  twenty-five small proofs, each one atom for one call: a count until the
+  first is written, and a measurement after. It records two further costs.
+  About twenty-three of F's sixty-seven ring unit tests assert a value that
+  travelled through shared memory, which no Rattle contract can see, and stay
+  in F until the second phase. And F's two tests that write through one
+  window and read through a narrower one over the same bytes change shape,
+  since one range now has one owner.
   *needs:* X2-D01
 
 ### Build
@@ -395,8 +405,13 @@ One verdict replaces both checkers; the proof is the build.*
   `Adopted::bind`, `Granted::at`), and the compiler asks for no whole function
   by hand any more. What it asks for is seventeen blocks of one statement each
   and thirty goal sets, and every one of them is the same question: the memory
-  is not in the logic. None can be written until `X2-D02` answers it, so no
-  proof has been written and the debt row stands.
+  is not in the logic. `X2-D02` answered it the same day (`docs/rfc/0012`),
+  and the work is re-shaped rather than continued: a region is bytes the
+  handle owns, and each access is a small by-hand function that lends one atom
+  for one call, on the template of Rattle's own one-slot ring — about
+  twenty-five where forty whole functions were priced. It is in two phases,
+  memory safety and bounds first; a test that asserts a value which travelled
+  through the ring stays in F until the second.
   *exit:* `rx_ring` builds proved with every `unsafe` use discharged, and the
   proofs live beside the crate they are about.
   *needs:* X1-B01, X2-D01, X2-D02
