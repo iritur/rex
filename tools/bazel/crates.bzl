@@ -121,29 +121,33 @@ def _dependencies(name, deps):
     if reason != None:
         fail(reason)
 
-def rx_library(name, deps = [], **kwargs):
+def rx_library(name, deps = [], test_deps = [], **kwargs):
     """A crate that others may depend on, in Rattle, with its proofs checked.
 
     It is `@rattle//bazel:rules.bzl`'s `rattle_library` with rex's rules read
     at load time: the name starts with `rx_`, every dependency is a rex crate
     of its layer or below, or Rattle's library, and nothing outside the trusted
-    base escapes a verdict.
+    base escapes a verdict. `test_deps` are the crates only its `#[cfg(test)]`
+    modules name — F's dev-dependencies — and they hold to the same layer rule,
+    because a test a layer may not call at run time it may not call at all.
     """
     reason = naming_problem(name)
     if reason != None:
         fail(reason)
     _held(name, kwargs)
     _dependencies(name, deps)
-    _rattle_library(name = name, deps = deps, **kwargs)
+    _dependencies(name, test_deps)
+    _rattle_library(name = name, deps = deps, test_deps = test_deps, **kwargs)
 
-def rx_binary(name, deps = [], **kwargs):
+def rx_binary(name, deps = [], test_deps = [], **kwargs):
     """A crate with a `main`, linked into an executable, with its verdict."""
     reason = naming_problem(name)
     if reason != None:
         fail(reason)
     _held(name, kwargs)
     _dependencies(name, deps)
-    _rattle_binary(name = name, deps = deps, **kwargs)
+    _dependencies(name, test_deps)
+    _rattle_binary(name = name, deps = deps, test_deps = test_deps, **kwargs)
 
 def rx_test(name, crate, **kwargs):
     """Runs a crate's `#[test]` functions. Each is proved like any other function."""

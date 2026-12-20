@@ -1128,8 +1128,8 @@ const fn envelope_rules(
 /// diff of its own; the count is written here so that the diff which pays it
 /// can find all five.
 fn sqe_bytes(entry: &Sqe) -> &[u8; SQE_BYTES]
-    requires* { specs.bytes_at entry 64 }
-    ensures* { specs.bytes_at entry 64 }
+    requires* { specs.bytes_at (specs.pointer_of entry-mir) 64 }
+    ensures* { specs.bytes_at (specs.pointer_of entry-mir) 64 }
 {
     // SAFETY: `Sqe` is `#[repr(C, align(64))]`, so its fields are laid out in
     // declaration order at fixed offsets; `size_of::<Sqe>()` is `SQE_BYTES`

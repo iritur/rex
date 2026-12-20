@@ -1,3 +1,30 @@
 -- SPDX-License-Identifier: Apache-2.0 OR MIT
 
-pub from Rattle.core.specs.Unsafe.Memory use bytes_at
+use Rattle.rx_abi.types as types
+
+pub from Rattle.core.specs.Unsafe.Memory use
+    bytes_at, read_as, shared_bytes, size_of
+pub from RattleOwnership.Values use pointer_of
+pub from RattleAssertions.Shares use Share
+pub from RattleLanguage.Bytes use Bytes
+pub from RattleOwnership.Model use Model
+pub from RattleOwnership.Formula.Binders use ftruth as fact
+
+-- The names of this crate's wire types, for clauses that state what their
+-- bytes are. Rattle binds `<generic>-name` in a clause for a type parameter;
+-- a concrete type of ours has no such binding there, and the types module's
+-- own generated name for a lifetime-free struct is fixed at level zero. So
+-- the names are built here, level-polymorphic, the way Futex builds
+-- `AtomicU32` — from the type's own head in the generated types module.
+from RattleLanguage.Types use instance_of, to_args
+from RattleOwnership.Name use Name, item, nothing
+from RattleGenerated.Prelude use []
+
+mod _ {𝓁} where
+  abbrev pub Record-name : Name {𝓁}
+  Record-name = item (instance_of types.manifest-Record-head.id (to_args []))
+    types.manifest-Record-head.id nothing
+
+  abbrev pub Face-name : Name {𝓁}
+  Face-name = item (instance_of types.manifest-Face-head.id (to_args []))
+    types.manifest-Face-head.id nothing

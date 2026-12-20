@@ -12,9 +12,9 @@ from Rattle.rx_abi.crate.given use
     input-sqe_bytes-borrow-ptr-given,
     manifest-impl-Record-faces-given,
     manifest-impl-Record-read-borrow-record-given,
-    manifest-impl-Record-read_unaligned-given,
     manifest-encode-given,
     objects-sqe_bytes-borrow-ptr-given,
+    objects-sqe_bytes-given,
     participate-sqe_bytes-borrow-ptr-given,
     scene-sqe_bytes-borrow-ptr-given,
     semantic-sqe_bytes-borrow-ptr-given
@@ -45,6 +45,14 @@ objects-sqe_bytes-borrow-ptr = record {
   requires = λ r. 0 < (pointer_of (ptr r.ptr)).address;
   ensures = λ r c. r.ptr ≡ r.ptr;
 }
+
+-- What the body owes at its return beyond the clauses' own there-and-back,
+-- which the by-hand script carries (`objects-sqe_bytes-returns*`): nothing
+-- extra, so `Unit` — the same `λ _. Unit {0}` the `keep` example of Rattle's
+-- by-hand clauses test gives a function whose starred clauses say all there
+-- is to say.
+abbrev pub objects-sqe_bytes {𝓁} : objects-sqe_bytes-given {𝓁, _}
+objects-sqe_bytes = record { returns*-requires = λ _. Unit {0} }
 
 abbrev pub input-sqe_bytes-borrow-ptr {𝓁} : input-sqe_bytes-borrow-ptr-given {𝓁, _}
 input-sqe_bytes-borrow-ptr = record {
@@ -85,11 +93,12 @@ manifest-impl-Record-faces = record {
   from_raw_parts*-ensures = λ e. e.result ≡ e.result;
 }
 
-abbrev pub manifest-impl-Record-read_unaligned {𝓁} : manifest-impl-Record-read_unaligned-given {𝓁, _}
-manifest-impl-Record-read_unaligned = record {
-  read_unaligned-record-ghosts = record { share = whole; bytes = ?bytes; model = ?model };
-  read_unaligned-record*-ensures = λ e. e.result ≡ e.result;
-}
+-- `Record::read_unaligned` carries its own ghost clauses in `manifest.rt`
+-- (`share`, `bytes`, `model`, the shape Rattle's own `ptr::read_unaligned`
+-- and `transmute_copy` have): the bytes a record is read out of are the
+-- caller's to name, because they are the caller's bytes. A fixed triple in
+-- this file could not say that — the compiler refuses a pick that reads the
+-- plain parameters, and no fixed triple is true of arbitrary input.
 
 abbrev pub manifest-encode {𝓁} : manifest-encode-given {𝓁, _}
 manifest-encode = record {

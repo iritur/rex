@@ -42,6 +42,8 @@
 //! where it is a build step somebody can read. R03 is why every field below
 //! says which of the two it is.
 
+#![dialect(Rust)]
+
 use std::fmt::Debug;
 
 use crate::cap::{CapType, rights};
@@ -1284,7 +1286,16 @@ impl Record {
     ///
     /// Every [`Refusal`] [`Record::read`] produces except [`Refusal::Unaligned`],
     /// which cannot arise here.
-    pub fn read_unaligned(module: &[u8]) -> Result<Self, Refusal> {
+    pub fn read_unaligned<level l>(module: &[u8]) -> Result<Self, Refusal>
+        logic l
+        ghost share: { specs.Share }
+        ghost bytes: { specs.Bytes }
+        ghost model: { specs.Model }
+        requires* { specs.shared_bytes (specs.pointer_of module-mir) share (specs.size_of (specs.Record-name {l})) bytes }
+        requires* { specs.read_as (specs.Record-name {l}) bytes model }
+        ensures* { specs.fact (result-model ≡ model) }
+        ensures* { specs.shared_bytes (specs.pointer_of module-mir) share (specs.size_of (specs.Record-name {l})) bytes }
+    {
         let size = core::mem::size_of::<Self>();
         if module.len() < size {
             return Err(Refusal::Truncated);
