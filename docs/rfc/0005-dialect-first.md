@@ -1,6 +1,6 @@
 # RFC 0005: The dialect first, and contracts after
 
-- Status: draft
+- Status: accepted
 - Date: 2026-12-19
 - Affects: `port/map.toml`, `docs/port/porting.md`, every `kernel/*/src/lib.rs`
   and `user/*/src/lib.rs` (the `rex:skeleton` line), `rx port import`,
@@ -72,3 +72,12 @@ before it is asked to prove.
 
 The day Rattle's Rust dialect changes what memory safety it proves for `.rs`
 files, this record's first promise is the one to re-read.
+
+**Read 2026-12-20, with seven crates across:** the prediction held — the
+first five libraries crossed with a handful of mechanical adjustments each
+(the crate-name renames, `alloc` as `std`, the `Debug` imports), and the
+first crate that needed proofs, `abi`, stalled exactly where this record
+said it would, at its raw-pointer statements. The adjustments proved
+mechanical enough to automate: `rx port import` makes them at import time,
+from the map. The principle — a crate builds before it is asked to prove —
+is what let `env`, `hash`, `interface` and `text` land while `abi` waits.
