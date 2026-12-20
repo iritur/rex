@@ -2395,13 +2395,14 @@ mod tests {
     ///
     /// In three pieces, because the proof generator reads no static of more
     /// than 65,536 bytes and the file is half again that. The cuts fall on
-    /// blank lines, so no declaration stands in two pieces, and each piece
-    /// begins with the licence line as every file in this tree does. Read one
-    /// after another they are the file, byte for byte.
+    /// blank lines, so no declaration stands in two pieces. Read one after
+    /// another they are the file, byte for byte. They are named as data, not
+    /// as source: no reader of this crate's source should take half a file
+    /// for a whole one, and each piece keeps the licence line it came with.
     const CANVAS: [&str; 3] = [
-        include_str!("testdata/canvas.1.rs"),
-        include_str!("testdata/canvas.2.rs"),
-        include_str!("testdata/canvas.3.rs"),
+        include_str!("testdata/canvas.1.rs.txt"),
+        include_str!("testdata/canvas.2.rs.txt"),
+        include_str!("testdata/canvas.3.rs.txt"),
     ];
 
     /// Whether `CANVAS` says `needle` anywhere. A needle is less than a line,
