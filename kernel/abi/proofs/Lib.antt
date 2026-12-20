@@ -65,25 +65,25 @@ mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃the-string-
         let has = use_among G B.callees goals.objects-sqe_bytes-uses uses
         have [ "pre" ] [ "arguments", "_", "clause" ] itself
         have [ "arguments" ] [ "reference", "_" ] itself
-        naming_pointer 0 refl as_raw
-        -- The cast to the byte view: the copy between the two pointer types.
-        converting {x = 2} {y = 3} {c = raw_pointer_type} {d = raw_pointer_type}
-          {v = ptr (pointer_of (first_value a.values))} refl (λ t. t) refl
         -- The deref's non-null obligation: local 0's frame type after the
         -- naming is `non_null`, and a value of that type is a pointer whose
         -- address is above zero.
-        typing 0 refl (λ typed0.
-          let found = is_non_null {v = ptr (pointer_of (first_value a.values))} typed0 in
-          ◌>>◌
-            (addressing_part {x = 1} {place = deref (copy 2) (generic 3)} refl refl
-              (as_non_null {v = ptr (pointer_of (first_value a.values))}
-                (subst (λ w. 0 < (pointer_of w).address) found.1 found.2)
-                (as_raw typed0)))
-            (◌>>◌
-              (◌>>◌
-                (past_copies refl)
-                (returning refl))
-              (leaving [ "clause" ] refl (choosing _ ?the-result itself))))
+        typing 0 refl (λ typed0. do
+          naming_pointer 0 refl as_raw
+          -- The cast to the byte view: the copy between the two pointer types.
+          converting {x = 2} {y = 3} {c = raw_pointer_type} {d = raw_pointer_type}
+            {v = ptr (pointer_of (first_value a.values))} refl (λ t. t) refl
+          addressing_part {x = 1} {place = deref (copy 2) (generic 3)} refl refl
+            (as_non_null {v = ptr (pointer_of (first_value a.values))}
+              (subst (λ w. 0 < (pointer_of w).address)
+                (is_non_null {v = ptr (pointer_of (first_value a.values))} typed0).1
+                (is_non_null {v = ptr (pointer_of (first_value a.values))} typed0).2)
+              (as_raw typed0))
+          returning refl
+          -- The post is the clauses' own there-and-back: the bytes_at star the
+          -- entry carried in is the one the view carries out, because nothing
+          -- in the body writes through the pointer.
+          leaving [ "clause" ] refl (choosing _ (ptr (pointer_of (first_value a.values))) itself))
 
 -- The route the next session continues from, so the work is not guessed at
 -- again: the five casts move to .rt files with a requires* clause stating
