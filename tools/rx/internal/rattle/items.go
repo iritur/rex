@@ -354,10 +354,11 @@ func (fn *Fn) Of(word string) []Tok {
 }
 
 // Contracted says whether the function has a contract of its own: any clause
-// that is not a ghost parameter.
+// that is neither a ghost parameter nor a `prove!`, which is a hint for the
+// generated proof and no part of any theorem (Rattle, threat model).
 func (fn *Fn) Contracted() bool {
 	for _, c := range fn.Clauses {
-		if c.Word != "ghost" {
+		if c.Word != "ghost" && c.Word != "prove" {
 			return true
 		}
 	}
@@ -675,7 +676,7 @@ func (p *parser) impl(i, b int, test bool, mods []string, blk *block) int {
 	angle, after := 1, i+1
 	if p.is(i+1, "<") {
 	generics:
-		for after = i + 2; after < split; after++ {
+		for after = i + 2; after < where; after++ {
 			switch toks[after].Text {
 			case "<":
 				angle++

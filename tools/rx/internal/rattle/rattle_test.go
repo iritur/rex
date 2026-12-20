@@ -80,6 +80,11 @@ pub fn read(p: &Pin<&mut [u8]>, spec: Spec) -> Vec<u8> where Pin<&mut [u8]>: Unp
     let ghost = Ghost { ready: true };
     if ghost.ready && matches!(spec, Spec::Rows { ensures: 3 }) { }
     if spec { }
+    let rank = (rank("\\", b"") + rank(r##""#"##, b"\"}") + rank(r"\n", br"\"));
+    let more = (rank(r#"\", _) + rank(br#""}"#, cr#"a"b"#) + r#"raw"#.len() + c"two \
+                       lines".to_bytes());
+    let text = "a string over
+two lines";
     p.as_mut().to_vec()
 }
 `

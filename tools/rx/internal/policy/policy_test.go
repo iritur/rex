@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -415,7 +416,7 @@ func longPath() string {
 
 func TestEveryWrittenCheckCanBeMadeToFail(t *testing.T) {
 	covered := map[string]bool{}
-	for _, m := range redCases {
+	for _, m := range append(slices.Clone(redCases), contractMutations()...) {
 		m := m
 		t.Run(m.check+"_"+m.msgHas, func(t *testing.T) {
 			dir := green(t)

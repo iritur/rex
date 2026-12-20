@@ -157,7 +157,7 @@ func ReadAntt(src []byte, file string) *Antt {
 		case declared:
 			d := decls[0]
 			decls = decls[1:]
-			d.End, d.Text = to, strings.TrimRight(string(bytes.Join(raw[from:to], []byte{'\n'})), "\n")
+			d.End, d.Text = to, dedent(raw[from:to])
 			for n := s.n + 1; n < to; n++ {
 				l := code[n]
 				if blank(code, n) || len(l) == len(bytes.TrimLeft(l, " ")) {
@@ -173,6 +173,27 @@ func ReadAntt(src []byte, file string) *Antt {
 		}
 	}
 	return a
+}
+
+// dedent is the lines of a declaration as one text, without the comment of
+// the next one and without the indent the declaration's section gives it.
+func dedent(lines [][]byte) string {
+	floor := -1
+	for _, l := range lines {
+		if len(bytes.TrimSpace(l)) == 0 {
+			continue
+		}
+		n := len(l) - len(bytes.TrimLeft(l, " "))
+		if floor < 0 || n < floor {
+			floor = n
+		}
+	}
+	for i, l := range lines {
+		if floor > 0 && len(l) >= floor {
+			lines[i] = l[floor:]
+		}
+	}
+	return strings.TrimRight(string(bytes.Join(lines, []byte{'\n'})), "\n")
 }
 
 // declHead names a declaration and says what kind it is, from the words of
@@ -194,7 +215,9 @@ func declHead(ws []string) (name, kind string) {
 	return name, kind
 }
 
-// readImport reads `from PATH [levels] use a, b as c` or `use PATH as x`.
+// readImport reads `from PATH [levels] [terms] use a, b as c` or
+// `use PATH [levels] [terms] as x`. What the path takes — its levels, in
+// braces, and its terms — stands between it and the `use` or the `as`.
 func readImport(text string, line int) (Import, bool) {
 	ws := Words([]byte(text))
 	im := Import{Line: line, Names: map[string]string{}}
@@ -210,13 +233,9 @@ func readImport(text string, line int) (Import, bool) {
 		return im, false
 	}
 	im.Path, k = ws[k], k+1
-	if k < len(ws) && isOpen(ws[k]) {
-		for k < len(ws) && !isClose(ws[k]) {
-			k++
-		}
-		k++
-	}
 	if how == "use" {
+		for ; k < len(ws) && ws[k] != "as"; k++ {
+		}
 		im.Module = true
 		switch {
 		case k+1 < len(ws) && ws[k] == "as":
@@ -228,7 +247,9 @@ func readImport(text string, line int) (Import, bool) {
 		}
 		return im, true
 	}
-	if k >= len(ws) || ws[k] != "use" {
+	for ; k < len(ws) && ws[k] != "use"; k++ {
+	}
+	if k >= len(ws) {
 		return im, false
 	}
 	a := k + 1
@@ -245,4 +266,13 @@ func readImport(text string, line int) (Import, bool) {
 		a = j + 1
 	}
 	return im, true
+}
+
+// ReadImports reads the imports of AnTT text: a `.ghost { .. }` block of a
+// `.rt` file, which holds exactly one.
+func ReadImports(text string) []Import {
+	if im, ok := readImport(text, 0); ok {
+		return []Import{im}
+	}
+	return nil
 }

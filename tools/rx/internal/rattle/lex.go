@@ -61,6 +61,7 @@ type Tok struct {
 var clauseWords = map[string]bool{
 	"requires": true, "ensures": true, "always": true, "total_if": true,
 	"panics_only_if": true, "canceled": true, "spec": true, "ghost": true,
+	"prove": true,
 }
 
 // Lex returns the tokens of a file, without its whitespace and comments. A
@@ -102,7 +103,8 @@ func Lex(src []byte, contracts bool) ([]Tok, error) {
 		case c == 'b' || c == 'c' || c == 'r':
 			switch pfx := rawPrefix(src, i); {
 			case pfx != "":
-				hashes, q := 0, i+len(pfx)+1
+				// The hashes come next, and the quote that opens the string after them.
+				hashes, q := 0, i+len(pfx)
 				for q+hashes < len(src) && src[q+hashes] == '#' {
 					hashes++
 				}
@@ -182,11 +184,15 @@ func isPrefixed(src []byte, i int, quote string) bool {
 	return i+1 < len(src) && string(src[i+1]) == quote
 }
 
-// rawPrefix is the prefix of the raw string at i (`r`, `br` or `cr`), or "".
+// rawPrefix is the prefix of the raw string at i (`r`, `br` or `cr`), with
+// any number of hashes after it or none, or "".
 func rawPrefix(src []byte, i int) string {
 	for _, p := range []string{"br", "cr", "r"} {
 		n := i + len(p)
-		if bytes.HasPrefix(src[i:], []byte(p)) && n < len(src) && src[n] == '#' && n+1 < len(src) && (src[n+1] == '"' || src[n+1] == '#') {
+		if !bytes.HasPrefix(src[i:], []byte(p)) || n >= len(src) {
+			continue
+		}
+		if src[n] == '"' || src[n] == '#' && n+1 < len(src) && (src[n+1] == '"' || src[n+1] == '#') {
 			return p
 		}
 	}
@@ -204,7 +210,7 @@ func rawEnd(src []byte, i, hashes int) int {
 		for k < len(src) && k <= j+hashes && src[k] == '#' {
 			k++
 		}
-		if k-1 == j+hashes {
+		if k-1 == j+hashes && (k >= len(src) || src[k] != '#') {
 			return k
 		}
 	}
@@ -315,9 +321,11 @@ func readClause(src []byte, i, line int, word string) (Tok, bool) {
 		j = spaces(src, j+1)
 	case word == "ghost":
 		var ok bool
-		if j, ok = ghostHead(src, &t, j); !ok || t.End != 0 {
-			return t, ok
+		if j, ok = ghostHead(src, &t, j); !ok && (t.Name != "" || t.End != 0 || j >= len(src) || src[j] != '{') {
+			return t, false
 		}
+		// With no name, `ghost { from .. use .. }` brings names to every
+		// clause of what it stands in, and is a clause of its own.
 	default:
 		// A clause may carry a name: `ensures sum { .. }`, `requires io { .. }`,
 		// `always io { .. }` and `spec rows { .. }`.

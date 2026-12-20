@@ -5,13 +5,16 @@
 Two registries live here and every rule reads them. `trusted.bzl` is Bazel so
 that the rules refuse an escape at load time; `determinism.toml` is read by
 `rx lint determinism`, because whether a construct is a source of
-nondeterminism is a question about the inside of a file.
+nondeterminism is a question about the inside of a file. A third file says
+which contract that says less than it seems to is kept, and why:
+`contracts.toml`, which the `rx lint contract-*` checks read.
 """
 
 package(default_visibility = ["//visibility:public"])
 
 exports_files(
     [
+        "contracts.toml",
         "determinism.toml",
         "trusted.bzl",
     ],

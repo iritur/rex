@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# What the contract checks allow, and why.
+#
+# Each entry is one public contract that says less than it seems to, kept for
+# a reason that is written here. It is the only way one stays out of the
+# gate's red (AGENTS.md, rule 3 says the same of a verdict's escapes). `rx
+# audit` names the rule and the function; write both as it writes them.
+#
+# An entry whose contract was strengthened or is gone is a finding itself: a
+# reason on file for a weakness that is no longer there.
+#
+# [[allow]]
+# rule     = "result"
+# crate    = "kernel/abi"
+# function = "objects::sqe_bytes"
+# reason   = "…"

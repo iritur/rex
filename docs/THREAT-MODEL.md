@@ -71,6 +71,12 @@ a tool enforces after the fact, on a machine somebody ran it on:
 - **The registries.** `rx lint registries`, `exits`, `debt` and `snapshot`
   keep `TODO.md`, the claims and the RFCs from contradicting each other.
 - **The licences.** `rx lint licensing` reads first lines.
+- **The contracts.** `rx audit` reads each public contract of the three layers
+  as REVIEW.md asks a person to, with what it rests on, and for the shapes
+  Rattle's own threat model lists as misleading. The `rx lint contract-*`
+  checks hold the tree to the warnings; `tools/policy/contracts.toml` is
+  where one is kept, with its reason. What a contract *should* say is still
+  a person's to read.
 
 Each check has a test that breaks its rule once, because a check that has
 never refused anything is indistinguishable from one that cannot
@@ -82,7 +88,7 @@ never refused anything is indistinguishable from one that cannot
 |-------------------------------------|------------------------------------------------------------------------|
 | a change to `tools/policy/trusted.bzl` | needs an RFC; a reviewer reads the RFC before the diff; `rx lint frame` still reads the sources |
 | a change to `.bazelversion` or the pin | `rx doctor` reports a build that disagrees with Rattle's; the smoke crates fail to build |
-| a proof that is weaker than it looks | review (`REVIEW.md`, §4): a contract is read as a claim about the code beside it |
+| a proof that is weaker than it looks | `rx audit` lists the contracts to read, and the shapes Rattle's threat model says mislead; `rx lint contract-*` holds the tree to them; then review (`REVIEW.md`, §4): a contract is read as a claim about the code beside it |
 | foreign code (`cc_deps`, `rust_deps`) | refused outside the base; a foreign function's contract is an axiom |
 | imported code under another licence | reachable only over a ring, never linked into the permissive tree (LICENSING.md) |
 | a pull request                       | the gate runs `bazel test //...`, which is what a session runs; a number in a request is not a number until it names its machine |

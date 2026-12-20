@@ -155,6 +155,24 @@ first bug.
 `docs/rfc/0011` superseded by whichever RFC decides what the second
 architecture is.
 
+### 8. Rattle's front end miscompiles some programs a proof cannot catch
+
+Task: `X2-B05`.
+
+Rattle's threat model lists bugs its front end has: it silently runs other
+code than the source reads, and a proof describes the MIR the front end
+produced. The shapes text can find are `Display`'s `fmt` gathered whole before
+a capping writer sees it, `vec::at` with no bound check, and a derived
+`partial_cmp` that calls `cmp`. A kernel that renders into a fixed buffer
+meets the first. The check that reads for them is owed until there is code
+to read: no file of the three layers renders or indexes as F's did yet.
+
+**Who could pay it:** any session, once a crate of the three layers is ported
+far enough to render.
+
+**What paying it is:** `lint-front-end` written, shown failing once on each
+shape, and this row removed.
+
 ## What is deliberately *not* here
 
 **Claims waiting on a machine.** F moved measurement clauses its virtual

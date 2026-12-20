@@ -9,6 +9,7 @@ go_library(
     importpath = "example.invalid/rex/tools/rx/cmd/rx",
     visibility = ["//visibility:private"],
     deps = [
+        "//tools/rx/internal/audit",
         "//tools/rx/internal/base",
         "//tools/rx/internal/doctor",
         "//tools/rx/internal/evals",

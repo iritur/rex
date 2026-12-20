@@ -27,6 +27,7 @@ import (
 	"sort"
 	"strings"
 
+	"example.invalid/rex/tools/rx/internal/audit"
 	"example.invalid/rex/tools/rx/internal/base"
 	"example.invalid/rex/tools/rx/internal/doctor"
 	"example.invalid/rex/tools/rx/internal/evals"
@@ -65,6 +66,11 @@ bazel test //... is the one command a session runs.
                        dialect. -write does it; without it, says what it would.
   doctor               Whether this machine can build rex, against
                        tools/toolchain/pin.toml. -record writes the lock.
+  audit [crate…]       The contracts, read as a person has to (REVIEW.md, 4):
+                       what to read to trust each crate, where a contract says
+                       less than it seems to, and what it owes. The three
+                       layers, or these crates. -full writes what each cited
+                       definition says; -json writes one document.
 
 --root DIR names the checkout; otherwise REX_ROOT, then the directory bazel run
 names, then the one above. --strict makes an owed check fail. F is read at
@@ -89,6 +95,7 @@ func run(args []string, stdout, stderr io.Writer) int {
 		"claim":            cmdClaim,
 		"port":             cmdPort,
 		"doctor":           cmdDoctor,
+		"audit":            cmdAudit,
 		"version":          cmdVersion,
 		"eval":             cmdEval,
 		"guard":            cmdGuard,
@@ -729,6 +736,64 @@ func cmdDoctor(args []string, stdout, stderr io.Writer) int {
 	}[worst]
 	fmt.Fprintf(stdout, "\ndoctor: %s\n", verdict)
 	return worst
+}
+
+// ---- audit: the contracts, read as a person has to ---------------------------
+
+// cmdAudit reads the contracts of the crates named — or of the three layers —
+// as REVIEW.md asks a person to: what there is to read to trust a crate, where
+// a contract says less than it seems to, and what it owes (internal/audit). A
+// name is a crate's directory, as `kernel/abi`. The exit is the report's: 0
+// when every contract was read and none misleads, 1 when one does and no
+// allowance in tools/policy/contracts.toml covers it, and 3 when something
+// could not be read.
+func cmdAudit(args []string, stdout, stderr io.Writer) int {
+	f := newFlags("audit", stderr)
+	full := f.fs.Bool("full", false, "write what each cited definition says, and not only where it stands")
+	asJSON := f.fs.Bool("json", false, "write one JSON document")
+	if code := f.parse(args); code >= 0 {
+		return code
+	}
+	repo, err := f.repo()
+	if err != nil {
+		fmt.Fprintln(stderr, "rx audit: "+err.Error()+"\nIt reads the checkout itself: `bazel run //tools/rx/cmd/rx -- audit`, or pass --root.")
+		return blocked
+	}
+	tree, err := policy.Open(repo)
+	if err != nil {
+		fmt.Fprintln(stderr, "rx audit:", err)
+		return failed
+	}
+	under := f.fs.Args()
+	if len(under) == 0 {
+		under = policy.ContractLayers
+	}
+	for _, dir := range under {
+		if len(tree.Under(dir)) == 0 {
+			fmt.Fprintf(stderr, "rx audit: `%s` holds nothing in the tree.\n", dir)
+			return usage
+		}
+	}
+	r, allow, err := policy.Audit(tree, under)
+	if err != nil {
+		fmt.Fprintln(stderr, "rx audit:", err)
+		return blocked
+	}
+	if len(r.Crates) == 0 {
+		fmt.Fprintf(stderr, "rx audit: no crate stands under %s.\n", strings.Join(under, ", "))
+		return blocked
+	}
+	if *asJSON {
+		data, err := r.JSON(allow)
+		if err != nil {
+			fmt.Fprintln(stderr, "rx audit:", err)
+			return failed
+		}
+		fmt.Fprintln(stdout, string(data))
+	} else {
+		fmt.Fprint(stdout, r.Text(audit.Options{Full: *full}, allow))
+	}
+	return r.Status(allow)
 }
 
 // ---- the hooks' two filters (X0-B11) ----------------------------------------

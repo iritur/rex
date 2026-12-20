@@ -47,6 +47,11 @@ finding of the review.
   a claim about the code beside it: does it say what the RFC said, and is the
   code what it says it is about? A weak contract that passes is worse than
   none, because it stops the question.
+- **What is there to read?** `rx audit <crate>` lists the public contracts,
+  what each rests on — definitions, constants, models, proofs by hand — and
+  where one says less than it seems to, in the shapes Rattle's own threat
+  model lists. A clean audit says each was read; whether it says what the RFC
+  said is still the question above.
 
 ## 5. The prose
 

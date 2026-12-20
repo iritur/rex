@@ -325,6 +325,31 @@ One verdict replaces both checkers; the proof is the build.*
   *exit:* `rx_ring` builds proved with every `unsafe` use discharged, and the
   proofs live beside the crate they are about.
   *needs:* X1-B01, X2-D01
+- [x] **X2-B04** `M` `rx audit`: the contracts read as a person has to, and the checks that hold the tree to them.
+  REVIEW.md asks a person to read each contract, and Rattle's own threat model
+  lists the shapes its compiler takes with no word. `rx audit` lists the public
+  contracts, what each rests on — definitions, constants, models, proofs by
+  hand — and where one says less than it seems to; the `lint-contract-*`
+  checks hold the three layers to the warnings, and
+  `tools/policy/contracts.toml` is where one is kept, with its reason. A public
+  function of a `.rt` file that promises nothing is owed, not red: a contract
+  is asked for once a file is Rattle's own (RFC 0005).
+  *exit:* `rx audit` on the tree reads 27 crates and the one public contract
+  with the four things it rests on, and exits 0; each check is shown failing
+  once; the rules taken from Rattle's threat model raise nothing on Rattle's
+  own library (216 crates, 5,685 public contracts), each hit they first raised
+  having been read in the source and found the rule's own fault.
+  *needs:* X1-B01
+- [~] **X2-B05** `S` `lint-front-end`: the known bugs of Rattle's front end that text can find.
+  Rattle's threat model lists bugs its front end has that a proof cannot
+  catch, since the proof describes the MIR the front end produced: `Display`'s
+  `fmt` is gathered whole before a capping writer sees it, `vec::at` checks no
+  bound, a derived `partial_cmp` calls `cmp`. A kernel that renders into a
+  fixed buffer meets the first. The check is owed until there is code to
+  read: no file of ours renders yet.
+  *exit:* the check is written, shown failing once on each shape, listed
+  ported, and no source of the three layers has one.
+  *needs:* X2-B04
 
 > ### Gate G2
 > Every contract F proved is a contract rex states, in the crate it is about,

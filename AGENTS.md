@@ -152,6 +152,7 @@ bazel test //tools/smoke:smoke          the toolchain's proof (needs the compile
 | `rx help`            | all of the below                                               |
 | `rx lint [check…]`   | every policy check, or these; an unwritten one is listed as owed, never left out |
 | `rx lint -build-file -write` | after changing the registry: rewrites `tools/rx/lint/BUILD.bazel` |
+| `rx audit [crate…]` | the contracts as a person has to read them (REVIEW.md, §4): what to read, where one says less than it seems to, what it owes |
 | `rx todo [epoch]`    | what is available now, ranked by what it unblocks              |
 | `rx claims`, `rx claim <name>` | the claims registry; one claim, and why nothing measures it yet |
 | `rx port map`, `port scan`, `port status`, `port import` | the map from F, where F uses what Rattle refuses, how far each twin is |

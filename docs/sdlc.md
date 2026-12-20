@@ -130,6 +130,7 @@ Bazel's, and nothing here repeats it (`docs/rfc/0002`).
 |---|---|
 | `rx todo [epoch]` | what is available now, ranked by what it unblocks |
 | `rx lint [check…]` | every policy check, or these; an unwritten one is listed as owed, never left out |
+| `rx audit [crate…]` | the contracts as a person has to read them (REVIEW.md, §4): what to read, where one says less than it seems to, what it owes |
 | `rx claims` / `rx claim <name>` | the claims registry; one claim, and why nothing measures it yet |
 | `rx port map` / `scan` / `status` / `import` | the map from F, what Rattle refuses, how far each twin is |
 | `rx doctor [--record]` | whether this machine can build rex, against the pin |

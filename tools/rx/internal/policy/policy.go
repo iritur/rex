@@ -20,6 +20,7 @@ import (
 	"sort"
 	"strings"
 
+	"example.invalid/rex/tools/rx/internal/audit"
 	"example.invalid/rex/tools/rx/internal/base"
 	"example.invalid/rex/tools/rx/internal/syntax"
 )
@@ -79,7 +80,7 @@ type Check struct {
 // Commands is the set of commands `rx` answers to, by name. A claim's
 // reproduction command has to name one.
 var Commands = map[string]bool{
-	"lint": true, "todo": true, "claims": true, "claim": true, "port": true, "doctor": true, "help": true,
+	"lint": true, "todo": true, "claims": true, "claim": true, "port": true, "doctor": true, "help": true, "audit": true,
 }
 
 // Tree is the repository as a check reads it: walked once, read on demand.
@@ -87,6 +88,9 @@ type Tree struct {
 	Repo  base.Repo
 	files []string
 	cache map[string][]byte
+
+	audit *audit.Report     // the contracts of the three layers, read once for every check that reads them
+	allow []audit.Allowance // and what that allow-list allows
 }
 
 // Open walks the repository once.
@@ -285,6 +289,20 @@ func Registry() []Check {
 		{"lint-gate", "The pull-request gate runs `bazel test //...`, which is what a session runs", "lint-gate", Ported, "", "", gate},
 		{"lint-paths", "Every path fits ustar's 100-byte name field", "lint-paths", Ported, "", "", paths},
 		{"lint-style", "Every Go file is gofmt-clean", "lint-style", Ported, "", "", style},
+		// The public contracts of the three layers, read for the shapes Rattle's compiler takes with no word (internal/audit). An allowance in tools/policy/contracts.toml, with its reason, is the one way one stays out.
+		{"lint-contract-result", "A function that returns a value has an `ensures` that says what the value is", "", Ported, "", "", contractCheck("result")},
+		{"lint-contract-mut", "A function that takes a `&mut` has an `ensures` that says what it becomes", "", Ported, "", "", contractCheck("mut")},
+		{"lint-contract-new", "No precondition speaks of a `&mut`'s last value, which it cannot know", "", Ported, "", "", contractCheck("new")},
+		{"lint-contract-starred", "No starred clause names a `&mut`'s `.new`, which it reads as an unknown constant", "", Ported, "", "", contractCheck("starred")},
+		{"lint-contract-trivial", "No clause holds of everything, and no precondition of nothing", "", Ported, "", "", contractCheck("trivial")},
+		{"lint-contract-pattern", "A pattern's argument compares with a constant or a literal; it binds no variable of that name", "", Ported, "", "", contractCheck("pattern")},
+		{"lint-contract-shadow", "No binder in a clause takes a parameter's name", "", Ported, "", "", contractCheck("shadow")},
+		{"lint-contract-opaque", "No clause equates the result with a cell, an atomic or a `Weak`", "", Ported, "", "", contractCheck("opaque")},
+		{"lint-contract-override", "A method that overrides a default body marked `#[total]` or `#[never_panics]` carries the mark", "", Ported, "", "", contractCheck("override")},
+		{"lint-contract-io", "A function that speaks of its IO says with `always io` that it made no other calls", "", Ported, "", "", contractCheck("io")},
+		{"lint-contract-main", "A program's `main` states what it promises", "", Ported, "", "", contractCheck("main")},
+		{"lint-contract-unconfined", "A program's `main` speaks of its IO or is total", "", Ported, "", "", contractCheck("unconfined")},
+		{"lint-contract-macro", "No macro writes a contract, since no reader would see the calls", "", Ported, "", "", contractCheck("macro")},
 		{"lint-build-file", "tools/rx/lint/BUILD.bazel is what the registry writes, so no check is left out of `bazel test //...`", "", Ported, "", "", buildFile},
 
 		// --- Owed: not written, and a task owes each. ---
@@ -296,6 +314,7 @@ func Registry() []Check {
 		{"lint-testing-status", "TESTING-STATUS says what records/claims holds", "lint-testing-status", Ported, "", "", testingStatus},
 		{"lint-claim-runs", "Every gating claim is compared to its bounds by some workflow", "lint-claim-runs", Owed, "X5-P01", "", nil},
 		{"lint-generations", "Every generation round-trips to a fixpoint", "lint-generations", Owed, "X6-B04", "", nil},
+		{"lint-front-end", "The known bugs of Rattle's front end that text can find", "", Owed, "X2-B05", "", nil},
 		{"lint-manifests", "Every component manifest fits docs/manifest.md", "lint-manifests", Owed, "X5-B05", "", nil},
 		{"lint-components", "The components the tree declares are the ones it builds", "lint-components", Owed, "X5-B05", "", nil},
 		{"lint-datapath", "Each zero-copy crate moves bytes in exactly one function", "lint-datapath", Owed, "X5-B07", "", nil},

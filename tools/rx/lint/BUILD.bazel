@@ -105,6 +105,84 @@ rx_lint(
     command = "lint style",
 )
 
+# A function that returns a value has an `ensures` that says what the value is
+rx_lint(
+    name = "contract-result",
+    command = "lint contract-result",
+)
+
+# A function that takes a `&mut` has an `ensures` that says what it becomes
+rx_lint(
+    name = "contract-mut",
+    command = "lint contract-mut",
+)
+
+# No precondition speaks of a `&mut`'s last value, which it cannot know
+rx_lint(
+    name = "contract-new",
+    command = "lint contract-new",
+)
+
+# No starred clause names a `&mut`'s `.new`, which it reads as an unknown constant
+rx_lint(
+    name = "contract-starred",
+    command = "lint contract-starred",
+)
+
+# No clause holds of everything, and no precondition of nothing
+rx_lint(
+    name = "contract-trivial",
+    command = "lint contract-trivial",
+)
+
+# A pattern's argument compares with a constant or a literal; it binds no variable of that name
+rx_lint(
+    name = "contract-pattern",
+    command = "lint contract-pattern",
+)
+
+# No binder in a clause takes a parameter's name
+rx_lint(
+    name = "contract-shadow",
+    command = "lint contract-shadow",
+)
+
+# No clause equates the result with a cell, an atomic or a `Weak`
+rx_lint(
+    name = "contract-opaque",
+    command = "lint contract-opaque",
+)
+
+# A method that overrides a default body marked `#[total]` or `#[never_panics]` carries the mark
+rx_lint(
+    name = "contract-override",
+    command = "lint contract-override",
+)
+
+# A function that speaks of its IO says with `always io` that it made no other calls
+rx_lint(
+    name = "contract-io",
+    command = "lint contract-io",
+)
+
+# A program's `main` states what it promises
+rx_lint(
+    name = "contract-main",
+    command = "lint contract-main",
+)
+
+# A program's `main` speaks of its IO or is total
+rx_lint(
+    name = "contract-unconfined",
+    command = "lint contract-unconfined",
+)
+
+# No macro writes a contract, since no reader would see the calls
+rx_lint(
+    name = "contract-macro",
+    command = "lint contract-macro",
+)
+
 # tools/rx/lint/BUILD.bazel is what the registry writes, so no check is left out of `bazel test //...`
 rx_lint(
     name = "build-file",
@@ -142,6 +220,19 @@ test_suite(
         ":gate",
         ":paths",
         ":style",
+        ":contract-result",
+        ":contract-mut",
+        ":contract-new",
+        ":contract-starred",
+        ":contract-trivial",
+        ":contract-pattern",
+        ":contract-shadow",
+        ":contract-opaque",
+        ":contract-override",
+        ":contract-io",
+        ":contract-main",
+        ":contract-unconfined",
+        ":contract-macro",
         ":build-file",
         ":testing-status",
         ":owed",
