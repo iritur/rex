@@ -69,7 +69,8 @@ status = "builds"
 f      = "scene"
 rex    = ["rx_scene"]
 route  = "dialect"
-status = "skeleton"
+status = "builds"
+note   = "imported 2026-12-20 and proved on the first pass like the four before it: verdict and all 82 of F's inline unit tests proved first build, the std edge and const_eval being the only things the BUILD added over its slot"
 
 [[crate]]
 f      = "semantic"

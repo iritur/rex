@@ -2,16 +2,31 @@
 
 """The twin of F's `scene` (`f-scene`): `//kernel/scene:rx_scene`."""
 
-load("//tools/bazel:crates.bzl", "rx_library")
+load("//tools/bazel:crates.bzl", "rx_library", "rx_test")
 
 # Its edges are F's own (`scene/Cargo.toml` names `f-abi`), and `rx_library`
 # checks each at load time (tools/bazel/crates.bzl). The route is `dialect`
 # (port/map.toml): safe `no_std` Rust, come across as Rust in Rattle's dialect,
 # which proves memory safety and asks for no contract. "A commit is atomic or
 # it is nothing" is the first thing in the tree worth a contract, and the file
-# to write it in is `specs/` once the dialect builds.
+# to write it in is `specs/` once the dialect builds. Rattle's std is an edge
+# for `Debug` and what F took from `alloc`, as in every crate across so far,
+# and the dialect is asked to const-evaluate, for the same reason abi's and
+# zone's BUILDs say.
 rx_library(
     name = "rx_scene",
+    const_eval = True,
     crate_edition = "2024",
-    deps = ["//kernel/abi:rx_abi"],
+    deps = [
+        "//kernel/abi:rx_abi",
+        "@rattle//library/std",
+    ],
+)
+
+# The crate's unit tests. Each is proved like any other function — and this row
+# is also what puts the crate's theorem in `bazel test //...`, as every crate
+# across before this one's was.
+rx_test(
+    name = "rx_scene_test",
+    crate = ":rx_scene",
 )
