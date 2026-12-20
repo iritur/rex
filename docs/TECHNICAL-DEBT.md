@@ -128,6 +128,16 @@ owed on work again — about twenty-five small proofs where forty whole
 functions were priced, in two phases — and its condition stands: if the first
 access costs more than a crate's port, the route is re-read before the rest.
 
+Met, 2026-12-20, in measurement: the first access is written (`wide::store32`,
+on the branch `wip/first-wide-access`, passing its trial), and it cost a
+crate's port and more — not in its script, which is forty-five lines, but in
+what had to be found before a script could be written. `core`'s one-step wide
+functions are private and each by hand; its proofs cannot be named from
+another crate; no proof learns its target's byte order; and a dialect crate
+with a `.rs` root cannot make a one-step statement. So the route is re-read
+before the rest are written, and the re-read is `X2-D03` in `TODO.md`. The
+row stays open, and nothing of it is on `main`.
+
 **Who could pay it:** this project, at X2, on a machine with the compiler
 (rows 1 and 2).
 

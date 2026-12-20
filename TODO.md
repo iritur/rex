@@ -373,6 +373,59 @@ One verdict replaces both checkers; the proof is the build.*
   window and read through a narrower one over the same bytes change shape,
   since one range now has one owner.
   *needs:* X2-D01
+- [ ] **X2-D03** `M` How a wide access over owned bytes is proved, now that the first is written.
+  Found at `X2-B03`, where RFC 0012 priced "about twenty-five small
+  proofs, each on one template". The first is written — `wide::store32`,
+  one thirty-two-bit store into four bytes the caller owns, as one statement
+  of MIR's — and it passes its trial. It is on the local branch
+  `wip/first-wide-access` and not on `main`, because writing it found three
+  things, each put to the compiler or read in Rattle's own text on
+  2026-12-20. (1) `core`'s one-step wide functions are each a proof by hand
+  of their own (`library/core/proofs/Sequences/Slice/Whole.antt`:
+  `store_u16`, `store_u32`, `store_u64`, `join_u16`, `join_u32`, `join_u64`,
+  `load_u64`), and they are `pub(crate)`: no other crate can call one, so
+  every width `ring` needs is a script of its own. (2) Another crate cannot
+  name `core`'s proofs at all — `Rattle.core.crate.proofs` is not a library
+  its proofs may depend on, and no crate outside `library/core` imports one —
+  so the lemmas those scripts lean on (`opening`, `closing`, `number_found`,
+  `as_number`, `middle_of`, and the byte-order probe's) are restated in
+  `ring`, and about twenty-five lines of the restatement are line for line.
+  They are Rattle's, under Apache-2.0, and `lint-licensing` accepts that
+  header under `tools/smoke/` alone. (3) No proof can learn its target's byte
+  order: `S.declarations.target.endianness` is abstract in every proof, the
+  host facts carry the pointer's size and nothing about order, and that is
+  why `from_le_bytes` probes at run time and swaps on the other answer
+  (`library/core/src/num/bits.rt`). A contract that says what a wide read
+  returned has to carry that probe and swap, and the first access's says
+  only that the four bytes are still four.
+  Two findings go with them. Below a `.rs` root, `core` and `alloc` are names
+  for `std` (`compiler/resolve/src/collect/options.rt`), and `std` does not
+  re-export `core::operations`: a dialect crate cannot make a one-step
+  statement at all until its root is `.rt`, which is why the branch's root is
+  `lib.rt` and F's `lib.rs` body is `ring.rs`. And a function that takes a
+  `&mut` and writes no `ensures` has no by-hand ending that the guide or
+  `core` shows: every template turns the closed borrow's last value into a
+  written clause with `to_clause`.
+  The price, measured: one store is a script of forty-five lines over
+  seventy-five of lemmas, and it took about twenty-five runs of `.dev` to
+  make, after a session of finding the walls above. Each further store is a
+  copy of that script; each load opens a shared borrow instead, and has no
+  template but `load_u64-by_hand`; and a contract that names the bytes adds
+  the probe's chain, about eighty lines in `core`.
+  The decision is the route. (a) Rattle publishes `slice::loading`'s
+  one-step loads and stores, adding the two loads it lacks, or exports the
+  lemmas as specs: `ring`'s accessors are then derived callers of public
+  functions with plain contracts, no proof text of Rattle's is in this tree,
+  and the root stays `.rs`. (b) The five by-hand functions are finished in
+  `ring` as the branch begins to, which needs `lint-licensing` to accept
+  Rattle's header in `kernel/ring/proofs/` and a row in `NOTICE.md`. (c) Phase
+  one keeps wide accesses silent, as the first is: by hand, saying bounds and
+  nothing about what was read or written, so F's device tests that read a
+  value back stay in F with the ring's.
+  *exit:* one of the three is chosen and recorded, RFC 0012's count of
+  proofs is corrected to what was measured, and `X2-B03` says which functions
+  it owes.
+  *needs:* X2-D02
 
 ### Build
 
@@ -412,9 +465,15 @@ One verdict replaces both checkers; the proof is the build.*
   twenty-five where forty whole functions were priced. It is in two phases,
   memory safety and bounds first; a test that asserts a value which travelled
   through the ring stays in F until the second.
+  Measured (2026-12-20, later): the first wide access is proved by hand and
+  passes its trial — `wide::store32`, on the branch `wip/first-wide-access`
+  — and it is not on `main` until `X2-D03` is decided. What it rests on is
+  Rattle's in part, and the register's condition for this row is met: the
+  first access cost a crate's port, and the route is re-read before the rest
+  are written.
   *exit:* `rx_ring` builds proved with every `unsafe` use discharged, and the
   proofs live beside the crate they are about.
-  *needs:* X1-B01, X2-D01, X2-D02
+  *needs:* X1-B01, X2-D01, X2-D02, X2-D03
 - [x] **X2-B04** `M` `rx audit`: the contracts read as a person has to, and the checks that hold the tree to them.
   REVIEW.md asks a person to read each contract, and Rattle's own threat model
   lists the shapes its compiler takes with no word. `rx audit` lists the public
