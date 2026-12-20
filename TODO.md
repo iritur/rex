@@ -254,13 +254,26 @@ contracts yet (`docs/rfc/0005`).*
 
 ### Build
 
-- [ ] **X1-B01** `L` The class-A kernel libraries across: `env`, `hash`, `blob`, `zone`, `index`, `generation`, `interface`, `scene`, `semantic`, `text`, `input`, and `abi`'s safe surface — imported by `rx port import`, building, with F's unit tests.
+- [x] **X1-B01** `L` The class-A kernel libraries across: `env`, `hash`, `blob`, `zone`, `index`, `generation`, `interface`, `scene`, `semantic`, `text`, `input`, and `abi`'s safe surface — imported by `rx port import`, building, with F's unit tests.
   The import is mostly mechanical by design; the findings it produces about the
   dialect are the information this epoch exists to produce. `abi`'s one
   `syscall` is not here — it is the trusted entry layer and stays in
   `kernel/entry`.
-  *exit:* each crate imports, `bazel build` accepts it, and its unit tests run
-  under `bazel test //...` on a machine with the compiler.
+  *exit:* met. All twelve import, build, and run their unit tests through
+  their `rx_test` rows in `bazel test //...` — 60 targets, exit 0, uncached,
+  2026-12-20. Seven came across in one night (blob, zone, index, generation,
+  scene, input, semantic), and the findings are the ones this epoch exists to
+  produce: five (blob, zone, index, scene, input) proved on the first pass
+  with no judgement beyond the import's renames; generation met the manifest
+  retype it was waiting for and its call sites held; semantic met the
+  dialect's three walls and fell each by safe redesign, not by a proof by
+  hand — three associated constants of generic types became `empty()` beside
+  their `Default` impls (text's precedent), a slice-identity assertion became
+  value equality the types already carry the borrow for, and the self-include
+  of a 69,623-byte source became two byte-exact pieces under `src/testdata/`
+  (abi's answer to the same wall). F's `tests/` directories stay in F, except
+  generation's, whose three files are the crate's only tests and came inside
+  as `src/tests/` — its map row says why.
   *needs:* X0-B09
 - [ ] **X1-B02** `L` The class-A components across: `init`, `panel`, `store`, `assembler`, `supervisor`, `objects`, `compositor`, and the four virtio drivers.
   *exit:* each imports and builds, and `rx port status` reports every

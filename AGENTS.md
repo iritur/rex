@@ -17,15 +17,16 @@ tree:
 **A Rattle compiler exists on the development machine, recorded by the sum of
 its bytes in `tools/toolchain/rattle.lock`, and the toolchain's proof is in:
 Rattle's own three test crates are built and proved by this tree's build
-(`bazel test //tools/smoke:smoke`, X0-B09).** Six of the twenty-seven crates
-under `kernel/`, `user/` and `host/` are across — `abi`, `env`, `hash`,
-`interface`, `text` and `blob` compile in Rattle's dialect, prove with the
-build, and run their unit tests in the gate; the other twenty-one are still
-slots: a BUILD file with F's own dependency edges, and a `src/` that is a doc
-comment marked `rex:skeleton`, or F's files already carried and not yet
-attempted (`zone`, `index`, `generation`). What is verified is everything
-*around* the code, and now those six crates themselves. Nothing in this tree
-says the kernel boots, because it does not (RFC 0007).
+(`bazel test //tools/smoke:smoke`, X0-B09).** Twelve of the twenty-seven
+crates under `kernel/`, `user/` and `host/` are across — every class-A kernel
+library, X1-B01's whole list: `abi`, `env`, `hash`, `blob`, `zone`, `index`,
+`generation`, `interface`, `scene`, `semantic`, `text` and `input` compile in
+Rattle's dialect, prove with the build, and run their unit tests in the gate;
+the other fifteen (the ring, the frame's kernel slot, the components, the
+hosts) are still slots: a BUILD file with F's own dependency edges, and a
+`src/` that is a doc comment marked `rex:skeleton`. What is verified is
+everything *around* the code, and now those twelve crates themselves. Nothing
+in this tree says the kernel boots, because it does not (RFC 0007).
 
 ## The layout
 

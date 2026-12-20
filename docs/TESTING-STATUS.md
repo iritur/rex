@@ -7,12 +7,13 @@ came across; every command named here was run on the development machine the
 day its row moved; when reality moves, this page moves with it (A-01).
 
 Read this first: **a Rattle compiler exists on the development machine,
-recorded by the sum of its bytes, and the toolchain's proof is in. Six of the
-twenty-seven crates under `kernel/`, `user/` and `host/` — `abi`, `env`,
-`hash`, `interface`, `text` and `blob` — compile in Rattle's dialect, prove
-with the build, and run their unit tests in the gate. The other twenty-one
-are slots.** Nothing says the kernel boots, because it does not (RFC 0007).
-This page says exactly how far all of that reaches.
+recorded by the sum of its bytes, and the toolchain's proof is in. Twelve of
+the twenty-seven crates under `kernel/`, `user/` and `host/` — every class-A
+kernel library, X1-B01's whole list — compile in Rattle's dialect, prove with
+the build, and run their unit tests in the gate. The other fifteen, the frame
+and the components above it and the hosts, are slots.** Nothing says the
+kernel boots, because it does not (RFC 0007). This page says exactly how far
+all of that reaches.
 
 ## What runs today, and what it covers
 
@@ -25,24 +26,24 @@ This page says exactly how far all of that reaches.
 | The map from F | **Reads** | `rx port map` — 28 rows, no gap other than twins not yet built |
 | The entry layer's seed | **Boots** | `bazel test //kernel/entry:all` — `boot` passes uncached; QEMU runs an ELF32 image with a Multiboot 1 header, the serial log holds `rex entry: ok`, and the exit device ends the machine with 33. The harness was shown able to fail: a probe image ending with 35 against an expectation of 33 failed, with the serial log in the failure output |
 | The toolchain | **Proved** | `bootstrap.sh` exited 0 in ten hours on this machine, below the stated need throughout; stages 4 and 5 are equal byte for byte; the sum is in `tools/toolchain/rattle.lock` (X0-B08). `bazel test //tools/smoke:smoke` passes: 22 minutes proving `@rattle//library/{core,alloc,std}` through this tree's rules, then Rattle's three crates built, proved and run to exit 42 (X0-B09) |
-| The crates themselves | **Six across and in the gate; the rest slots** | `bazel test //kernel/blob:rx_blob_test` — passes: blob came across with no judgement of its own beyond the import's renames, and its verdict and all 31 of F's inline unit tests proved on the first pass (library 94 s, tests 40 s, uncached, 2026-12-20). The six reach the gate through their `rx_test` rows alone: a theorem is a build target, and the gate builds what a test names, so until a crate's row stands there the gate is green with its theorem red — abi's row was the first lesson of that kind. The other twenty-one crates are slots and out of the gate |
+| The crates themselves | **Every class-A kernel library across and in the gate; the rest slots** | `bazel test //kernel/semantic:rx_semantic_test` — passes: semantic, the last of X1-B01's list, met the dialect's three walls and fell each by safe redesign (three generic `EMPTY` consts became `empty()` beside their `Default` impls, a slice-identity assertion became value equality, its own 69,623-byte source became two byte-exact `testdata` pieces), and its verdict and all 42 unit tests prove. Five of the seven crates that crossed this night (blob, zone, index, scene, input) proved on the first pass with nothing beyond the import's renames. The twelve reach the gate through their `rx_test` rows alone: a theorem is a build target, and the gate builds what a test names, so until a crate's row stands there the gate is green with its theorem red — abi's row was the first lesson of that kind. The other fifteen crates are slots and out of the gate |
 
 ## What `bazel test //...` means here, and what it does not
 
 It is the one command a session runs, and on 2026-12-20 it passed uncached:
-54 tests, exit 0. It means: the build rules refuse what they say they refuse,
+60 tests, exit 0. It means: the build rules refuse what they say they refuse,
 the policy checks read the tree they say they read, the registries parse and
 cross-check, no source file stands outside a layer, the entry layer's seed
-boots and ends itself through the exit device, and the six crates across
+boots and ends itself through the exit device, and the twelve crates across
 prove with the build and run their unit tests. It builds only what its tests
 need (`--build_tests_only`), so a crate with no test of its own is still not
-built by it: the twenty-one slots are outside the gate, and their truth is
+built by it: the fifteen slots are outside the gate, and their truth is
 `rx port status`'s, not the gate's.
 
 Every suite this tree owns on purpose is green: `bazel test //tools/rx/lint:all`
 (32), `bazel test //tools/bazel:all` and `bazel test //tools/rx/internal/...`
-(15), `bazel test //kernel/entry:all` (1), and the six crates' `rx_test`
-targets (6). The smoke test that says the toolchain proves is out of the gate
+(15), `bazel test //kernel/entry:all` (1), and the twelve crates' `rx_test`
+targets (12). The smoke test that says the toolchain proves is out of the gate
 on purpose — `manual`, because it needs the compiler a machine has only after
 the bootstrap — and passed on this machine (X0-B09). A stage the tree cannot
 run yet is a row in `TODO.md`, not a target that can pass.
