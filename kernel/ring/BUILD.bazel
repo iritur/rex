@@ -9,9 +9,21 @@ load("//tools/bazel:crates.bzl", "rx_library")
 # (port/map.toml): its `unsafe` needs no privilege, so it stays, and in Rattle
 # `unsafe` is verified: each use carries a hand proof in separation logic,
 # beside the code, in `proofs/`. It is the first crate where the language is
-# asked to do what F's checkers could not (RFC 0006).
+# asked to do what F's checkers could not (RFC 0006). Rattle's std is an edge
+# for `Debug` and what F took from `alloc`, as in every crate across so far.
 rx_library(
     name = "rx_ring",
+    const_eval = True,
     crate_edition = "2024",
-    deps = ["//kernel/abi:rx_abi"],
+    # F's own dev-dependency row (`ring/Cargo.toml`), carried for the reason F
+    # gives it: the ring must not consult an Env on its hot path, and the
+    # tests drive it from outside while a seeded Env decides what the world
+    # does to it. No image links `rx_env` because of this row — the tests
+    # harness is the only thing that names it.
+    test_deps = ["//kernel/env:rx_env"],
+    deps = ["//kernel/abi:rx_abi", "@rattle//library/std"],
 )
+
+# The `rx_test` row is held back until the crate builds: the theorem is a build
+# target, and a row that names a red target reddens the gate. It lands in the
+# commit that moves this crate to `builds`, as every other crate's did.

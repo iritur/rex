@@ -23,7 +23,8 @@ status = "builds"
 f      = "ring"
 rex    = ["rx_ring"]
 route  = "rattle"
-status = "skeleton"
+status = "imported"
+note   = "F's eight files held and renamed 2026-12-20; the build waits on the by-hand proofs its route asks for, pulled ahead of X1-B02 by the owner's choice - ten components take this crate's API, and the volatile windows (device/mapping/heap, most of the 68 unsafe uses) prove in separation logic as X2-B03's work, with the translation abi's state_words.rs prepared"
 
 [[crate]]
 f      = "hash"
