@@ -1074,7 +1074,7 @@ impl Request {
         // build would have produced from the fields it just read, compared in
         // full. Any field `envelope` does not set, including one a later ABI
         // adds, must arrive zero.
-        if sqe_bytes(&request.envelope()) != sqe_bytes(entry) {
+        if request.envelope() != *entry {
             return Err(Refusal::Reserved);
         }
         Ok(request)
@@ -1115,44 +1115,6 @@ const fn envelope_rules(
     Ok(())
 }
 
-/// The sixty-four bytes of a submission entry.
-///
-/// A byte view rather than a field-by-field comparison, and the difference is
-/// the whole of [`Request::decode`]'s guarantee: a comparison written out by
-/// hand covers the fields somebody listed, and this one covers the fields
-/// there are.
-///
-/// The fifth copy of this function in this crate — `scene`, `input`,
-/// `participate` and `semantic` each carry one. Copied rather than shared
-/// because sharing it is an edit to four landed wire formats and belongs in a
-/// diff of its own; the count is written here so that the diff which pays it
-/// can find all five.
-fn sqe_bytes(entry: &Sqe) -> &[u8; SQE_BYTES]
-    requires* { specs.bytes_at (specs.pointer_of entry-mir) 64 }
-    ensures* { specs.bytes_at (specs.pointer_of entry-mir) 64 }
-{
-    // SAFETY: `Sqe` is `#[repr(C, align(64))]`, so its fields are laid out in
-    // declaration order at fixed offsets; `size_of::<Sqe>()` is `SQE_BYTES`
-    // and `SQE_FIELD_BYTES` below adds up the width of each of its fields as
-    // the field's own type states it, which the assertion beside it requires
-    // to be the same number — so the type carries no padding and every one of
-    // its bytes is an initialised byte of an integer. `[u8; SQE_BYTES]` has
-    // alignment one, which `Sqe`'s sixty-four satisfies. The reference
-    // produced borrows `entry` for its own lifetime and is shared, so nothing
-    // is mutated through it and nothing outlives it. The pointer is not null
-    // because a reference's address never is: the deref's non-null obligation
-    // is met by the argument's own place, which the proof reads, so no
-    // assertion here needs to state what the type already carries.
-    //
-    // The dialect asks for the two casts as `as` expressions rather than the
-    // `from_ref(...).cast(...)` method chain F wrote: a method call is a call
-    // statement the proof would have to invoke by contract, where an `as`
-    // cast is a copy between pointer types the proof converts in place. The
-    // bytes that reach the machine are the same either way.
-    let ptr = entry as *const Sqe as *const [u8; SQE_BYTES];
-    unsafe { &*ptr }
-}
-
 /// The width of the field handed in, taken from the field's own type.
 ///
 /// The type parameter is inferred at the call site, so the answer is the
@@ -1182,8 +1144,11 @@ const SQE_FIELD_BYTES: usize = {
         + field_bytes(entry.ext)
 };
 
-// The two facts `sqe_bytes` rests on, asserted here rather than trusted from
-// another file: this is the code that would be unsound without them.
+// The two facts the entry's image rests on, asserted here rather than trusted
+// from another file: this format puts one on the wire. The second is what
+// says the entry's memory image is its wire image — every byte of it is a byte
+// of a field — and so what makes `Sqe`'s own `PartialEq` the comparison in
+// full.
 const _: () = assert!(core::mem::size_of::<Sqe>() == SQE_BYTES);
 const _: () = assert!(
     SQE_FIELD_BYTES == SQE_BYTES,
@@ -1258,7 +1223,7 @@ mod tests {
             // request encodes to the same bytes, which is what makes two
             // architectures produce one wire image.
             let (again, again_payload) = back.encode();
-            assert_eq!(sqe_bytes(&again), sqe_bytes(&entry), "{label}");
+            assert_eq!(again, entry, "{label}");
             assert_eq!(again_payload, payload, "{label}");
         }
     }

@@ -1628,7 +1628,7 @@ impl Delta {
         // have produced from the fields it just read, compared in full. Any
         // field `envelope` does not set, including one a later ABI adds, must
         // arrive zero.
-        if sqe_bytes(&delta.envelope()) != sqe_bytes(entry) {
+        if delta.envelope() != *entry {
             return Err(Refusal::Reserved);
         }
         Ok(delta)
@@ -1655,26 +1655,6 @@ const fn envelope_rules(opcode: u8, flags: u8, deadline: u64) -> Result<(), Refu
         return Err(Refusal::Reserved);
     }
     Ok(())
-}
-
-/// The sixty-four bytes of a submission entry.
-///
-/// A byte view rather than a field-by-field comparison, and the difference is
-/// the whole of [`Delta::decode`]'s guarantee: a comparison written out by hand
-/// covers the fields somebody listed, and this one covers the fields there are.
-fn sqe_bytes(entry: &Sqe) -> &[u8; SQE_BYTES] {
-    // SAFETY: `Sqe` is `#[repr(C, align(64))]`, so its fields are laid out in
-    // declaration order at fixed offsets; `size_of::<Sqe>()` is `SQE_BYTES` and
-    // `SQE_FIELD_BYTES` below adds up the width of each of its fields as the
-    // field's own type states it, which the assertion beside it requires to be
-    // the same number — so the type carries no padding and every one of its
-    // bytes is an initialised byte of an integer. `[u8; SQE_BYTES]` has
-    // alignment one, which `Sqe`'s sixty-four satisfies. The reference produced
-    // borrows `entry` for its own lifetime and is shared, so nothing is mutated
-    // through it and nothing outlives it.
-    let ptr = core::ptr::from_ref(entry).cast::<[u8; SQE_BYTES]>();
-    assert!(!ptr.is_null(), "a reference's address is never zero");
-    unsafe { &*ptr }
 }
 
 /// The width of the field handed in, taken from the field's own type.
@@ -1708,10 +1688,10 @@ const SQE_FIELD_BYTES: usize = {
         + field_bytes(entry.ext)
 };
 
-// The two facts `sqe_bytes` rests on. The first is also asserted in `lib.rs`,
-// beside the type; it is asserted again here because this is the code that
-// would be unsound without it, and an assertion in another file is a fact this
-// one is trusting rather than stating.
+// The two facts the entry's image rests on. The first is also asserted in
+// `lib.rs`, beside the type; it is asserted again here because this format puts
+// one on the wire, and an assertion in another file is a fact this one is
+// trusting rather than stating.
 const _: () = assert!(core::mem::size_of::<Sqe>() == SQE_BYTES);
 // No padding: a `#[repr(C)]` type whose size equals the sum of its fields' own
 // widths has none anywhere. It has to be derived rather than transcribed,
@@ -1722,7 +1702,7 @@ const _: () = assert!(core::mem::size_of::<Sqe>() == SQE_BYTES);
 // not, because `SQE_FIELD_BYTES` reads the width off the field.
 const _: () = assert!(
     SQE_FIELD_BYTES == SQE_BYTES,
-    "Sqe carries padding, so sqe_bytes would read uninitialised memory"
+    "Sqe carries padding, so its image would not be its fields"
 );
 
 // And the stride is the widest record's width rounded to eight. If a record
@@ -1786,7 +1766,7 @@ mod tests {
             // encodes to the same bytes, which is what makes two architectures
             // produce one wire image.
             let (again, again_payload) = back.encode();
-            assert_eq!(sqe_bytes(&again), sqe_bytes(&entry), "{label}");
+            assert_eq!(again, entry, "{label}");
             assert_eq!(again_payload, payload, "{label}");
         }
     }
@@ -1801,6 +1781,8 @@ mod tests {
         // field's width changed — and both architectures this tree targets are
         // little-endian, so what the arm runner establishes here is that
         // nothing in the encoding depends on the host's alignment or word size.
+        // The bytes are read with [`sqe_bytes`] below, and the `offset_of!`
+        // assertions beside it say that is where the entry keeps them.
         let original = delta(Entry::SetTransform(SetTransform::SPECIMEN));
         let (entry, payload) = original.encode();
 
@@ -1826,7 +1808,7 @@ mod tests {
             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
         ];
-        assert_eq!(sqe_bytes(&entry), &expected_entry);
+        assert_eq!(sqe_bytes(&entry), expected_entry);
 
         #[rustfmt::skip]
         let expected_payload: [u8; PAYLOAD_BYTES] = [
@@ -1975,19 +1957,119 @@ mod tests {
         assert_eq!(Stumped::from_payload(&blank), Err(Refusal::Reserved));
     }
 
+    /// The sixty-four bytes of an entry on the wire, field by field in the
+    /// order [`Sqe`] declares them.
+    ///
+    /// The one place in this module where the envelope's layout is a list,
+    /// which is what a test wants: `the_bytes_are_the_ones_written_down` holds
+    /// it against bytes written out by hand. It is a list of every field, so a
+    /// field added to [`Sqe`] and left out here does not build — the literal is
+    /// a byte short.
+    fn sqe_bytes(entry: &Sqe) -> [u8; SQE_BYTES] {
+        let class = entry.class.to_le_bytes();
+        let cap = entry.cap.to_le_bytes();
+        let user_data = entry.user_data.to_le_bytes();
+        let deadline = entry.deadline.to_le_bytes();
+        let offset = entry.offset.to_le_bytes();
+        let buf_set = entry.buf_set.to_le_bytes();
+        let burx_index = entry.burx_index.to_le_bytes();
+        let len = entry.len.to_le_bytes();
+        let reserved = entry._reserved.to_le_bytes();
+        let ext = [entry.ext[0].to_le_bytes(), entry.ext[1].to_le_bytes()];
+        #[rustfmt::skip]
+        [
+            // opcode, flags, class.
+            entry.opcode, entry.flags, class[0], class[1],
+            // cap.
+            cap[0], cap[1], cap[2], cap[3],
+            // user_data.
+            user_data[0], user_data[1], user_data[2], user_data[3],
+            user_data[4], user_data[5], user_data[6], user_data[7],
+            // deadline.
+            deadline[0], deadline[1], deadline[2], deadline[3],
+            deadline[4], deadline[5], deadline[6], deadline[7],
+            // offset.
+            offset[0], offset[1], offset[2], offset[3],
+            offset[4], offset[5], offset[6], offset[7],
+            // buf_set, burx_index, len, _reserved.
+            buf_set[0], buf_set[1], buf_set[2], buf_set[3],
+            burx_index[0], burx_index[1], burx_index[2], burx_index[3],
+            len[0], len[1], len[2], len[3],
+            reserved[0], reserved[1], reserved[2], reserved[3],
+            // ext.
+            ext[0][0], ext[0][1], ext[0][2], ext[0][3],
+            ext[0][4], ext[0][5], ext[0][6], ext[0][7],
+            ext[1][0], ext[1][1], ext[1][2], ext[1][3],
+            ext[1][4], ext[1][5], ext[1][6], ext[1][7],
+        ]
+    }
+
+    /// The entry that [`sqe_bytes`] wrote down, read back.
+    fn sqe_from_bytes(bytes: &[u8; SQE_BYTES]) -> Sqe {
+        Sqe {
+            opcode: bytes[0],
+            flags: bytes[1],
+            class: u16::from_le_bytes([bytes[2], bytes[3]]),
+            cap: u32::from_le_bytes([bytes[4], bytes[5], bytes[6], bytes[7]]),
+            user_data: u64::from_le_bytes([
+                bytes[8], bytes[9], bytes[10], bytes[11], bytes[12], bytes[13], bytes[14],
+                bytes[15],
+            ]),
+            deadline: u64::from_le_bytes([
+                bytes[16], bytes[17], bytes[18], bytes[19], bytes[20], bytes[21], bytes[22],
+                bytes[23],
+            ]),
+            offset: u64::from_le_bytes([
+                bytes[24], bytes[25], bytes[26], bytes[27], bytes[28], bytes[29], bytes[30],
+                bytes[31],
+            ]),
+            buf_set: u32::from_le_bytes([bytes[32], bytes[33], bytes[34], bytes[35]]),
+            burx_index: u32::from_le_bytes([bytes[36], bytes[37], bytes[38], bytes[39]]),
+            len: u32::from_le_bytes([bytes[40], bytes[41], bytes[42], bytes[43]]),
+            _reserved: u32::from_le_bytes([bytes[44], bytes[45], bytes[46], bytes[47]]),
+            ext: [
+                u64::from_le_bytes([
+                    bytes[48], bytes[49], bytes[50], bytes[51], bytes[52], bytes[53], bytes[54],
+                    bytes[55],
+                ]),
+                u64::from_le_bytes([
+                    bytes[56], bytes[57], bytes[58], bytes[59], bytes[60], bytes[61], bytes[62],
+                    bytes[63],
+                ]),
+            ],
+        }
+    }
+
+    // That `sqe_bytes` is the entry's image and not one way to spell it: every
+    // field sits where the bytes above put it. With no padding — the assertion
+    // beside `SQE_FIELD_BYTES` — these offsets follow from the widths, and are
+    // written out so that the proof of it is in front of whoever reorders a
+    // field.
+    const _: () = assert!(core::mem::offset_of!(Sqe, opcode) == 0);
+    const _: () = assert!(core::mem::offset_of!(Sqe, flags) == 1);
+    const _: () = assert!(core::mem::offset_of!(Sqe, class) == 2);
+    const _: () = assert!(core::mem::offset_of!(Sqe, cap) == 4);
+    const _: () = assert!(core::mem::offset_of!(Sqe, user_data) == 8);
+    const _: () = assert!(core::mem::offset_of!(Sqe, deadline) == 16);
+    const _: () = assert!(core::mem::offset_of!(Sqe, offset) == 24);
+    const _: () = assert!(core::mem::offset_of!(Sqe, buf_set) == 32);
+    const _: () = assert!(core::mem::offset_of!(Sqe, burx_index) == 36);
+    const _: () = assert!(core::mem::offset_of!(Sqe, len) == 40);
+    const _: () = assert!(core::mem::offset_of!(Sqe, _reserved) == 44);
+    const _: () = assert!(core::mem::offset_of!(Sqe, ext) == 48);
+
     /// Flip one byte of an entry, in place.
+    ///
+    /// Through the entry's bytes rather than through its address: it goes out
+    /// as [`sqe_bytes`] writes it, one byte changes, and it comes back as
+    /// [`sqe_from_bytes`] reads it. A position past the entry changes nothing,
+    /// where a slice through the address would have had no byte to change.
     fn flip(entry: &mut Sqe, at: usize) {
-        // SAFETY: the same two facts `sqe_bytes` rests on, and the assertions
-        // below it establish — `Sqe` is `#[repr(C)]`, `SQE_BYTES` wide, and
-        // that width is the exact sum of its field widths, so it has no padding
-        // and every byte of it is an initialised byte of an integer that any
-        // bit pattern is a value of. The slice borrows `entry` mutably and
-        // exclusively for the length of the statement and is not held across
-        // anything.
-        let bytes = unsafe {
-            core::slice::from_raw_parts_mut(core::ptr::from_mut(entry).cast::<u8>(), SQE_BYTES)
-        };
-        bytes[at] ^= 0xFF;
+        let mut bytes = sqe_bytes(entry);
+        if let Some(byte) = bytes.get_mut(at) {
+            *byte ^= 0xFF;
+        }
+        *entry = sqe_from_bytes(&bytes);
     }
 
     #[test]

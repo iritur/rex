@@ -1,8 +1,8 @@
 -- SPDX-License-Identifier: Apache-2.0 OR MIT
 
 -- The crate's tactic: `auto` alone, until a goal needs a lemma of our own,
--- at which point the lemma is `pub`, stated above this line, and added to
--- the set.
+-- at which point the lemma is `pub`, stated above this line, and added to the
+-- set.
 pub from Rattle.core.specs.Lemmas.Auto use auto as default_tactic
 
 from RattleGenerated.Prelude use ThisTarget, [], ◌∷◌, ◌<◌
@@ -11,85 +11,3 @@ use Rattle.rx_abi.crate.needs {𝓁} as needs
 use Rattle.rx_abi.crate.goals {𝓁} as goals
 use Rattle.rx_abi.crate.src as src
 use Rattle.rx_abi.crate.contracts {𝓁} as contracts
-from Rattle.std.contracts use string-String-read-Hidden
-from Rattle.std.contracts use string-String-read-Hidden
-from Rattle.core.specs.Lemmas.Steps.Entering {𝓁} use entered
-from Rattle.core.specs.Lemmas.Steps.ByHand {𝓁} use naming_pointer, nth_pointer, typing_latest
-from Rattle.core.specs.Lemmas.Steps.Unlimited {𝓁} use implementing_plain
-from RattleStatements.Proofs.Calls {𝓁} use goal_contract, known_by
-from RattleOwnership.Name {𝓁} use concrete_of
-from std.Option use none
-from RattleSep.Statements.Effects {𝓁} use addressing_part
-from RattleSep.Statements.Copies {𝓁} use converting, past_copies
-from RattleSep.Statements.Steps {𝓁} use assigning, deciding, returning, typing
-from RattleSep.Statements.Rules {𝓁} use as_parameters, frame_of
-from RattleSep.Statements.Control {𝓁} use before_body, in_function
-from RattleContracts.Steps {𝓁, 𝓁} use leaving
-from RattleSep.Statements.Scalars use as_non_null, as_raw
-from RattleSep.Places.Typing use is_non_null, non_null_typed
-from RattleSpecs.Contract {𝓁} use the_logic
-from RattleSep.Obtaining use learn
-from RattleAssertions.Assertion {𝓁} use Resources
-from RattleOwnership.Setting {𝓁} use Setting, the_declarations, the_machine, the_notes
-from RattleOwnership.Builtin {𝓁} use HasBuiltins
-from RattleOwnership.Values use HasType, first_value, non_null_type, pointer_of, raw_pointer_type
-from RattleTypes.Builtin.Shared {𝓁} use ref_out
-from RattleTyping.Givens {𝓁} use use_among
-from RattleLanguage.Value use ptr
-from RattleLanguage.Syntax use copy, deref, generic
-from RattleSpecs.Proofs.SepAssertion {𝓁} use itself
-from RattleSpecs.Proofs.SepQuantifiers use choosing
-from RattleTypes.Observing use observed_possible
-from RattleSpecs.Proofs.SepScript {𝓁} use have, ◌>>=◌, ◌>>◌
-from native.Bool use eqb
-from RattleGenerated.Prelude use false
-from std.Path use ap, subst, subst⁻¹, sym, ◌≡◌, refl
-
-mod _ ⦃R : Resources⦄ ⦃S : Setting⦄ ⦃B : HasBuiltins⦄ ⦃the-string-String-read : string-String-read-Hidden {𝓁}⦄ where
-  -- The whole proof the theorem cites (`<fn>-by_hand`, the
-  -- there_and_back-by_hand form): the script runs the body from its entry to
-  -- its return, and the star the entry carried in is the star the view
-  -- carries out, because nothing writes through the pointer. The theorem
-  -- prefers this to anything it generates for the function, which is why the
-  -- function owes no goals beside it — the Entry-style scripts and goal
-  -- answers the first attempt grew are gone with it.
-  pub objects-sqe_bytes-by_hand : goals.objects-sqe_bytes
-  unfolding frame_of
-  objects-sqe_bytes-by_hand G B g uses met _ =
-    implementing_plain src.objects-sqe_bytes [] contracts.objects-sqe_bytes-contract none B g
-      (known_by G B.callees goals.objects-sqe_bytes-uses uses) refl refl
-      λ no_limit (a, h) τ t lasts suits. do
-        let instance unlimited = no_limit
-        let instance calm = entered B t suits
-        let instance declarations = the_declarations
-        let instance machine = the_machine
-        let instance logic = the_logic
-        let instance notes = the_notes
-        let has = use_among G B.callees goals.objects-sqe_bytes-uses uses
-        have [ "pre" ] [ "arguments", "_", "clause" ] itself
-        have [ "arguments" ] [ "reference", "_" ] itself
-        -- Local 0, before any naming, is typed at the reference's concrete —
-        -- which is the non_null scalar. is_non_null on it gives the pointer,
-        -- the equation, the address bound, and the in-space bound; the value
-        -- is spelled ptr-wrapped, which is the frame's own normalized form.
-        typed0 ← typing_latest refl
-        let found = is_non_null {v = ptr found.0} typed0
-        naming_pointer 0 refl as_raw
-        -- The cast to the byte view: the copy between the two pointer types.
-        converting {x = 2} {y = 3} {c = raw_pointer_type} {d = raw_pointer_type}
-          {v = ptr found.0} refl (λ t. t) refl
-        addressing_part {x = 1} {p = found.0} refl refl
-          (as_non_null {v = ptr found.0} found.2 (as_raw typed0))
-        returning refl
-        -- The post is the clauses' own there-and-back: the bytes_at star the
-        -- entry carried in is the one the view carries out, because nothing
-        -- in the body writes through the pointer.
-        leaving [ "clause" ] refl (choosing _ (ptr found.0) itself)
-
--- The route the next session continues from, so the work is not guessed at
--- again: the five casts move to .rt files with a requires* clause stating
--- the bytes at the pointer are valid — BY_HAND's there_and_back pattern —
--- and this script then holds raw_bytes from the hand's "requires" instead of
--- trying to conjure it from the scalar own. addressing_part's remaining
--- obligations (the place_in facts, IsPlace) follow from raw_bytes via
--- Places/Laws (raw_room) and the type's layout (the no-padding asserts).

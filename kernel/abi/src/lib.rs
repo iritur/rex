@@ -117,7 +117,7 @@ pub const CHANNEL_MAGIC: u64 = 0x465f_4348_414e_0001;
 
 /// Submission queue entry. Exactly one cache line.
 #[repr(C, align(64))]
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Sqe {
     /// Operation. The opcode space is per-service, not global.
     /// Unit: none — an opcode is an identifier, not a quantity.

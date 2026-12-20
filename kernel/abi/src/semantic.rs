@@ -1986,7 +1986,7 @@ impl Delta {
         // entry this build would have produced from the fields it just read,
         // compared in full. Any field `envelope` does not set, including one a
         // later ABI adds, must arrive zero.
-        if sqe_bytes(&delta.envelope()) != sqe_bytes(entry) {
+        if delta.envelope() != *entry {
             return Err(Refusal::Reserved);
         }
         Ok(delta)
@@ -2022,31 +2022,6 @@ const fn envelope_rules(opcode: u8, flags: u8) -> Result<(), Refusal> {
         return Err(Refusal::Malformed);
     }
     Ok(())
-}
-
-/// The sixty-four bytes of a submission entry.
-///
-/// A byte view rather than a field-by-field comparison, and the difference is
-/// the whole of [`Delta::decode`]'s guarantee: a comparison written out by hand
-/// covers the fields somebody listed, and this one covers the fields there are.
-///
-/// The same function exists privately in [`scene`](crate::scene). It is
-/// duplicated rather than shared because the shared home would be `lib.rs`,
-/// beside [`Sqe`], and moving it there is a change to a file this one does not
-/// own; the duplication is recorded here rather than left for a reader to
-/// notice.
-fn sqe_bytes(entry: &Sqe) -> &[u8; SQE_BYTES] {
-    // SAFETY: `Sqe` is `#[repr(C, align(64))]`, so its fields are laid out in
-    // declaration order at fixed offsets; `size_of::<Sqe>()` is `SQE_BYTES` and
-    // the assertion below this function shows that width to be the exact sum of
-    // its field widths, so the type carries no padding and every one of its
-    // bytes is an initialised byte of an integer. `[u8; SQE_BYTES]` has
-    // alignment one, which `Sqe`'s sixty-four satisfies. The reference produced
-    // borrows `entry` for its own lifetime and is shared, so nothing is mutated
-    // through it and nothing outlives it.
-    let ptr = core::ptr::from_ref(entry).cast::<[u8; SQE_BYTES]>();
-    assert!(!ptr.is_null(), "a reference's address is never zero");
-    unsafe { &*ptr }
 }
 
 /// Where the offending entry was, and why.
@@ -2354,10 +2329,10 @@ impl Received {
 #[derive(Debug, PartialEq, Eq)]
 pub struct Sealed(());
 
-// The two facts `sqe_bytes` rests on. The first is also asserted in `lib.rs`,
-// beside the type; it is asserted again here because this is the code that
-// would be unsound without it, and an assertion in another file is a fact this
-// one is trusting rather than stating.
+// The two facts the entry's image rests on. The first is also asserted in
+// `lib.rs`, beside the type; it is asserted again here because this format puts
+// one on the wire, and an assertion in another file is a fact this one is
+// trusting rather than stating.
 const _: () = assert!(core::mem::size_of::<Sqe>() == SQE_BYTES);
 // No padding: a `#[repr(C)]` type whose size equals the sum of its field widths
 // has none anywhere. Written as the sum rather than as `64`, so that the

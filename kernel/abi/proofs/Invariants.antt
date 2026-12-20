@@ -9,64 +9,20 @@ from RattleLanguage.Value use ptr
 from RattleAssertions.Shares use Share, whole
 
 from Rattle.rx_abi.crate.given use
-    input-sqe_bytes-borrow-ptr-given,
     manifest-impl-Record-faces-given,
     manifest-impl-Record-read-borrow-record-given,
-    manifest-encode-given,
-    participate-sqe_bytes-borrow-ptr-given,
-    scene-sqe_bytes-borrow-ptr-given,
-    semantic-sqe_bytes-borrow-ptr-given
+    manifest-encode-given
 
 from RattleOwnership.Values use pointer_of
 from RattleLanguage.Value use ptr
 
--- The byte view of a validated entry (`&Sqe → &[u8; N]` through the two
--- `as` casts), for the five entry kinds. The block contract says what the
--- block needs and what it gives:
---
--- **requires**: the pointer is not null. The whole proof
--- (`objects.rt`'s `objects-sqe_bytes-by_hand`) reads it off local 0's
--- `non_null` frame typing through `is_non_null`; the record stays because
--- the generator refuses the block without one, whole proof or not.
---
--- **ensures**: deliberately the weaker claim — the returned view relates to
--- the entry it was taken from is the contract pass's to state (X2), and
--- stating a byte-level relation now, before the layout work, would be a
--- stronger claim gestured at rather than proved.
---
--- The layout facts that make the cast legal at all — `size_of::<Sqe>()` is
--- `SQE_BYTES`, no padding, alignment 64 over 1 — are asserted statically
--- beside the type in each file.
---
--- objects' own block carries **no record**: the pointer's default contract
--- serves ("a pointer's default contract serves, unless the author gives
--- something"), and a function with a whole proof is skipped by the
--- generator, so no `objects-sqe_bytes-…-given` type would be declared for
--- an annotation to name — the record made the given-module assembly fail.
-
-abbrev pub input-sqe_bytes-borrow-ptr {𝓁} : input-sqe_bytes-borrow-ptr-given {𝓁, _}
-input-sqe_bytes-borrow-ptr = record {
-  requires = λ r. 0 < (pointer_of (ptr r.ptr)).address;
-  ensures = λ r c. r.ptr ≡ r.ptr;
-}
-
-abbrev pub participate-sqe_bytes-borrow-ptr {𝓁} : participate-sqe_bytes-borrow-ptr-given {𝓁, _}
-participate-sqe_bytes-borrow-ptr = record {
-  requires = λ r. 0 < (pointer_of (ptr r.ptr)).address;
-  ensures = λ r c. r.ptr ≡ r.ptr;
-}
-
-abbrev pub scene-sqe_bytes-borrow-ptr {𝓁} : scene-sqe_bytes-borrow-ptr-given {𝓁, _}
-scene-sqe_bytes-borrow-ptr = record {
-  requires = λ r. 0 < (pointer_of (ptr r.ptr)).address;
-  ensures = λ r c. r.ptr ≡ r.ptr;
-}
-
-abbrev pub semantic-sqe_bytes-borrow-ptr {𝓁} : semantic-sqe_bytes-borrow-ptr-given {𝓁, _}
-semantic-sqe_bytes-borrow-ptr = record {
-  requires = λ r. 0 < (pointer_of (ptr r.ptr)).address;
-  ensures = λ r c. r.ptr ≡ r.ptr;
-}
+-- The byte view of an entry is gone from the crate, and with it the four block
+-- contracts that stood under it. A `&Sqe` is no longer cast to `&[u8; 64]`:
+-- the five comparisons that wanted the bytes compare the entries themselves,
+-- through the `PartialEq` that `Sqe` derives, which covers every field there
+-- is. The layout facts that made the cast legal — `size_of::<Sqe>()` is
+-- `SQE_BYTES`, no padding — stay asserted beside the type in each file: they
+-- are what says the entry's memory image is its wire image.
 
 -- The manifest's reads of a `Record` out of a byte block: the same standing,
 -- with the block's bounds established by the validation this module runs
