@@ -42,7 +42,8 @@ note   = "crossed with no judgement of its own: the import's renames (std for al
 f      = "zone"
 rex    = ["rx_zone"]
 route  = "dialect"
-status = "skeleton"
+status = "builds"
+note   = "crossed on the first pass like blob: the import's renames were the whole ask, and the verdict and all 37 of F's inline unit tests proved first build"
 
 [[crate]]
 f      = "index"
