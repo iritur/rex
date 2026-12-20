@@ -303,14 +303,23 @@ One verdict replaces both checkers; the proof is the build.*
 
 ### Decide
 
-- [ ] **X2-D01** `M` The contracts inventory: what F proved and what its RFCs state, as the queue the contract work draws from.
+- [x] **X2-D01** `M` The contracts inventory: what F proved and what its RFCs state, as the queue the contract work draws from.
   Taken from F's `kernel/proofs`, `ring/proofs` and `abi/proofs` and from the
   invariants its RFCs name in prose — written while F is the only authority to
   read, because reconstructing this after the port means guessing which
   sentences were load-bearing. Each item names its rex crate and the sentence
   it must hold.
-  *exit:* the inventory exists beside the port docs, every item names its
-  crate, and each item becomes a task or a contract before X2 closes.
+  *exit:* met. `docs/port/contracts.md` holds the inventory, written
+  2026-12-20 with F's three proof crates read in full: the five capability
+  properties (ten Kani harnesses over `cap.rs`, rex's frame), the grant
+  table's four (over `reserve`, which is already in the crossed abi), the
+  ring's shared-region sentence reduced from seventeen harnesses to seven
+  rows, and the RFC-stated invariants of the storage and interface crates —
+  each row naming its rex crate, its sentence, and whether it becomes a
+  contract, a check already owed (`X2-B01`, `X2-B02`), or the by-hand proofs
+  `X2-B03` carries. The page also records what the inventory deliberately
+  does not carry: F's runtime per-boot checks and its benchmark exits, which
+  are observations and claims, not contracts.
 
 ### Build
 
