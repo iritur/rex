@@ -76,7 +76,8 @@ note   = "imported 2026-12-20 and proved on the first pass like the four before 
 f      = "semantic"
 rex    = ["rx_semantic"]
 route  = "dialect"
-status = "skeleton"
+status = "builds"
+note   = "the first crate since abi to meet the dialect's walls, and all three fell to safe redesign: three generic EMPTY consts became empty() plus Default (text's cache::Slot precedent), one slice-identity assert was restated as value equality (the types say the borrow), and its own 69,623-byte source split into two byte-exact testdata pieces (abi's participate.rs answer); verdict and all 42 unit tests pass"
 
 [[crate]]
 f      = "text"

@@ -2,20 +2,32 @@
 
 """The twin of F's `semantic` (`f-semantic`): `//kernel/semantic:rx_semantic`."""
 
-load("//tools/bazel:crates.bzl", "rx_library")
+load("//tools/bazel:crates.bzl", "rx_library", "rx_test")
 
 # Its edges are F's own (`semantic/Cargo.toml` names `f-abi`, `f-interface`,
 # `f-scene` and `f-text`), and `rx_library` checks each at load time
 # (tools/bazel/crates.bzl). The route is `dialect` (port/map.toml): safe
 # `no_std` Rust, come across as Rust in Rattle's dialect, which proves memory
-# safety and asks for no contract.
+# safety and asks for no contract. Rattle's std is an edge for `Debug` and
+# what F took from `alloc`, as in every crate across so far, and the dialect
+# is asked to const-evaluate, for the same reason its siblings' BUILDs say.
 rx_library(
     name = "rx_semantic",
+    const_eval = True,
     crate_edition = "2024",
     deps = [
         "//kernel/abi:rx_abi",
         "//kernel/interface:rx_interface",
         "//kernel/scene:rx_scene",
         "//kernel/text:rx_text",
+        "@rattle//library/std",
     ],
+)
+
+# The crate's unit tests. Each is proved like any other function — and this row
+# is also what puts the crate's theorem in `bazel test //...`, as every crate
+# across before this one's was.
+rx_test(
+    name = "rx_semantic_test",
+    crate = ":rx_semantic",
 )

@@ -1,0 +1,691 @@
+// SPDX-License-Identifier: Apache-2.0 OR MIT
+    /// An authored create: appended after whatever is already under its parent.
+    fn hang(node: u32, parent: u32, kind: u16) -> Delta {
+        wrapped(Entry::CreateNode(CreateNode { node, parent, before: NO_NODE, kind }))
+    }
+
+    /// The envelope an author puts round a scene delta, **written out here rather
+    /// than borrowed from [`around`]**.
+    ///
+    /// A mutation found this: `around` carries five fields the encoding never
+    /// sees — `user_data`, `class`, `deadline`, `flags`, `payload_offset` — so a
+    /// fixture that called it would agree with any value the projection chose for
+    /// them, and a delta carrying a correlation token no author asked for would
+    /// pass every test in this module. The decoder catches two of the five
+    /// (`crossed` is where), and this catches the rest.
+    fn wrapped(body: Entry) -> Delta {
+        Delta { user_data: 0, class: 0, deadline: 0, payload_offset: 0, flags: 0, body }
+    }
+
+    /// An authored translation, written as the wire record it is.
+    fn place(node: u32, tx_x65536: i64, ty_x65536: i64) -> Delta {
+        wrapped(Entry::SetTransform(SetTransform {
+            node,
+            a_x65536: 65_536,
+            b_x65536: 0,
+            c_x65536: 0,
+            d_x65536: 65_536,
+            tx_x65536,
+            ty_x65536,
+        }))
+    }
+
+    /// An authored paint: one grey, opaque, filled.
+    fn ink(node: u32, level_x65535: u16) -> Delta {
+        wrapped(Entry::SetPaint(SetPaint {
+            node,
+            red_x65535: level_x65535,
+            green_x65535: level_x65535,
+            blue_x65535: level_x65535,
+            alpha_x65535: 65_535,
+            stroke_width_x65536: 0,
+        }))
+    }
+
+    /// **The exit's first half.** One scene fed both ways is the same graph,
+    /// byte for byte.
+    ///
+    /// Two graphs, two encoders, one frame token, and the comparison is
+    /// `bytes() == bytes()` — not a field-by-field walk of two arenas by a
+    /// function this diff also wrote. The arena is not directly comparable (it
+    /// is neither `PartialEq` nor readable as bytes without `unsafe`, which this
+    /// crate forbids) and it does not need to be: the encoding **is** the
+    /// canonical form of a frame, it is what stage 2 of the ladder receives, and
+    /// `rx_scene::encode`'s whole design is that it is a function of the values
+    /// and of nothing about the machine. A difference the encoding cannot see is
+    /// a difference no renderer can see either.
+    ///
+    /// The deltas are compared as well as the bytes, and the order matters: if
+    /// the streams differ the failure names the delta, and if only the bytes
+    /// differ the failure is in the graph rather than in the projection. One
+    /// assertion would have made every failure look like the same failure.
+    #[test]
+    fn an_authored_frame_and_a_projected_frame_are_the_same_graph() {
+        let (resolved, report) = resolve(&Theme::DEFAULT);
+        assert!(report.is_clean(), "the default theme resolves clean: {report:?}");
+        let tree = panel();
+        let mut layout = Layout::new();
+        declare(&tree, &mut layout, &resolved);
+        layout.solve(VIEWPORT_PT_X10, Scope::UNBOUNDED).expect("the panel declares a boundary");
+
+        let mut projected = Stream::EMPTY;
+        let emitted = project(&tree, &mut layout, &resolved, FLAT, &mut |delta| {
+            projected.push(delta);
+        })
+        .expect("the panel projects");
+        assert_eq!(
+            emitted,
+            Emitted { nodes: 6, creates: 6, transforms: 6, paints: 4 },
+            "six nodes, and a paint on each of the four that put marks down"
+        );
+        assert_eq!(emitted.deltas(), 16);
+
+        let authored = authored_panel();
+        assert_eq!(authored.len, projected.len, "the two streams are not the same length");
+        for (at, (mine, theirs)) in projected.each().iter().zip(authored.each()).enumerate() {
+            assert_eq!(mine, theirs, "delta {at} differs");
+        }
+
+        let mut from_projection = Arena::EMPTY;
+        let mut projected_image = Encoder::EMPTY;
+        graph(projected.each(), PANEL_FRAME, &mut from_projection, &mut projected_image);
+        let mut from_author = Arena::EMPTY;
+        let mut authored_image = Encoder::EMPTY;
+        graph(authored.each(), PANEL_FRAME, &mut from_author, &mut authored_image);
+
+        assert_eq!(from_projection.live(), PANEL_NODES);
+        assert_eq!(from_author.live(), PANEL_NODES);
+        assert_eq!(
+            projected_image.bytes(),
+            authored_image.bytes(),
+            "the compositor can tell an authored delta from a projected one"
+        );
+    }
+
+    /// How long the panel's encoding is.
+    const PANEL_IMAGE_BYTES: usize = 432;
+
+    /// The panel's frame, as bytes.
+    ///
+    /// **The third witness, and it is here because the other two share a
+    /// hand.** The fixture above and the projection can be edited into agreement
+    /// with each other; neither of them can be edited into agreement with this,
+    /// because this is not records, it is the image `rx_scene::encode` writes —
+    /// the header, the widths, the order of the three optional records and the
+    /// little-endian byte order of every number in them. `encode.rs` pins one of
+    /// these for a scene an author built; this pins one for a scene a
+    /// *declaration* built, which is the artifact `E3-B06g` will put on a
+    /// screen.
+    ///
+    /// Read it as: `SCNE`, version 1, no flags, the frame token, six nodes, 432
+    /// bytes; then six records of node, depth, kind, present bits and whichever
+    /// of the three property records the bits claim.
+    #[rustfmt::skip]
+    const PANEL_IMAGE: [u8; PANEL_IMAGE_BYTES] = [
+        0x53, 0x43, 0x4E, 0x45, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00,
+        0x0D, 0xF0, 0xAD, 0x0B, 0x06, 0x00, 0x00, 0x00, 0xB0, 0x01, 0x00, 0x00,
+        0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0x00, 0x01, 0x00,
+        0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x02, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x01, 0x00,
+        0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x03, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x04, 0x00, 0x05, 0x00,
+        0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0xA5, 0x02, 0xA5, 0x02, 0xA5, 0x02, 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00,
+        0x04, 0x00, 0x00, 0x00, 0x02, 0x00, 0x00, 0x00, 0x04, 0x00, 0x05, 0x00,
+        0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x2A, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0xA5, 0x02, 0xA5, 0x02, 0xA5, 0x02, 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00,
+        0x05, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x04, 0x00, 0x05, 0x00,
+        0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x69, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x60, 0x2E, 0x60, 0x2E, 0x60, 0x2E, 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00,
+        0x06, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x04, 0x00, 0x05, 0x00,
+        0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x80, 0x73, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0xA5, 0x02, 0xA5, 0x02, 0xA5, 0x02, 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00,
+    ];
+
+    /// The projected panel's frame is that image.
+    #[test]
+    fn the_projected_panel_encodes_to_this_byte_image() {
+        let (resolved, _report) = resolve(&Theme::DEFAULT);
+        let tree = panel();
+        let mut layout = Layout::new();
+        declare(&tree, &mut layout, &resolved);
+        layout.solve(VIEWPORT_PT_X10, Scope::UNBOUNDED).expect("no cascade");
+        let mut stream = Stream::EMPTY;
+        project(&tree, &mut layout, &resolved, FLAT, &mut |delta| stream.push(delta))
+            .expect("the panel projects");
+        let mut arena = Arena::EMPTY;
+        let mut image = Encoder::EMPTY;
+        graph(stream.each(), PANEL_FRAME, &mut arena, &mut image);
+        assert_eq!(image.len(), PANEL_IMAGE_BYTES);
+        assert_eq!(image.bytes(), &PANEL_IMAGE[..], "the projected frame's bytes moved");
+    }
+
+    /// How many sections the big fixture has.
+    ///
+    /// Sixty of eleven nodes plus a surface is 661, which is as close to
+    /// `rx_scene::arena::NODES_MAX` as a fixture can get and stay a tree: the
+    /// graph holds a thousand and twenty-four nodes, and a projection that is
+    /// one node per declaration cannot show incrementality on a tree that does
+    /// not nearly fill it. `E3-B06e`'s own fixture is ten thousand nodes because
+    /// nothing downstream of it had a bound; this one is bounded by the graph
+    /// the deltas are going into, and that is the honest ceiling for this stage.
+    /// Unit: sections.
+    const SECTIONS: u64 = 60;
+    /// Leaves under each section.
+    /// Unit: leaves.
+    const PER_SECTION: u64 = 10;
+    /// The surface, plus a section and its leaves, sixty times.
+    /// Unit: nodes.
+    const BIG_NODES: usize = 1 + (SECTIONS * (1 + PER_SECTION)) as usize;
+    /// One section and its leaves: what a change inside one re-solves.
+    /// Unit: nodes.
+    const SUBTREE_NODES: u32 = 1 + PER_SECTION as u32;
+    /// A section's extent, definite in both directions, which is what makes it a
+    /// solve boundary — RFC 0113.
+    /// Unit: em_x100.
+    const SECTION_EM_X100: u16 = 10_000;
+    /// What a leaf asks for, so that ten of them come to exactly a section.
+    /// Unit: em_x100.
+    const LEAF_EM_X100: u16 = 1_000;
+    /// What the one changed leaf asks for instead.
+    /// Unit: em_x100.
+    const SHRUNK_EM_X100: u16 = 500;
+    /// The axis the big fixture's surface is offered.
+    /// Unit: pt_x10.
+    const BIG_VIEWPORT_PT_X10: i32 = 700_000;
+    /// Which section the change is in, and which leaf of it.
+    ///
+    /// The seventh and the third, rather than the first of either: a projection
+    /// that emitted the first subtree it found would pass a fixture that changed
+    /// the first one.
+    const CHANGED_SECTION: u64 = 7;
+    /// Which leaf of that section changes.
+    const CHANGED_LEAF: u64 = 2;
+    /// How much room the second frame's image is given here.
+    ///
+    /// Eleven nodes of at most `NODE_MAX_BYTES` plus a header, rounded up. It is
+    /// a test's buffer and not a bound on anything: the encoder's own bound is
+    /// `ENCODING_MAX`, and this exists so that the frame under comparison can be
+    /// held in a kilobyte rather than in a second encoder.
+    /// Unit: bytes.
+    const SECOND_FRAME_MAX: usize = 1_024;
+
+    /// The frame the whole tree arrives in.
+    const BIG_FRAME_ONE: u64 = 0x0BAD_F00D_0000_0002;
+    /// The frame the one change arrives in.
+    const BIG_FRAME_TWO: u64 = 0x0BAD_F00D_0000_0003;
+
+    /// A section's identity. Disjoint from the leaves' range, so a mistyped
+    /// fixture collides rather than aliasing quietly.
+    fn section_id(at: u64) -> u64 {
+        1_000 + at
+    }
+
+    /// A leaf's identity.
+    fn leaf_id(at: u64, which: u64) -> u64 {
+        10_000 + at * 100 + which
+    }
+
+    /// One leaf, asking for what it is told to ask for.
+    fn leaf_node(at: u64, which: u64, want_em_x100: u16) -> Node {
+        node(
+            leaf_id(at, which),
+            section_id(at),
+            Role::Text,
+            Constraints::LEAF.at_least(want_em_x100),
+        )
+    }
+
+    /// Sixty definite sections of ten leaves, under one surface.
+    fn big() -> [Node; BIG_NODES] {
+        let mut tree = [node(1, 0, Role::Surface, Constraints::flowing(Flow::Block)); BIG_NODES];
+        let mut at = 1;
+        for section in 0..SECTIONS {
+            tree[at] = node(
+                section_id(section),
+                1,
+                Role::Group,
+                Constraints::flowing(Flow::Block)
+                    .at_least(SECTION_EM_X100)
+                    .at_most(SECTION_EM_X100),
+            );
+            at += 1;
+            for which in 0..PER_SECTION {
+                tree[at] = leaf_node(section, which, LEAF_EM_X100);
+                at += 1;
+            }
+        }
+        assert_eq!(at, BIG_NODES, "the fixture built a different number of nodes than it declares");
+        tree
+    }
+
+    /// The eleven translations **an author would have sent** for the second
+    /// frame.
+    ///
+    /// The derivation, so that a reader can check it: the em is 105 tenths of a
+    /// point, so a leaf asking for a thousand hundredths of an em is 1 050 wide
+    /// and a section of ten of them is 10 500. Section seven therefore sits at
+    /// 73 500 down the surface's block axis, and that number does not move —
+    /// which is the whole of RFC 0113: a definite extent is a boundary, so
+    /// nothing above it is re-solved. Inside it the third leaf drops to 525, so
+    /// the leaves are at 0, 1 050, 2 100, 2 625, 3 675, 4 725, 5 775, 6 825,
+    /// 7 875 and 8 925. A translation is tenths of a point times 65 536 over ten.
+    ///
+    /// The section comes first because the walk is preorder, and the order is
+    /// load-bearing rather than incidental: the graph's dirty set coalesces a
+    /// mark that encloses another, so the first delta of this stream is what
+    /// makes the frame *one* subtree of eleven nodes instead of eleven marks.
+    fn authored_second_frame() -> Stream {
+        let mut authored = Stream::EMPTY;
+        authored.push(place(1_007, 0, 481_689_600));
+        authored.push(place(10_700, 0, 0));
+        authored.push(place(10_701, 0, 6_881_280));
+        authored.push(place(10_702, 0, 13_762_560));
+        authored.push(place(10_703, 0, 17_203_200));
+        authored.push(place(10_704, 0, 24_084_480));
+        authored.push(place(10_705, 0, 30_965_760));
+        authored.push(place(10_706, 0, 37_847_040));
+        authored.push(place(10_707, 0, 44_728_320));
+        authored.push(place(10_708, 0, 51_609_600));
+        authored.push(place(10_709, 0, 58_490_880));
+        authored
+    }
+
+    /// **The exit's second half, and the one that stops the first being cheap.**
+    /// A frame that changed one leaf carries eleven nodes of six hundred and
+    /// sixty-one, and it is byte-identical to the frame an author would have
+    /// sent for the same change.
+    ///
+    /// A projection that re-emitted the whole tree would satisfy the equality
+    /// above and defeat part II entirely, so the two clauses are held together
+    /// here: the same comparison, on a frame whose content is a *difference*.
+    /// Three numbers say the work was bounded and none of them is maintained by
+    /// this module — `Work::nodes` is the solver's, `Layout::nodes_read_in` is a
+    /// walk of the slots the solve path never performs, and `Encoder::nodes` is
+    /// the count of records the encoder actually wrote.
+    #[test]
+    fn an_incremental_frame_carries_only_the_subtree_that_moved() {
+        let (resolved, _report) = resolve(&Theme::DEFAULT);
+        let tree = big();
+        let mut layout = Layout::new();
+        declare(&tree, &mut layout, &resolved);
+        let whole = layout.solve(BIG_VIEWPORT_PT_X10, Scope::UNBOUNDED).expect("no cascade");
+        assert_eq!(whole.nodes, BIG_NODES as u32, "the first pass is the whole tree");
+        assert_eq!(whole.overflows, 0, "ten leaves come to exactly one section");
+
+        // One graph and one encoder, reused, and the frame under test copied out
+        // into a small buffer instead of a second 82 KiB encoder. That is not
+        // tidiness: two arenas, three encoders and a layout is 1.3 MiB of stack
+        // and the test thread has less than that. **The comparison survives the
+        // saving**, because a `SetTransform` replaces rather than composes —
+        // `rx_scene::kind::Transform` says so — so applying the authored frame
+        // over the projected one leaves the graph holding the authored numbers,
+        // and the second encoding differs from the first exactly when the two
+        // frames differ. A projected delta that was wrong would be overwritten
+        // by a right authored one and the images would part; equal images mean
+        // equal records.
+        let mut arena = Arena::EMPTY;
+        let mut marks = Dirty::CLEAN;
+        let mut image = Encoder::EMPTY;
+        let built = project(&tree, &mut layout, &resolved, FLAT, &mut |delta| {
+            marks.apply(&mut arena, &crossed(&delta)).expect("the graph accepts the delta");
+        })
+        .expect("the tree projects");
+        assert_eq!(built.nodes, BIG_NODES as u32);
+        assert_eq!(built.creates, BIG_NODES as u32);
+        assert_eq!(
+            built.paints,
+            (SECTIONS * PER_SECTION) as u32,
+            "a leaf is a mark, a section is not"
+        );
+        assert_eq!(arena.live(), BIG_NODES);
+        encode(&mut image, &marks.at_commit(BIG_FRAME_ONE), &arena);
+        assert_eq!(image.nodes(), BIG_NODES as u32, "the first frame is the whole tree");
+        let whole_frame_bytes = image.len();
+
+        // One leaf says it needs half as much.
+        let changed = leaf_node(CHANGED_SECTION, CHANGED_LEAF, SHRUNK_EM_X100);
+        let said = layout
+            .declare(changed.id, changed.parent, Demand::of(&resolved, &changed))
+            .expect("a leaf may say again what it needs");
+        assert!(said.changed && !said.inserted, "a re-declaration is not an insertion: {said:?}");
+        let work = layout.solve(BIG_VIEWPORT_PT_X10, Scope::UNBOUNDED).expect("no cascade");
+        assert_eq!(work.subtrees, 1, "a definite section is where the cascade stops");
+        assert_eq!(work.nodes, SUBTREE_NODES);
+
+        // Counted before it is buffered, and the reason is a mutation: a
+        // projection that re-emitted the whole tree overflows the fixture's
+        // buffer, and *the fixture wants a larger buffer* is the wrong sentence
+        // to send a reader looking. Counting first makes the number the failure.
+        // It also says something worth saying — the plan is read and not
+        // consumed, so asking twice answers twice.
+        let counted = Cell::new(0u32);
+        let sized = reproject(&mut layout, FLAT, &mut |_delta| {
+            counted.set(counted.get().saturating_add(1));
+        })
+        .expect("the re-solved set projects");
+        assert_eq!(
+            counted.get(),
+            SUBTREE_NODES,
+            "the second frame carries more nodes than the change reached"
+        );
+
+        let mut moved = Stream::EMPTY;
+        let again = reproject(&mut layout, FLAT, &mut |delta| moved.push(delta))
+            .expect("the re-solved set projects");
+        assert_eq!(again, sized, "the plan was consumed by being walked");
+        assert_eq!(
+            again,
+            Emitted { nodes: SUBTREE_NODES, creates: 0, transforms: SUBTREE_NODES, paints: 0 },
+            "a second frame creates nothing and paints nothing"
+        );
+        assert_eq!(again.nodes, work.nodes, "the projection and the solver disagree about the set");
+        assert_eq!(
+            again.nodes,
+            layout.nodes_read_in(layout.pass()),
+            "the projection and a walk of the slots disagree about the set"
+        );
+
+        let authored = authored_second_frame();
+        assert_eq!(authored.len, moved.len, "the two second frames are not the same length");
+        for (at, (delta, theirs)) in moved.each().iter().zip(authored.each()).enumerate() {
+            assert_eq!(delta, theirs, "delta {at} of the second frame differs");
+        }
+
+        let mut projected_image = [0u8; SECOND_FRAME_MAX];
+        let mut marks = Dirty::CLEAN;
+        let mut image = Encoder::EMPTY;
+        for delta in moved.each() {
+            marks.apply(&mut arena, &crossed(delta)).expect("the graph accepts it");
+        }
+        encode(&mut image, &marks.at_commit(BIG_FRAME_TWO), &arena);
+        assert_eq!(
+            image.nodes(),
+            SUBTREE_NODES,
+            "the second frame carries more nodes than the change reached"
+        );
+        let second_frame_bytes = image.len();
+        assert!(second_frame_bytes <= SECOND_FRAME_MAX, "{second_frame_bytes} bytes");
+        projected_image[..second_frame_bytes].copy_from_slice(image.bytes());
+        assert!(
+            second_frame_bytes * 20 < whole_frame_bytes,
+            "a frame of eleven nodes should be a small fraction of a frame of 661: {} against {}",
+            second_frame_bytes,
+            whole_frame_bytes
+        );
+
+        let mut marks = Dirty::CLEAN;
+        let mut image = Encoder::EMPTY;
+        for delta in authored.each() {
+            marks.apply(&mut arena, &crossed(delta)).expect("the graph accepts it");
+        }
+        encode(&mut image, &marks.at_commit(BIG_FRAME_TWO), &arena);
+        assert_eq!(
+            image.bytes(),
+            &projected_image[..second_frame_bytes],
+            "the compositor can tell an authored change from a projected one"
+        );
+    }
+
+    /// This file, for the two properties the compiler cannot state.
+    ///
+    /// `interface/src/reader.rs` holds the same two about its own projection and
+    /// this is deliberately the same device: a `match` with no wildcard is what
+    /// RFC 0104 says must survive, and *a wildcard has not been added* is not
+    /// something a type can carry.
+    const SOURCE: &str = include_str!("emit.rs");
+
+    /// The body of [`kind_of`]'s match, as text.
+    ///
+    /// The first `match role {` in the file is that function's, and everything up
+    /// to the first line that closes a block at four spaces is its arms.
+    fn kind_arms() -> &'static str {
+        let after = SOURCE.split_once("match role {").expect("the projection matches on Role").1;
+        after.split_once("\n    }\n}").expect("the match closes the function").0
+    }
+
+    /// Every one of the twenty-two roles is decided, and a twenty-third would be
+    /// a compile error rather than a silence.
+    ///
+    /// The compile error is the compiler's: [`kind_of`] is a `match` over a closed
+    /// enum with no wildcard, so `error[E0004]` is what a twenty-third variant
+    /// produces here. What this test holds is the two things the compiler cannot:
+    /// that the arms are still one per role rather than a wildcard somebody added
+    /// in a hurry, and that no arm has been collapsed into a catch-all.
+    #[test]
+    fn the_projection_decides_every_role_and_carries_no_wildcard() {
+        let arms = kind_arms();
+        assert_eq!(
+            arms.matches("Role::").count(),
+            Role::COUNT,
+            "one arm per role, and the count is read from the vocabulary rather than written here"
+        );
+        assert!(!arms.contains("_ =>"), "a wildcard arm is where a role nobody decided about goes");
+        assert!(arms.contains("Role::Surface =>"), "the first role of the vocabulary");
+        assert!(arms.contains("Role::Marker =>"), "the last role of the vocabulary");
+    }
+
+    /// What the twenty-two decisions come to, per kind.
+    ///
+    /// **Written out row by row, which is the point.** `rx_scene::kind` argues it:
+    /// an exhaustive match demands an arm and not an arm that *says* anything, so
+    /// a table written as a literal is the guard a match cannot be — this one is
+    /// the wrong length the day there is a seventh kind, in this crate, with this
+    /// census in front of whoever added it. The two zeroes are decisions and are
+    /// argued in the module header: an effect is a cost a renderer declares, and a
+    /// semantic node cannot yet carry the role it exists to carry.
+    #[rustfmt::skip]
+    const CENSUS: ByKind<u16> = ByKind::new([
+        // Transform: the seven structural containers that place children, plus a
+        // choice and a track.
+        9,
+        // Clip: the canvas, and nothing else.
+        1,
+        // Layer: the surface, and nothing else.
+        1,
+        // Draw: the four content roles, the five controls with a body, the
+        // separator and the two placed things on an arrangement.
+        11,
+        // Effect: no role declares one.
+        0,
+        // Semantic: no opcode carries a role, so no node is emitted to hold one.
+        0,
+    ]);
+
+    /// Every role projects to a kind the wire knows, and the census is that one.
+    #[test]
+    fn every_role_projects_to_a_kind_the_wire_knows() {
+        let mut found = ByKind::new([0u16; Kind::COUNT]);
+        let mut total = 0;
+        for role in Role::all() {
+            let kind = kind_of(role);
+            assert!(
+                wire::known(kind.wire()),
+                "{} projects to a kind this wire does not carry",
+                role.name()
+            );
+            found[kind] = found[kind].saturating_add(1);
+            total += 1;
+        }
+        assert_eq!(total, Role::COUNT, "the vocabulary is closed and this walked all of it");
+        for kind in Kind::ALL {
+            assert_eq!(found[kind], CENSUS[kind], "the census of {} moved", kind.name());
+        }
+    }
+
+    /// A projected node carries a paint exactly when its kind puts marks down.
+    ///
+    /// Read back out of the **graph** rather than counted out of the stream: the
+    /// arena is what a renderer traverses, and *this node has a paint* is a
+    /// question it can answer. A projection that painted a transform would be
+    /// giving a colour to a node that cannot put it anywhere, and one that left a
+    /// mark unpainted would be drawing in whatever the last frame left.
+    #[test]
+    fn a_paint_reaches_exactly_the_nodes_that_put_marks_down() {
+        let (resolved, _report) = resolve(&Theme::DEFAULT);
+        let tree = panel();
+        let mut layout = Layout::new();
+        declare(&tree, &mut layout, &resolved);
+        layout.solve(VIEWPORT_PT_X10, Scope::UNBOUNDED).expect("no cascade");
+        let mut stream = Stream::EMPTY;
+        project(&tree, &mut layout, &resolved, FLAT, &mut |delta| stream.push(delta))
+            .expect("the panel projects");
+        let mut arena = Arena::EMPTY;
+        let mut image = Encoder::EMPTY;
+        graph(stream.each(), PANEL_FRAME, &mut arena, &mut image);
+
+        let mut marks = 0;
+        for node in &tree {
+            let scene = u32::try_from(node.id.value()).expect("the fixture numbers small");
+            let kind = arena.kind_of(scene).expect("the graph holds every projected node");
+            let painted = arena.paint_of(scene).expect("the graph holds it").is_some();
+            assert_eq!(
+                painted,
+                kind.family() == Family::Mark,
+                "{} projected to {} and is {}painted",
+                node.role.name(),
+                kind.name(),
+                if painted { "" } else { "not " }
+            );
+            assert!(
+                arena.path_of(scene).expect("the graph holds it").is_none(),
+                "this stage has no geometry to send and must not pretend otherwise"
+            );
+            marks += u32::from(painted);
+        }
+        assert_eq!(marks, 4, "the label, the toggle, the rule and the paragraph");
+    }
+
+    /// An identifier that cannot cross is refused rather than renumbered.
+    ///
+    /// **RFC 0117's whole content**, and the three refusals are three different
+    /// facts: nothing is named, the name does not fit, or the name is fine and the
+    /// layout has never heard of it. A projection that collapsed them would send
+    /// whoever hit one to the wrong file.
+    #[test]
+    fn an_identifier_that_cannot_cross_is_refused() {
+        let (resolved, _report) = resolve(&Theme::DEFAULT);
+        let mut layout = Layout::new();
+        let sent = Cell::new(0u32);
+        let mut count = |_delta: Delta| sent.set(sent.get().saturating_add(1));
+
+        let unnamed = [node(0, 0, Role::Surface, Constraints::flowing(Flow::Block))];
+        assert_eq!(
+            project(&unnamed, &mut layout, &resolved, FLAT, &mut count),
+            Err(Refused::Unnamed)
+        );
+
+        let past = NODE_MAX + 1;
+        let huge = [node(past, 0, Role::Surface, Constraints::flowing(Flow::Block))];
+        assert_eq!(
+            project(&huge, &mut layout, &resolved, FLAT, &mut count),
+            Err(Refused::Unprojectable(NodeId::new(past)))
+        );
+        assert_eq!(sent.get(), 0, "a refusal on an identity happens before anything is emitted");
+
+        // The identity is fine and the layout has never been told about it.
+        let stranger = [node(9, 0, Role::Surface, Constraints::flowing(Flow::Block))];
+        assert_eq!(
+            project(&stranger, &mut layout, &resolved, FLAT, &mut count),
+            Err(Refused::Unplaced(NodeId::new(9)))
+        );
+        assert_eq!(sent.get(), 1, "the create went out before the placement was missed");
+        assert!(!Refused::Unnamed.message().is_empty());
+    }
+
+    /// A pass that refused leaves nothing to re-emit.
+    ///
+    /// The half of `Layout::walk_resolved` that is about *not* emitting. A
+    /// [`Cascade`] writes no placement and keeps the mark owed, so a projection
+    /// that walked last frame's plan would send a frame of numbers nothing
+    /// computed — and it would be a plausible frame, which is what makes it worth
+    /// a test rather than a comment.
+    ///
+    /// [`Cascade`]: rx_interface::solve::Cascade
+    #[test]
+    fn a_refused_pass_leaves_nothing_to_re_emit() {
+        let (resolved, _report) = resolve(&Theme::DEFAULT);
+        let tree = panel();
+        let mut layout = Layout::new();
+        declare(&tree, &mut layout, &resolved);
+        let narrow = Scope { nodes_max: 3 };
+        let refused = layout.solve(VIEWPORT_PT_X10, narrow).expect_err("six nodes is past three");
+        assert_eq!(refused.nodes, PANEL_NODES as u32);
+        assert_eq!(refused.scope_nodes, 3);
+
+        let sent = Cell::new(0u32);
+        let bump = |_delta: Delta| sent.set(sent.get().saturating_add(1));
+        let emitted = reproject(&mut layout, FLAT, &mut bump.clone()).expect("nothing to do");
+        assert_eq!(emitted, Emitted::NOTHING, "a refused pass left a plan to walk");
+        assert_eq!(sent.get(), 0);
+
+        // And the mark is still owed, so the frame after it is the one that
+        // carries the work — which is the other half of `Cascade`'s promise.
+        let done = layout.solve(VIEWPORT_PT_X10, Scope::UNBOUNDED).expect("no cascade");
+        assert_eq!(done.nodes, PANEL_NODES as u32);
+        let again = reproject(&mut layout, FLAT, &mut bump.clone()).expect("re-solved");
+        assert_eq!(again.transforms, PANEL_NODES as u32);
+        assert_eq!(sent.get(), PANEL_NODES as u32);
+
+        // A pass with nothing marked plans nothing, so a frame that changed
+        // nothing carries nothing.
+        let idle = layout.solve(VIEWPORT_PT_X10, Scope::UNBOUNDED).expect("nothing marked");
+        assert_eq!(idle, rx_interface::solve::Work::NOTHING);
+        let quiet = reproject(&mut layout, FLAT, &mut bump.clone()).expect("nothing to do");
+        assert_eq!(quiet, Emitted::NOTHING, "a frame that changed nothing emitted something");
+    }
+
+    /// The surface scales every translation and touches nothing else.
+    ///
+    /// Two densities over one declaration, which is the shape `E3-B06h` asks of
+    /// the remote projection and is worth having here as well: what a display
+    /// changes is where marks land, and it is not what they are or what colour
+    /// they are.
+    #[test]
+    fn a_surface_scales_every_translation_and_nothing_else() {
+        let (resolved, _report) = resolve(&Theme::DEFAULT);
+        let tree = panel();
+        let mut layout = Layout::new();
+        declare(&tree, &mut layout, &resolved);
+        layout.solve(VIEWPORT_PT_X10, Scope::UNBOUNDED).expect("no cascade");
+
+        let mut flat = Stream::EMPTY;
+        project(&tree, &mut layout, &resolved, FLAT, &mut |delta| flat.push(delta))
+            .expect("projects");
+        let mut dense = Stream::EMPTY;
+        let twice = Surface { px_per_pt_x1000: 2_000 };
+        project(&tree, &mut layout, &resolved, twice, &mut |delta| dense.push(delta))
+            .expect("projects");
+
+        assert_eq!(flat.len, dense.len);
+        for (at, (one, two)) in flat.each().iter().zip(dense.each()).enumerate() {
+            match (one.body, two.body) {
+                (Entry::SetTransform(one), Entry::SetTransform(two)) => {
+                    assert_eq!(two.tx_x65536, one.tx_x65536 * 2, "transform {at}");
+                    assert_eq!(two.ty_x65536, one.ty_x65536 * 2, "transform {at}");
+                    assert_eq!(two.a_x65536, one.a_x65536, "a density is not a scale matrix");
+                    assert_eq!(two.d_x65536, one.d_x65536, "a density is not a scale matrix");
+                }
+                _ => assert_eq!(one, two, "delta {at} is not a transform and must not move"),
+            }
+        }
+    }
+}
