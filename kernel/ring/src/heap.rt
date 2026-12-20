@@ -58,9 +58,12 @@
 //!
 //! One invariant: **the allocator writes the prologue and free blocks, and never
 //! a live one.** A block that is handed out is not touched again until it comes
-//! back through [`GlobalAlloc::dealloc`]. Everything else here is arithmetic.
+//! back through [`Allocator::deallocate`]. Everything else here is arithmetic.
 
-use core::alloc::Layout;
+#![dialect(Rust)]
+
+use core::alloc::{AllocError, Allocator};
+use core::sync::atomic::{AtomicU16, AtomicU32, AtomicU64, Ordering};
 
 /// Where the frame maps a component's heap.
 ///
@@ -147,21 +150,21 @@ pub unsafe fn describe(at: u64, bytes: u32) {
     //
     // SAFETY: the caller's contract — `at` is valid for writes of
     // `HEADER_BYTES` bytes and is eight-aligned, so this aligned word is inside.
-    unsafe { ((at + u64::from(OFF_MAGIC)) as *mut u64).write_volatile(MAGIC) };
+    unsafe { (*((at + u64::from(OFF_MAGIC)) as *mut AtomicU64)).store(MAGIC, Ordering::Relaxed) };
     // SAFETY: as above, four bytes at a four-aligned offset inside the prologue.
-    unsafe { ((at + u64::from(OFF_BYTES)) as *mut u32).write_volatile(bytes) };
+    unsafe { (*((at + u64::from(OFF_BYTES)) as *mut AtomicU32)).store(bytes, Ordering::Relaxed) };
     // SAFETY: as above, two bytes at a two-aligned offset.
-    unsafe { ((at + u64::from(OFF_VERSION)) as *mut u16).write_volatile(VERSION) };
+    unsafe { (*((at + u64::from(OFF_VERSION)) as *mut AtomicU16)).store(VERSION, Ordering::Relaxed) };
     // SAFETY: as above.
-    unsafe { ((at + u64::from(OFF_FLAGS)) as *mut u16).write_volatile(0) };
+    unsafe { (*((at + u64::from(OFF_FLAGS)) as *mut AtomicU16)).store(0, Ordering::Relaxed) };
     // SAFETY: as above, four bytes.
-    unsafe { ((at + u64::from(OFF_BUMP)) as *mut u32).write_volatile(HEADER_BYTES) };
+    unsafe { (*((at + u64::from(OFF_BUMP)) as *mut AtomicU32)).store(HEADER_BYTES, Ordering::Relaxed) };
     // SAFETY: as above.
-    unsafe { ((at + u64::from(OFF_FREE)) as *mut u32).write_volatile(0) };
+    unsafe { (*((at + u64::from(OFF_FREE)) as *mut AtomicU32)).store(0, Ordering::Relaxed) };
     // SAFETY: as above.
-    unsafe { ((at + u64::from(OFF_LIVE)) as *mut u32).write_volatile(0) };
+    unsafe { (*((at + u64::from(OFF_LIVE)) as *mut AtomicU32)).store(0, Ordering::Relaxed) };
     // SAFETY: as above.
-    unsafe { ((at + u64::from(OFF_PEAK)) as *mut u32).write_volatile(0) };
+    unsafe { (*((at + u64::from(OFF_PEAK)) as *mut AtomicU32)).store(0, Ordering::Relaxed) };
 }
 
 /// A component's heap, as an address.
@@ -203,8 +206,10 @@ impl Heap {
     /// Read one `u32` from the region.
     fn get(&self, offset: u32) -> u32 {
         // SAFETY: the type's contract — `at` names a described region, and every
-        // caller below derives `offset` from the prologue's own bounds.
-        unsafe { ((self.at + u64::from(offset)) as *const u32).read_volatile() }
+        // caller below derives `offset` from the prologue's own bounds. Atomic
+        // and not plain, `Relaxed`, as everywhere this file touches the region:
+        // F's `read_volatile` said honestly (X2-B03 proves the cast).
+        unsafe { (*((self.at + u64::from(offset)) as *const AtomicU32)).load(Ordering::Relaxed) }
     }
 
     /// Write one `u32` into the region.
@@ -212,7 +217,7 @@ impl Heap {
         // SAFETY: as `get`, and the offsets written are the prologue's own words
         // or a *free* block's two — never a live block's bytes, which is the one
         // invariant this file asks a reader to check.
-        unsafe { ((self.at + u64::from(offset)) as *mut u32).write_volatile(value) };
+        unsafe { (*((self.at + u64::from(offset)) as *mut AtomicU32)).store(value, Ordering::Relaxed) };
     }
 
     /// Does this region carry a heap this build can use?
@@ -223,10 +228,11 @@ impl Heap {
     pub fn valid(&self) -> bool {
         // SAFETY: the type's contract; a magic word is the first thing read and
         // the thing that says the rest may be.
-        let magic = unsafe { ((self.at + u64::from(OFF_MAGIC)) as *const u64).read_volatile() };
+        let magic =
+            unsafe { (*((self.at + u64::from(OFF_MAGIC)) as *const AtomicU64)).load(Ordering::Relaxed) };
         let version = {
             // SAFETY: as above, two bytes inside the prologue.
-            unsafe { ((self.at + u64::from(OFF_VERSION)) as *const u16).read_volatile() }
+            unsafe { (*((self.at + u64::from(OFF_VERSION)) as *const AtomicU16)).load(Ordering::Relaxed) }
         };
         magic == MAGIC && version == VERSION && self.get(OFF_BYTES) >= HEADER_BYTES
     }
@@ -253,7 +259,8 @@ impl Heap {
     #[must_use]
     pub fn starved(&self) -> bool {
         // SAFETY: the type's contract, two bytes inside the prologue.
-        let flags = unsafe { ((self.at + u64::from(OFF_FLAGS)) as *const u16).read_volatile() };
+        let flags =
+            unsafe { (*((self.at + u64::from(OFF_FLAGS)) as *const AtomicU16)).load(Ordering::Relaxed) };
         flags & FLAG_STARVED != 0
     }
 
@@ -266,11 +273,11 @@ impl Heap {
     /// padding a block and remembering that it was padded, which is a second
     /// thing to store in a design whose whole argument is that it stores
     /// nothing outside the region.
-    fn rounded(layout: &Layout) -> Option<u32> {
-        if layout.align() > GRANULARITY as usize {
+    fn rounded(size: usize, align: usize) -> Option<u32> {
+        if align > GRANULARITY as usize {
             return None;
         }
-        let size = u32::try_from(layout.size().max(1)).ok()?;
+        let size = u32::try_from(size.max(1)).ok()?;
         size.checked_add(GRANULARITY - 1).map(|padded| padded & !(GRANULARITY - 1))
     }
 
@@ -381,34 +388,41 @@ impl Heap {
 // path — and the host tests hold one per region.
 unsafe impl Sync for Heap {}
 
-// SAFETY: the obligations `GlobalAlloc` states, discharged in order.
+// SAFETY: the obligations the `Allocator` trait states, discharged in order —
+// in Rattle's spelling, which is not `GlobalAlloc`'s: the size and the
+// alignment arrive as arguments, a refusal is `AllocError` and not a null, and
+// the trait's ghost clauses (`lent_bytes`, `may_free`, the heap model) are the
+// by-hand proof X2-B03 owes, with `library/bump` as the worked example.
 //
-// - `alloc` answers either null or a pointer to `layout.size()` bytes, aligned
-//   to `layout.align()`: every block is a multiple of `GRANULARITY` from a
+// - `allocate` answers either `AllocError` or a pointer to `size` bytes, aligned
+//   to `align`: every block is a multiple of `GRANULARITY` from a
 //   `GRANULARITY`-aligned base, and an alignment wider than that is refused by
 //   `rounded` rather than served badly.
 // - A block is not handed out twice: `take` removes it from the free list before
 //   returning it, and the bump only ever moves forward.
-// - `dealloc` is only called with a pointer this allocator answered and the same
-//   layout, which is the caller's obligation and is what lets a live block carry
-//   no header of its own.
+// - `deallocate` is only called with a pointer this allocator answered and the
+//   same size and alignment, which is the caller's obligation and is what lets
+//   a live block carry no header of its own.
 // - Re-entrancy: nothing in here allocates. The free list lives in the blocks it
 //   describes, so there is no container to grow.
-unsafe impl GlobalAlloc for Heap {
-    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
-        let Some(want) = Self::rounded(&layout) else { return core::ptr::null_mut() };
+unsafe impl Allocator for Heap {
+    ghost heap = { λ _. specs.the_heap };
+    ghost Extra = { specs.Extra };
+
+    fn allocate(&self, size: usize, align: usize) -> Result<*mut u8, AllocError> {
+        let Some(want) = Self::rounded(size, align) else { return Err(AllocError) };
         if !self.valid() {
-            return core::ptr::null_mut();
+            return Err(AllocError);
         }
 
         let mut at = self.take(want);
         if at == 0 {
             // Nothing in the free list fits, so take new ground.
             let bump = self.get(OFF_BUMP);
-            let Some(end) = bump.checked_add(want) else { return core::ptr::null_mut() };
+            let Some(end) = bump.checked_add(want) else { return Err(AllocError) };
             if end > self.bytes() {
                 self.starve();
-                return core::ptr::null_mut();
+                return Err(AllocError);
             }
             self.put(OFF_BUMP, end);
             at = bump;
@@ -419,11 +433,11 @@ unsafe impl GlobalAlloc for Heap {
         if live > self.get(OFF_PEAK) {
             self.put(OFF_PEAK, live);
         }
-        (self.at + u64::from(at)) as *mut u8
+        Ok((self.at + u64::from(at)) as *mut u8)
     }
 
-    unsafe fn dealloc(&self, pointer: *mut u8, layout: Layout) {
-        let Some(size) = Self::rounded(&layout) else { return };
+    unsafe fn deallocate(&self, pointer: *mut u8, size: usize, align: usize) {
+        let Some(size) = Self::rounded(size, align) else { return };
         let at = (pointer as u64).wrapping_sub(self.at);
         let Ok(offset) = u32::try_from(at) else { return };
         if offset < HEADER_BYTES || offset >= self.bytes() {
@@ -438,10 +452,12 @@ impl Heap {
     /// Record that an allocation was refused for want of room.
     fn starve(&self) {
         // SAFETY: the type's contract, two bytes inside the prologue.
-        let flags = unsafe { ((self.at + u64::from(OFF_FLAGS)) as *const u16).read_volatile() };
+        let flags =
+            unsafe { (*((self.at + u64::from(OFF_FLAGS)) as *const AtomicU16)).load(Ordering::Relaxed) };
         // SAFETY: as above.
         unsafe {
-            ((self.at + u64::from(OFF_FLAGS)) as *mut u16).write_volatile(flags | FLAG_STARVED);
+            (*((self.at + u64::from(OFF_FLAGS)) as *mut AtomicU16))
+                .store(flags | FLAG_STARVED, Ordering::Relaxed);
         }
     }
 }

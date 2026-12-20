@@ -347,7 +347,7 @@ One verdict replaces both checkers; the proof is the build.*
   *exit:* both checks are written, each shown failing once, listed ported, and
   the input path reads the clock through `env` at exactly one call site.
   *needs:* X1-B01, X1-B02, X2-D01
-- [ ] **X2-B03** `L` `ring`'s sixty-eight uses of `unsafe`, each with its hand proof in separation logic.
+- [>] **X2-B03** `L` `ring`'s sixty-eight uses of `unsafe`, each with its hand proof in separation logic.
   This is the first place the language is asked to do what F's checkers could
   not: F could only confine its ring's `unsafe`; Rattle verifies it. The hand
   proofs are the work, and nobody has written one yet — the debt register

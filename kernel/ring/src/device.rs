@@ -80,7 +80,7 @@
 
 use std::fmt::Debug;
 
-use core::sync::atomic::{Ordering, fence};
+use core::sync::atomic::{AtomicU8, AtomicU16, AtomicU32, Ordering, fence};
 
 use rx_abi::error;
 
@@ -199,9 +199,12 @@ impl Window {
         bounded(offset, 1, self.len)?;
         // SAFETY: the type's contract — `base` names `len` bytes the frame
         // mapped for this component — and `bounded` has just established that
-        // this byte is inside `len`. Volatile because the reader is a device
-        // register: a read may have a side effect and two reads may differ.
-        Ok(unsafe { (self.base.wrapping_add(offset as u64) as *const u8).read_volatile() })
+        // this byte is inside `len`. Atomic and not plain: the reader is a
+        // device register, a read may have a side effect and two reads may
+        // differ, and `Relaxed` is what F's `read_volatile` meant, said
+        // honestly — abi's `state_words` is the precedent and the by-hand
+        // proof is X2-B03's.
+        Ok(unsafe { (*(self.base.wrapping_add(offset as u64) as *const AtomicU8)).load(Ordering::Relaxed) })
     }
 
     /// Read two bytes.
@@ -213,7 +216,7 @@ impl Window {
         bounded(offset, 2, self.len)?;
         // SAFETY: as `read8`, at two bytes, and `bounded` checked the
         // alignment this load needs as well as the extent.
-        Ok(unsafe { (self.base.wrapping_add(offset as u64) as *const u16).read_volatile() })
+        Ok(unsafe { (*(self.base.wrapping_add(offset as u64) as *const AtomicU16)).load(Ordering::Relaxed) })
     }
 
     /// Read four bytes.
@@ -224,7 +227,7 @@ impl Window {
     pub fn read32(&self, offset: u32) -> Result<u32, i32> {
         bounded(offset, 4, self.len)?;
         // SAFETY: as `read16`, at four bytes.
-        Ok(unsafe { (self.base.wrapping_add(offset as u64) as *const u32).read_volatile() })
+        Ok(unsafe { (*(self.base.wrapping_add(offset as u64) as *const AtomicU32)).load(Ordering::Relaxed) })
     }
 
     /// Read eight bytes as two four-byte halves, low first.
@@ -270,10 +273,11 @@ impl Window {
     /// As [`Window::read8`].
     pub fn write8(&self, offset: u32, value: u8) -> Result<(), i32> {
         bounded(offset, 1, self.len)?;
-        // SAFETY: the type's contract and the bound just checked. Volatile
-        // because the reader is a device: this store may not be elided,
-        // reordered with its neighbours or merged with them.
-        unsafe { (self.base.wrapping_add(offset as u64) as *mut u8).write_volatile(value) };
+        // SAFETY: the type's contract and the bound just checked. Atomic and
+        // not plain, because the reader is a device: this store may not be
+        // elided, reordered with its neighbours or merged with them, and
+        // `Relaxed` is the volatile promise said honestly (X2-B03 proves it).
+        unsafe { (*(self.base.wrapping_add(offset as u64) as *mut AtomicU8)).store(value, Ordering::Relaxed) };
         Ok(())
     }
 
@@ -285,7 +289,7 @@ impl Window {
     pub fn write16(&self, offset: u32, value: u16) -> Result<(), i32> {
         bounded(offset, 2, self.len)?;
         // SAFETY: as `write8`, at two bytes, aligned by `bounded`.
-        unsafe { (self.base.wrapping_add(offset as u64) as *mut u16).write_volatile(value) };
+        unsafe { (*(self.base.wrapping_add(offset as u64) as *mut AtomicU16)).store(value, Ordering::Relaxed) };
         Ok(())
     }
 
@@ -297,7 +301,7 @@ impl Window {
     pub fn write32(&self, offset: u32, value: u32) -> Result<(), i32> {
         bounded(offset, 4, self.len)?;
         // SAFETY: as `write16`, at four bytes.
-        unsafe { (self.base.wrapping_add(offset as u64) as *mut u32).write_volatile(value) };
+        unsafe { (*(self.base.wrapping_add(offset as u64) as *mut AtomicU32)).store(value, Ordering::Relaxed) };
         Ok(())
     }
 
