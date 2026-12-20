@@ -307,7 +307,7 @@ func Registry() []Check {
 
 		// --- Owed: not written, and a task owes each. ---
 		{"lint-stamp", "The input path reads a clock exactly once", "lint-stamp", Owed, "X2-B02", "", nil},
-		{"lint-boundary", "The licence boundary, read from the build's own dependency graph", "lint-boundary", Owed, "X1-B03", "", nil},
+		{"lint-boundary", "The licence boundary, read from the build's own dependency graph", "lint-boundary", Ported, "", "", boundary},
 		{"lint-units", "R03: every public abi field states its unit, its epoch and its zero", "lint-units", Owed, "X2-B01", "", nil},
 		{"lint-callbacks", "R05: no interface registers a callback", "lint-callbacks", Owed, "X2-B02", "", nil},
 		{"lint-projections", "No projection branches on the text or label role", "lint-projections", Owed, "X7-B03", "", nil},

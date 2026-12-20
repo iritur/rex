@@ -142,6 +142,9 @@ func green(t *testing.T) string {
 	put(t, dir, rfcDir+"/0001-names.md", "# RFC 0001: Names\n\n- Status: accepted\n- Date: 2026-12-19\n- Affects: everything\n\n## Decision\n\nOne thing is named once.\n")
 	put(t, dir, trustedFile, "# SPDX-License-Identifier: Apache-2.0 OR MIT\n\nTRUSTED = struct(packages = [\"//kernel/entry\"], axioms = [], foreign = [])\n")
 	put(t, dir, determinismFile, "# SPDX-License-Identifier: Apache-2.0 OR MIT\n\n[[allow]]\ntoken  = \"HashMap\"\npath   = \"host/sim\"\nreason = \"a host program is a program with an operating system\"\n")
+	put(t, dir, licencesFile, "# SPDX-License-Identifier: Apache-2.0 OR MIT\n\n[[package]]\npath    = \"tools/smoke\"\nlicence = \"Apache-2.0\"\nreason  = \"Rattle's own test programs (LICENSING.md)\"\n")
+	put(t, dir, "kernel/env/BUILD.bazel", "# SPDX-License-Identifier: Apache-2.0 OR MIT\n\nrx_library(\n    name = \"rx_env\",\n    deps = [\n        \"//kernel/abi:rx_abi\",\n        \"@rattle//library/std\",\n    ],\n)\n")
+	put(t, dir, "tools/smoke/a/BUILD.bazel", "# SPDX-License-Identifier: Apache-2.0\n\nrattle_library(\n    name = \"a\",\n    deps = [\"@rattle//library/core\"],\n)\n")
 	put(t, dir, lintBuildFile, LintBuildFile())
 
 	put(t, dir, "kernel/env/src/lib.rs", licence+"//! The one door.\n")
@@ -270,6 +273,10 @@ var redCases = []mutation{
 	{"licensing", "kernel/env/src/lib.rs", 4, "third_party/", func(t *testing.T, dir string) {
 		put(t, dir, "kernel/env/src/lib.rs", licence+"//! The one door.\npub const PATH: &str = \"third_party/x\";\n")
 	}, false},
+
+	{"boundary", "kernel/env/BUILD.bazel", 7, "whose licence is not ours", func(t *testing.T, dir string) {
+		put(t, dir, "kernel/env/BUILD.bazel", "# SPDX-License-Identifier: Apache-2.0 OR MIT\n\nrx_library(\n    name = \"rx_env\",\n    deps = [\n        \"//kernel/abi:rx_abi\",\n        \"//tools/smoke:sift\",\n    ],\n)\n")
+	}, true},
 
 	{"frame", "kernel/ring/src/lib.rs", 3, "asm fn", func(t *testing.T, dir string) {
 		put(t, dir, "kernel/ring/src/lib.rs", licence+"pub asm fn halt() {}\n")
@@ -475,6 +482,11 @@ func TestChecksKeepQuietWhereTheRuleDoesNotReach(t *testing.T) {
 		{"licensing", func(t *testing.T, dir string) {
 			put(t, dir, "kernel/env/src/lib.rs", licence+"//! third_party/x is named in prose, never named in code.\n")
 		}},
+		// A package the registry lists may reach another one, and a label of
+		// another module is not a link into an import.
+		{"boundary", func(t *testing.T, dir string) {
+			put(t, dir, "tools/smoke/a/BUILD.bazel", "# SPDX-License-Identifier: Apache-2.0\n\nrattle_library(\n    name = \"a\",\n    deps = [\"//tools/smoke/b:b\", \"@rattle//library/core\"],\n)\n")
+		}},
 		// The trusted base may hold machine code and a foreign interface.
 		{"frame", func(t *testing.T, dir string) {
 			put(t, dir, "kernel/entry/start.rs", licence+"#[link(name = \"boot\")]\npub asm fn start() {}\nextern \"C\" {\n    fn f();\n}\n")
@@ -551,6 +563,16 @@ func TestAMissingFileIsAnErrorAndNeverAnEmptyPass(t *testing.T) {
 		}
 	}
 
+	// The licence registry is the one file lint-boundary asks for by name.
+	dir = green(t)
+	remove(t, dir, licencesFile)
+	tree = open(t, dir)
+	if c, _ := Find("boundary"); c.Run != nil {
+		if _, err := c.Run(tree); err == nil {
+			t.Error("lint-boundary passed with no licence registry to read")
+		}
+	}
+
 	// A record misnamed is an error and not a file nobody loads.
 	dir = green(t)
 	put(t, dir, rfcDir+"/12-short.md", "# RFC 12: Short\n")
@@ -567,7 +589,7 @@ func TestAMissingFileIsAnErrorAndNeverAnEmptyPass(t *testing.T) {
 	empty := open(t, t.TempDir())
 	for _, r := range RunAll(empty) {
 		switch r.Check.Name {
-		case "lint-snapshot", "lint-build-file", "lint-gate", "lint-exits", "lint-debt", "lint-decomposition", "lint-testing-status", "lint-owed":
+		case "lint-snapshot", "lint-build-file", "lint-gate", "lint-exits", "lint-debt", "lint-decomposition", "lint-testing-status", "lint-owed", "lint-boundary":
 			if r.Err == nil && len(r.Findings) == 0 {
 				t.Errorf("%s passed on an empty tree", r.Check.Name)
 			}

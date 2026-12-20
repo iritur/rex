@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: Apache-2.0 OR MIT
+
+# The licence boundary's registry: the packages whose licence is not
+# `Apache-2.0 OR MIT`, each with its reason. LICENSING.md is the prose and this
+# file is what `rx lint boundary` reads; the two move together, and the rule
+# they carry is F's RFC 0003 kept: code under a licence that is not ours is
+# reachable from the permissive tree only over a ring, never by a link and
+# never by a path. In the build's own graph that is one sentence: no crate of
+# ours names a package below in `deps` or `test_deps`.
+#
+# A row here is not an accusation. `tools/smoke` is listed because its licence
+# is Rattle's and its copyright is not ours to relicense (LICENSING.md); the
+# day a driver for a device whose specification is reciprocal is wanted, its
+# component's package joins this list and is linked by nobody — and that
+# answer has to already be the rule.
+
+[[package]]
+path    = "tools/smoke"
+licence = "Apache-2.0"
+reason  = "Rattle's own test programs at a pinned commit, changed in one way only: the crates' names (LICENSING.md); Apache-2.0 alone, Copyright 2026 Anthropic PBC"

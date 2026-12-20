@@ -279,13 +279,21 @@ contracts yet (`docs/rfc/0005`).*
   *exit:* each imports and builds, and `rx port status` reports every
   class-A twin at `builds`.
   *needs:* X1-B01
-- [ ] **X1-B03** `M` `lint-boundary`: the licence boundary read from the build's own dependency graph, not from strings in files.
+- [x] **X1-B03** `M` `lint-boundary`: the licence boundary read from the build's own dependency graph, not from strings in files.
   The check exists in F as a walk; here the dependency graph is Bazel's, so the
   check reads what the build already computed instead of re-deriving it
   (`docs/rfc/0002` — a check with a second opinion about the graph is a second
   graph). It is owed until real dependency edges exist to read.
-  *exit:* the check is written against the build's graph, shown failing once on
-  a crate that names an import across the boundary, and listed ported.
+  *exit:* met. The check reads the `deps` and `test_deps` of every BUILD file —
+  the build's own declaration of its graph — against
+  `tools/policy/licences.toml`, the licence registry whose rows name the
+  packages whose licence is not ours (today one: `tools/smoke`, Rattle's, per
+  LICENSING.md), each with its reason; a missing registry is an error and
+  never an empty pass. Shown failing once on a fixture crate that names
+  `//tools/smoke:sift` — reported at the dep's own line, with the keep-quiet
+  cases on the far side (a listed package reaching another listed package, a
+  label of another module) — and listed ported: `rx lint` runs 33, 0 failed,
+  11 owed.
   *needs:* X1-B01
 
 > ### Gate G1

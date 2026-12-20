@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"go/format"
 	"path"
+	"path/filepath"
 	"regexp"
 	"strings"
 
@@ -197,6 +198,93 @@ func rest(src []byte) []byte {
 		return src[i+1:]
 	}
 	return nil
+}
+
+// ---- lint-boundary ----------------------------------------------------------
+
+const licencesFile = "tools/policy/licences.toml"
+
+type licenceRow struct {
+	Path    string `toml:"path"`
+	Licence string `toml:"licence"`
+	Reason  string `toml:"reason"`
+}
+
+type licenceFile struct {
+	Package []licenceRow `toml:"package"`
+}
+
+// attrsOf an attribute's list, as the quoted targets inside it. The build's own
+// dependency graph is what a BUILD file declares — this reads the declaration,
+// and not a second opinion re-derived from the sources (RFC 0002).
+var attrList = regexp.MustCompile(`\b(deps|test_deps)\s*=\s*\[([^\]]*)\]`)
+
+// notOurs reads the licence registry: the packages whose licence is not ours,
+// by whole package or by prefix, as trusted.bzl's packages are read.
+func notOurs(t *Tree) ([]string, error) {
+	data, err := t.Read(licencesFile)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", licencesFile, err)
+	}
+	var file licenceFile
+	if err := toml.Unmarshal(data, &file); err != nil {
+		return nil, fmt.Errorf("%s: %w", licencesFile, err)
+	}
+	rows := make([]string, 0, len(file.Package))
+	for _, row := range file.Package {
+		if row.Path == "" {
+			return nil, fmt.Errorf("%s: a [[package]] row with no path holds nothing", licencesFile)
+		}
+		rows = append(rows, row.Path)
+	}
+	return rows, nil
+}
+
+// notOursPackage is whether a package is under a licence that is not ours.
+func notOursPackage(rows []string, pkg string) bool {
+	for _, row := range rows {
+		if pkg == row || strings.HasPrefix(pkg, row+"/") {
+			return true
+		}
+	}
+	return false
+}
+
+// boundary is the link half of the licence boundary: no crate of ours names a
+// package whose licence is not ours in `deps` or `test_deps`. The path half —
+// a source naming a path into an import — is lint-licensing's; the two are
+// F's RFC 0003 kept, and the graph they are read from is Bazel's own.
+func boundary(t *Tree) ([]Finding, error) {
+	rows, err := notOurs(t)
+	if err != nil {
+		return nil, err
+	}
+	var out []Finding
+	for _, p := range t.files {
+		if filepath.Base(p) != "BUILD.bazel" && filepath.Base(p) != "BUILD" {
+			continue
+		}
+		src, err := t.Read(p)
+		if err != nil {
+			return nil, err
+		}
+		pkg := path.Dir(p)
+		for _, m := range attrList.FindAllSubmatchIndex(src, -1) {
+			list := src[m[4]:m[5]]
+			for _, q := range listed.FindAllSubmatchIndex(list, -1) {
+				target := string(list[q[2]:q[3]])
+				if !strings.HasPrefix(target, "//") {
+					continue // `@rattle//` and friends are labels of another module
+				}
+				of := strings.SplitN(target[2:], ":", 2)[0]
+				if notOursPackage(rows, of) && !notOursPackage(rows, pkg) {
+					out = append(out, at(t, "boundary", p, src, m[0]+q[0],
+						"names %s, whose licence is not ours. Imported code is reachable only over a ring, never by a link (LICENSING.md, F's RFC 0003)", target))
+				}
+			}
+		}
+	}
+	return out, nil
 }
 
 // noComments is the view that keeps string literals.

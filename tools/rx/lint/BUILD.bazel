@@ -189,6 +189,12 @@ rx_lint(
     command = "lint build-file",
 )
 
+# The licence boundary, read from the build's own dependency graph
+rx_lint(
+    name = "boundary",
+    command = "lint boundary",
+)
+
 # TESTING-STATUS says what records/claims holds
 rx_lint(
     name = "testing-status",
@@ -234,6 +240,7 @@ test_suite(
         ":contract-unconfined",
         ":contract-macro",
         ":build-file",
+        ":boundary",
         ":testing-status",
         ":owed",
     ],
