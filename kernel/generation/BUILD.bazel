@@ -2,7 +2,7 @@
 
 """The twin of F's `generation` (`f-generation`): `//kernel/generation:rx_generation`."""
 
-load("//tools/bazel:crates.bzl", "rx_library")
+load("//tools/bazel:crates.bzl", "rx_library", "rx_test")
 
 # Its edges are F's own (`generation/Cargo.toml` names `f-abi` and `f-hash`),
 # and `rx_library` checks each at load time (tools/bazel/crates.bzl). The route
@@ -20,4 +20,12 @@ rx_library(
         "//kernel/hash:rx_hash",
         "@rattle//library/std",
     ],
+)
+
+# The crate's unit tests. Each is proved like any other function — and this row
+# is also what puts the crate's theorem in `bazel test //...`, as every crate
+# across before this one's was.
+rx_test(
+    name = "rx_generation_test",
+    crate = ":rx_generation",
 )

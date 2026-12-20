@@ -83,6 +83,11 @@ pub mod fold;
 pub mod record;
 pub mod select;
 
+// The crate's unit tests — F's `generation/tests/`, carried inside the crate
+// because `rx_test` runs what the crate carries (`src/tests/mod.rs` says why).
+#[cfg(test)]
+mod tests;
+
 pub use diff::{Divergence, divergence};
 pub use fold::root;
 pub use record::{Refusal, Tree};
